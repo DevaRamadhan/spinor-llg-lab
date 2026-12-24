@@ -1,0 +1,96 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint2",
+  "experiment": "track2a_wave_2d",
+  "env": "local_rtx4060",
+  "model": "su2_overdamped",
+  "seed": 42,
+  "params_neural": 24027,
+  "params_q15_kb": 46.93,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 6,
+  "steps": 1500,
+  "wall_clock_s": 136.92,
+  "tokens_per_sec_train": 89745.4,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 599.24,
+  "metrics": {
+    "mse_t1": 0.00078,
+    "edrift_pct_t1": 0.45,
+    "cos_t1": 1.0,
+    "mse_t4": 0.00283,
+    "edrift_pct_t4": 1.8,
+    "cos_t4": 0.9998,
+    "mse_t16": 0.03838,
+    "edrift_pct_t16": 3.78,
+    "cos_t16": 0.998,
+    "mse_t32": 0.43714,
+    "edrift_pct_t32": 17.72,
+    "cos_t32": 0.9586,
+    "ood32_mse_t1": 0.24439,
+    "ood32_mse_t16": 3.53083,
+    "ood32_cos_t16": 0.5507,
+    "mse_t16_w8a8": 0.85594,
+    "mse_t16_w4a4": 28.86615
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1246,
+    "kick_recovery_pct": 40.57,
+    "s_act": 1.7321,
+    "probe_r2": null,
+    "s2_norm_err": 4.77e-07,
+    "svd_2d": {
+      "micro": {
+        "kernel_size": 5,
+        "r_eff": 4.7,
+        "top_var_pct": [
+          41.97,
+          17.97,
+          15.03,
+          12.04
+        ],
+        "ir_energy_frac": 0.5037,
+        "uv_energy_frac": 0.4963,
+        "modes": {
+          "mode0": {
+            "var_pct": 41.97,
+            "best_template": "orthogonal_cross",
+            "r2": {
+              "helmholtz_core": 0.0797,
+              "j1_j2_star": 0.0516,
+              "orthogonal_cross": 0.0893,
+              "four_leaf_clover": 0.0013
+            }
+          },
+          "mode1": {
+            "var_pct": 17.97,
+            "best_template": "j1_j2_star",
+            "r2": {
+              "helmholtz_core": 0.0662,
+              "j1_j2_star": 0.0715,
+              "orthogonal_cross": 0.0088,
+              "four_leaf_clover": 0.0009
+            }
+          },
+          "mode2": {
+            "var_pct": 15.03,
+            "best_template": "orthogonal_cross",
+            "r2": {
+              "helmholtz_core": 0.2386,
+              "j1_j2_star": 0.0862,
+              "orthogonal_cross": 0.8648,
+              "four_leaf_clover": 0.7308
+            }
+          }
+        }
+      },
+      "helmholtz_kappa": {
+        "min": 0.3102,
+        "median": 2.8734,
+        "max": 31.6206
+      }
+    }
+  },
+  "checkpoint_path": "results/gpu/track2a/wave2d_su2_overdamped_s42.pt"
+}

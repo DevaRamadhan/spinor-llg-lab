@@ -126,6 +126,7 @@
 - [x] Sprint 0 (Local PC) — Chunkwise WY `DeltaPolarizability`, $O(T)$ Ewald, 2-Level $SU(2)$ Gauge Scan, GPU Harness & RTX 4060 Roofline (`6.35×` at $T=512$, `10.17×` at $T=1024$; Gate 0 PASSED, see `results/gpu/sprint0_parity_and_roofline.json`)
 - [x] Sprint 0 (Cloud CPU) — Fair-Baseline Specs (`cloud_lab/baselines_spec.py`), LOO Convex Cold Hash Validation, & `result_v2.json` Auditor (`reports/sprint0_cloud_report.md`)
 - [x] Sprint 1 (Local PC) — Exp 6A (46K 3-seed $S_3$ + MQAR) & Exp 6B (1.50M WikiText-103 7-model shootout + checkpoints; Gate 1 PASSED on non-Abelian $S_3$ +53.7 pp & zero-cal 4-bit `W4A4` -1.28 to -1.67 bpb, see `results/gpu/exp6a/` & `results/gpu/exp6b/`)
-- [ ] Sprint 1 (Cloud CPU) — Formal `LLG <=> Transformer*` Proof, Oscillatory Precession Filter, & Post-Hoc Audit of Local 1.50M Checkpoints
-- [ ] Sprint 2 — Track 2 (2D $D_4$ Othello & 2D Gravitational Poisson)
+- [x] Sprint 1 (Cloud CPU) — Formal `LLG <=> Transformer*` Proof, Exp 6C Oscillatory Precession Filter, & Post-Hoc Causal Audit of Local 1.50M Checkpoints (`reports/sprint1_cloud_theory_and_precession.md`, `3be9c1a`)
+- [x] Sprint 2 (Local PC) — Track 2A (2D Gravitational Poisson `16×16→64×64` & 2D Shallow-Water Wave) & Track 2B (8×8 Othello `15.5K` 2×2 Unburying Factorial + `5.5K` SRAM Pair, 200g Paired Matches, 35ms Equal-Wall-Clock Search, 2D SVD & $G_{\text{Dir}}/G_{\text{Neum}}$ Audit; Gate 2 RESOLVED: unburying & `J1-J2`/Green's shift replicated by matched `D4-CNN`, while `SU(2)` uniquely preserves $\lambda_L < 0$ contraction & bounded $S_{\text{act}} = 1.73$)
+- [ ] Sprint 2 (Cloud CPU) — 2D Analytical $D_4$ Basis (`cloud_lab/d4_greens_theory.py`), Toy 2D Poisson Stripping, & Independent 2D SVD Audit of Local Track 2 Checkpoints
 - [ ] Sprint 3 — 10M–15M Scaling + Multi-Tier DDR5 `CarbonBrain v2`

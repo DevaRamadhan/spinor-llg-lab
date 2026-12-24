@@ -1,0 +1,96 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint2",
+  "experiment": "track2a_wave_2d",
+  "env": "local_rtx4060",
+  "model": "d4cnn_unburied",
+  "seed": 42,
+  "params_neural": 24108,
+  "params_q15_kb": 47.09,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 6,
+  "steps": 1500,
+  "wall_clock_s": 55.21,
+  "tokens_per_sec_train": 222565.4,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 416.75,
+  "metrics": {
+    "mse_t1": 0.00022,
+    "edrift_pct_t1": 0.31,
+    "cos_t1": 1.0,
+    "mse_t4": 0.00112,
+    "edrift_pct_t4": 1.48,
+    "cos_t4": 0.9998,
+    "mse_t16": 0.01182,
+    "edrift_pct_t16": 2.29,
+    "cos_t16": 0.9993,
+    "mse_t32": 0.18185,
+    "edrift_pct_t32": 11.23,
+    "cos_t32": 0.9836,
+    "ood32_mse_t1": 0.38989,
+    "ood32_mse_t16": 5.81283,
+    "ood32_cos_t16": 0.3813,
+    "mse_t16_w8a8": 0.79975,
+    "mse_t16_w4a4": 13.68852
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0341,
+    "kick_recovery_pct": -14.23,
+    "s_act": 2.9427,
+    "probe_r2": null,
+    "s2_norm_err": 0.0,
+    "svd_2d": {
+      "micro": {
+        "kernel_size": 5,
+        "r_eff": 4.731,
+        "top_var_pct": [
+          41.15,
+          18.67,
+          14.53,
+          12.42
+        ],
+        "ir_energy_frac": 0.5011,
+        "uv_energy_frac": 0.4989,
+        "modes": {
+          "mode0": {
+            "var_pct": 41.15,
+            "best_template": "helmholtz_core",
+            "r2": {
+              "helmholtz_core": 0.0676,
+              "j1_j2_star": 0.0287,
+              "orthogonal_cross": 0.0587,
+              "four_leaf_clover": 0.0063
+            }
+          },
+          "mode1": {
+            "var_pct": 18.67,
+            "best_template": "j1_j2_star",
+            "r2": {
+              "helmholtz_core": 0.0197,
+              "j1_j2_star": 0.0357,
+              "orthogonal_cross": 0.0052,
+              "four_leaf_clover": 0.015
+            }
+          },
+          "mode2": {
+            "var_pct": 14.53,
+            "best_template": "orthogonal_cross",
+            "r2": {
+              "helmholtz_core": 0.2439,
+              "j1_j2_star": 0.0647,
+              "orthogonal_cross": 0.8592,
+              "four_leaf_clover": 0.8394
+            }
+          }
+        }
+      },
+      "helmholtz_kappa": {
+        "min": 0.3142,
+        "median": 2.8145,
+        "max": 31.6884
+      }
+    }
+  },
+  "checkpoint_path": "results/gpu/track2a/wave2d_d4cnn_unburied_s42.pt"
+}

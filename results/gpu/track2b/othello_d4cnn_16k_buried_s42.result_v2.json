@@ -1,0 +1,181 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint2",
+  "experiment": "track2b_othello_8x8",
+  "env": "local_rtx4060",
+  "model": "d4cnn_16k_buried",
+  "seed": 42,
+  "params_neural": 15514,
+  "params_q15_kb": 30.3,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 64,
+  "K_train": 6,
+  "steps": 2500,
+  "wall_clock_s": 69.75,
+  "tokens_per_sec_train": 293636.3,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 283.16,
+  "metrics": {
+    "test_top1_pct": 49.23,
+    "test_regret": 772.15,
+    "test_value_mse": 0.09108,
+    "test_top1_q15": 49.23,
+    "test_top1_w8a8": 49.1,
+    "test_top1_w4a4": 42.07,
+    "buried_readout_pct": 44.77,
+    "win_vs_random_pct": 98.0,
+    "win_vs_ab1_pct": 79.5,
+    "win_vs_ab2_pct": 51.5
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0204,
+    "kick_recovery_pct": -8.08,
+    "s_act": 5.2534,
+    "probe_r2": null,
+    "s2_norm_err": 0.0,
+    "svd_2d": {
+      "micro": {
+        "kernel_size": 7,
+        "r_eff": 6.648,
+        "top_var_pct": [
+          27.91,
+          22.84,
+          15.66,
+          10.92
+        ],
+        "ir_energy_frac": 0.3939,
+        "uv_energy_frac": 0.6061,
+        "modes": {
+          "mode0": {
+            "var_pct": 27.91,
+            "best_template": "j1_j2_star",
+            "r2": {
+              "helmholtz_core": 0.2944,
+              "j1_j2_star": 0.6328,
+              "orthogonal_cross": 0.4364,
+              "four_leaf_clover": 0.0826
+            }
+          },
+          "mode1": {
+            "var_pct": 22.84,
+            "best_template": "helmholtz_core",
+            "r2": {
+              "helmholtz_core": 0.0215,
+              "j1_j2_star": 0.0103,
+              "orthogonal_cross": 0.0042,
+              "four_leaf_clover": 0.0109
+            }
+          },
+          "mode2": {
+            "var_pct": 15.66,
+            "best_template": "orthogonal_cross",
+            "r2": {
+              "helmholtz_core": 0.0002,
+              "j1_j2_star": 0.0151,
+              "orthogonal_cross": 0.4209,
+              "four_leaf_clover": 0.4152
+            }
+          }
+        },
+        "bc_mix_dir_frac": 0.5363,
+        "bc_mix_neu_frac": 0.4637,
+        "bc_mix_dir_mean": 0.6013,
+        "bc_mix_neu_mean": 0.5199
+      },
+      "macro": {
+        "kernel_size": 15,
+        "r_eff": 15.526,
+        "top_var_pct": [
+          16.62,
+          13.95,
+          9.47,
+          9.0
+        ],
+        "ir_energy_frac": 0.3854,
+        "uv_energy_frac": 0.6146,
+        "modes": {
+          "mode0": {
+            "var_pct": 16.62,
+            "best_template": "j1_j2_star",
+            "r2": {
+              "helmholtz_core": 0.0776,
+              "j1_j2_star": 0.1242,
+              "orthogonal_cross": 0.0247,
+              "four_leaf_clover": 0.03
+            }
+          },
+          "mode1": {
+            "var_pct": 13.95,
+            "best_template": "helmholtz_core",
+            "r2": {
+              "helmholtz_core": 0.0479,
+              "j1_j2_star": 0.019,
+              "orthogonal_cross": 0.0004,
+              "four_leaf_clover": 0.0085
+            }
+          },
+          "mode2": {
+            "var_pct": 9.47,
+            "best_template": "j1_j2_star",
+            "r2": {
+              "helmholtz_core": 0.0055,
+              "j1_j2_star": 0.0742,
+              "orthogonal_cross": 0.0005,
+              "four_leaf_clover": 0.0008
+            }
+          }
+        },
+        "bc_mix_dir_frac": 0.5768,
+        "bc_mix_neu_frac": 0.4232,
+        "bc_mix_dir_mean": 0.565,
+        "bc_mix_neu_mean": 0.4074
+      }
+    }
+  },
+  "checkpoint_path": "results/gpu/track2b/othello_d4cnn_16k_buried_s42.pt",
+  "extra": {
+    "matches_200g": {
+      "vs_random": {
+        "games": 200,
+        "wins": 196,
+        "draws": 0,
+        "losses": 4,
+        "score_pct": 98.0,
+        "wilson95_lo": 94.97,
+        "wilson95_hi": 99.22,
+        "mean_disc_diff": 38.62
+      },
+      "vs_ab1": {
+        "games": 200,
+        "wins": 154,
+        "draws": 10,
+        "losses": 36,
+        "score_pct": 79.5,
+        "wilson95_lo": 73.37,
+        "wilson95_hi": 84.51,
+        "mean_disc_diff": 13.29
+      },
+      "vs_ab2": {
+        "games": 200,
+        "wins": 102,
+        "draws": 2,
+        "losses": 96,
+        "score_pct": 51.5,
+        "wilson95_lo": 44.61,
+        "wilson95_hi": 58.33,
+        "mean_disc_diff": -2.29
+      }
+    },
+    "greens_bc_audit": {
+      "r2_g_dir": 0.656,
+      "best_kappa_dir": 0.85,
+      "r2_g_neum": 0.7744,
+      "best_kappa_neum": 0.6,
+      "dir_minus_neum_r2": -0.1184,
+      "a1_self_gain": 1.2862,
+      "d4_self_gain": 0.7264,
+      "a1_to_d4_self_ratio": 1.7706,
+      "a1_to_d4_rowsum_ratio": 1.4237
+    }
+  }
+}

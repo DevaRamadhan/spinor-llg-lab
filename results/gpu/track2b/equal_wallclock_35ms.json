@@ -1,0 +1,17 @@
+{
+  "games": 60,
+  "wins": 28,
+  "draws": 1,
+  "losses": 31,
+  "score_pct": 47.5,
+  "wilson95_lo": 35.4,
+  "wilson95_hi": 59.9,
+  "mean_disc_diff": -3.12,
+  "budget_ms_per_move": 35.0,
+  "su2_cpu_ms_per_eval": 9.37,
+  "d4cnn_cpu_ms_per_eval": 6.33,
+  "su2_avg_nodes_per_move": 4.0,
+  "d4cnn_avg_nodes_per_move": 6.0,
+  "su2_avg_depth": 0.11,
+  "d4cnn_avg_depth": 0.26
+}
