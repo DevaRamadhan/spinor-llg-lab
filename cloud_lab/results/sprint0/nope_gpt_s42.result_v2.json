@@ -1,0 +1,49 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint0",
+  "experiment": "sprint0_convex_hash_and_fair_baselines",
+  "env": "cloud_cpu",
+  "model": "nope_gpt",
+  "seed": 42,
+  "params_neural": 160289,
+  "params_q15_kb": 313.06,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 64,
+  "K_train": 4,
+  "steps": 400,
+  "wall_clock_s": 23.78,
+  "tokens_per_sec_train": 34454.1,
+  "tokens_per_sec_eval": 73453.9,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "bpb_1x": 3.3692,
+    "bpb_2x": 3.5272,
+    "bpb_4x": 3.6527,
+    "extrap_delta_4x_1x": 0.2835,
+    "bpb_1x_neural_only": 3.3692,
+    "bpb_4x_neural_only": 3.6527,
+    "bpb_4x_q15": 3.6527,
+    "bpb_4x_w8a8": 3.6517,
+    "bpb_4x_w4a4": 3.82,
+    "delta_w8a8": -0.001,
+    "delta_w4a4": 0.1673,
+    "rho_term_final": 0.0536,
+    "mean_hash_weight": 0.0
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.1264,
+    "kick_recovery_pct": -65.82,
+    "s_act": 7.3251,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "scale": "160k",
+    "fusion_mode": "none",
+    "leave_one_out": false,
+    "eta_unburied": 0.35,
+    "s2_norm_err": 0.0,
+    "core_r_norm": 0.6975,
+    "stencil_mode0": null
+  }
+}
