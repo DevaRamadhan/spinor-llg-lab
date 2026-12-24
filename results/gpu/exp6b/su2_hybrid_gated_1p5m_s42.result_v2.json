@@ -1,0 +1,85 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint1",
+  "experiment": "exp6b_wikitext103_byte_lm",
+  "env": "local_rtx4060",
+  "model": "su2_hybrid_gated",
+  "seed": 42,
+  "params_neural": 1500701,
+  "params_q15_kb": 2931.06,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 4,
+  "steps": 3000,
+  "wall_clock_s": 423.64,
+  "tokens_per_sec_train": 29006.1,
+  "tokens_per_sec_eval": 82787.5,
+  "peak_vram_mb": 1199.8,
+  "metrics": {
+    "bpb_1x": 1.7623,
+    "bpb_2x": 1.8168,
+    "bpb_4x": 1.7644,
+    "bpb_8x": 1.8355,
+    "bpb_4x_q15": 1.7644,
+    "bpb_4x_w8a8": 1.7674,
+    "bpb_4x_w4a4": 2.2627,
+    "bpb_1x_w4a4": 2.2551,
+    "delta_4x_w4a4": 0.4983
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0824,
+    "kick_recovery_pct": -23.76,
+    "s_act": 1.732,
+    "probe_r2": null,
+    "s2_norm_err": 4.77e-07,
+    "core_r_norm": 0.6198,
+    "stencil_mode0": {
+      "var_pct": 42.43,
+      "r_eff": 3.519,
+      "vec": [
+        0.0436,
+        -0.0879,
+        0.9935,
+        -0.0571
+      ]
+    }
+  },
+  "checkpoint_path": "results/gpu/exp6b/su2_hybrid_gated_1p5m_s42.pt",
+  "extra": {
+    "scale": "1p5m",
+    "batch_size": 16,
+    "lr": 0.0015,
+    "curve": [
+      {
+        "step": 500,
+        "elapsed_s": 70.5,
+        "val_1x_bpb": 2.129
+      },
+      {
+        "step": 1000,
+        "elapsed_s": 140.8,
+        "val_1x_bpb": 1.9407
+      },
+      {
+        "step": 1500,
+        "elapsed_s": 211.7,
+        "val_1x_bpb": 1.8738
+      },
+      {
+        "step": 2000,
+        "elapsed_s": 281.9,
+        "val_1x_bpb": 1.789
+      },
+      {
+        "step": 2500,
+        "elapsed_s": 352.8,
+        "val_1x_bpb": 1.7441
+      },
+      {
+        "step": 3000,
+        "elapsed_s": 423.5,
+        "val_1x_bpb": 1.7209
+      }
+    ]
+  }
+}

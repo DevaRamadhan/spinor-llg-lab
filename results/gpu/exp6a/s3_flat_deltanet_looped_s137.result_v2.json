@@ -1,0 +1,48 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint1",
+  "experiment": "exp6a_s3",
+  "env": "local_rtx4060",
+  "model": "flat_deltanet_looped",
+  "seed": 137,
+  "params_neural": 45023,
+  "params_q15_kb": 87.94,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 16,
+  "K_train": 4,
+  "steps": 1000,
+  "wall_clock_s": 29.11,
+  "tokens_per_sec_train": 35174.9,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 66.19,
+  "metrics": {
+    "acc_1x": 58.83,
+    "acc_1x_last": 15.62,
+    "acc_2x": 37.39,
+    "acc_2x_last": 13.48,
+    "acc_4x": 27.29,
+    "acc_4x_last": 14.26,
+    "acc_4x_q15": 27.28,
+    "acc_4x_w8a8": 27.26,
+    "acc_4x_w4a4": 20.88
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0463,
+    "kick_recovery_pct": -20.57,
+    "s_act": 8.6623,
+    "probe_r2": null,
+    "s2_norm_err": 0.0,
+    "core_r_norm": 0.619,
+    "stencil_mode0": {
+      "var_pct": 33.37,
+      "r_eff": 3.883,
+      "vec": [
+        0.0665,
+        0.203,
+        0.9769,
+        0.0027
+      ]
+    }
+  },
+  "checkpoint_path": null
+}
