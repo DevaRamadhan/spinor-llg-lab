@@ -1,0 +1,142 @@
+{
+  "theorem1_bounded_outliers_w4a4": {
+    "max_s_act_random_50ticks": 1.732051,
+    "adversarial_pole_s_act": 1.732051,
+    "theoretical_upper_bound_sqrt3": 1.732051,
+    "max_s2_norm_err_fp64": 2.66e-15,
+    "emp_w4_mse_s2": 0.005104,
+    "emp_w4_mse_flat_s7": 0.082442,
+    "w4_noise_ratio_flat_over_s2": 16.15,
+    "w4_snr_advantage_db": 12.08,
+    "pass": true
+  },
+  "theorem2_tangent_equivalence": {
+    "overdamped_real_deltanet": {
+      "gamma": 0.0,
+      "eps_list": [
+        0.1,
+        0.03,
+        0.01,
+        0.003,
+        0.001,
+        0.0003
+      ],
+      "rel_errors": [
+        0.01021,
+        0.0008903,
+        9.866e-05,
+        8.877e-06,
+        9.863e-07,
+        8.876e-08
+      ],
+      "fitted_convergence_order_eps": 2.005,
+      "expected_order_eps": 2.0,
+      "dt_list": [
+        0.1,
+        0.05,
+        0.025,
+        0.0125,
+        0.00625,
+        0.003125
+      ],
+      "ode_rel_errors": [
+        0.001141,
+        0.0002756,
+        6.774e-05,
+        1.679e-05,
+        4.18e-06,
+        1.043e-06
+      ],
+      "fitted_ode_order_dt": 2.018,
+      "expected_order_dt": 2.0,
+      "pass": true
+    },
+    "sympllg_complex_rotary": {
+      "gamma": 0.9,
+      "eps_list": [
+        0.1,
+        0.03,
+        0.01,
+        0.003,
+        0.001,
+        0.0003
+      ],
+      "rel_errors": [
+        0.009622,
+        0.0008392,
+        9.299e-05,
+        8.367e-06,
+        9.296e-07,
+        8.367e-08
+      ],
+      "fitted_convergence_order_eps": 2.004,
+      "expected_order_eps": 2.0,
+      "dt_list": [
+        0.1,
+        0.05,
+        0.025,
+        0.0125,
+        0.00625,
+        0.003125
+      ],
+      "ode_rel_errors": [
+        0.003291,
+        0.0008039,
+        0.0001986,
+        4.936e-05,
+        1.23e-05,
+        3.071e-06
+      ],
+      "fitted_ode_order_dt": 2.012,
+      "expected_order_dt": 2.0,
+      "pass": true
+    }
+  },
+  "theorem3_contraction_and_gating": {
+    "delta_max_spectral_norm_formula_err": 7.77e-16,
+    "delta_all_5000_strictly_contractive": true,
+    "su2_rotation_ortho_err": 1.33e-15,
+    "su2_rotation_det_err": 1.44e-15,
+    "eps_sweep": [
+      0.01,
+      0.001,
+      0.0001,
+      1e-05,
+      1e-06,
+      1e-07,
+      1e-08
+    ],
+    "sympllg_eig_imag_sweep": [
+      0.37173,
+      0.37173,
+      0.37173,
+      0.37173,
+      0.37173,
+      0.37173,
+      0.37173
+    ],
+    "gated_llg_eig_imag_sweep": [
+      0.013894,
+      0.0013901,
+      0.00013901,
+      1.3901e-05,
+      1.3901e-06,
+      1.3901e-07,
+      1.3901e-08
+    ],
+    "gated_swirl_vanishing_order": 1.0,
+    "sympllg_fixedpt_eig_real": 0.736179,
+    "sympllg_fixedpt_eig_imag": 0.37173,
+    "gated_llg_fixedpt_eig_real": 0.82,
+    "gated_llg_fixedpt_eig_imag_at_1e8": 1.39e-08,
+    "sympllg_fixedpt_spectral_radius": 0.824708,
+    "gated_llg_fixedpt_spectral_radius": 0.82,
+    "pass": true
+  },
+  "theorem4_boltzmann_softmax": {
+    "max_diff_llg_vs_spherical_softmax": 1.22e-15,
+    "mean_cosine_sim": 1.0,
+    "pass": true
+  },
+  "all_theorems_verified": true
+}

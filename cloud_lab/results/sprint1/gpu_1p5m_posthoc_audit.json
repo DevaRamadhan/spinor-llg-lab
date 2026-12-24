@@ -1,0 +1,583 @@
+{
+  "source_commit": "23b7e58",
+  "elapsed_s": 48.2,
+  "models": {
+    "alibi_gpt_stacked": {
+      "params": 1501120,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 1.7776,
+      "wikitext103_4x_w4a4": 3.483,
+      "wikitext103_delta_w4a4": 1.7054,
+      "indomain_wiki_prose_t256": {
+        "fp32": 1.8999,
+        "w4a16_weights_only": 1.9945,
+        "w16a4_activations_only": 3.4134,
+        "w4a4_both": 3.6344,
+        "w4a4_swiglu_out_a8": 2.6817,
+        "delta_w4a16": 0.0946,
+        "delta_w16a4": 1.5135,
+        "delta_w4a4": 1.7345,
+        "delta_w4a4_swiglu_out_a8": 0.7818
+      },
+      "zeroshot_shakespeare_fp32": 5.2425,
+      "module_crest_profile": {
+        "max_module_s_act": 37.229,
+        "worst_module": "layers.3.ff_out",
+        "median_module_s_act": 5.909,
+        "top5_modules": [
+          {
+            "module": "layers.3.ff_out",
+            "s_act": 37.229
+          },
+          {
+            "module": "layers.0.ff_out",
+            "s_act": 25.158
+          },
+          {
+            "module": "layers.2.ff_out",
+            "s_act": 25.139
+          },
+          {
+            "module": "layers.1.ff_out",
+            "s_act": 24.369
+          },
+          {
+            "module": "layers.0.proj",
+            "s_act": 16.649
+          }
+        ]
+      },
+      "k_tick_stability": null,
+      "physics_audit_indomain": {
+        "lyap_lambda": null,
+        "kick_recovery_pct": null,
+        "s_act": 6.7925,
+        "probe_r2": null,
+        "s2_norm_err": 0.0,
+        "core_r_norm": 0.6435,
+        "stencil_mode0": null
+      },
+      "spectroscopy": {},
+      "audit_time_s": 1.2
+    },
+    "nope_gpt_stacked": {
+      "params": 1501120,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 3.7371,
+      "wikitext103_4x_w4a4": 6.0238,
+      "wikitext103_delta_w4a4": 2.2867,
+      "indomain_wiki_prose_t256": {
+        "fp32": 2.3337,
+        "w4a16_weights_only": 3.1656,
+        "w16a4_activations_only": 5.8179,
+        "w4a4_both": 6.1441,
+        "w4a4_swiglu_out_a8": 5.2394,
+        "delta_w4a16": 0.8319,
+        "delta_w16a4": 3.4842,
+        "delta_w4a4": 3.8104,
+        "delta_w4a4_swiglu_out_a8": 2.9057
+      },
+      "zeroshot_shakespeare_fp32": 5.3868,
+      "module_crest_profile": {
+        "max_module_s_act": 32.523,
+        "worst_module": "layers.3.ff_out",
+        "median_module_s_act": 6.188,
+        "top5_modules": [
+          {
+            "module": "layers.3.ff_out",
+            "s_act": 32.523
+          },
+          {
+            "module": "layers.1.ff_out",
+            "s_act": 29.876
+          },
+          {
+            "module": "layers.2.ff_out",
+            "s_act": 19.575
+          },
+          {
+            "module": "layers.0.ff_out",
+            "s_act": 18.619
+          },
+          {
+            "module": "layers.3.qkv",
+            "s_act": 7.017
+          }
+        ]
+      },
+      "k_tick_stability": null,
+      "physics_audit_indomain": {
+        "lyap_lambda": null,
+        "kick_recovery_pct": null,
+        "s_act": 7.3275,
+        "probe_r2": null,
+        "s2_norm_err": 0.0,
+        "core_r_norm": 0.4514,
+        "stencil_mode0": null
+      },
+      "spectroscopy": {},
+      "audit_time_s": 1.0
+    },
+    "flat_deltanet_stacked": {
+      "params": 1498992,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 1.7427,
+      "wikitext103_4x_w4a4": 3.5422,
+      "wikitext103_delta_w4a4": 1.7994,
+      "indomain_wiki_prose_t256": {
+        "fp32": 1.9233,
+        "w4a16_weights_only": 2.0163,
+        "w16a4_activations_only": 3.3304,
+        "w4a4_both": 3.6793,
+        "w4a4_swiglu_out_a8": 3.2099,
+        "delta_w4a16": 0.093,
+        "delta_w16a4": 1.4072,
+        "delta_w4a4": 1.756,
+        "delta_w4a4_swiglu_out_a8": 1.2867
+      },
+      "zeroshot_shakespeare_fp32": 5.0274,
+      "module_crest_profile": {
+        "max_module_s_act": 35.45,
+        "worst_module": "layers.0.ff_out",
+        "median_module_s_act": 4.921,
+        "top5_modules": [
+          {
+            "module": "layers.0.ff_out",
+            "s_act": 35.45
+          },
+          {
+            "module": "layers.1.ff_out",
+            "s_act": 33.661
+          },
+          {
+            "module": "layers.2.ff_out",
+            "s_act": 26.906
+          },
+          {
+            "module": "layers.3.ff_out",
+            "s_act": 26.365
+          },
+          {
+            "module": "layers.3.o_proj",
+            "s_act": 22.017
+          }
+        ]
+      },
+      "k_tick_stability": null,
+      "physics_audit_indomain": {
+        "lyap_lambda": null,
+        "kick_recovery_pct": null,
+        "s_act": 8.0225,
+        "probe_r2": null,
+        "s2_norm_err": 0.0,
+        "core_r_norm": 0.6104,
+        "stencil_mode0": {
+          "var_pct": 33.95,
+          "r_eff": 3.878,
+          "vec": [
+            -0.0447,
+            -0.1413,
+            0.9866,
+            -0.0687
+          ]
+        }
+      },
+      "spectroscopy": {
+        "stencil_svd": {
+          "var_pct_all": [
+            31.14,
+            25.79,
+            24.35,
+            18.72
+          ],
+          "mode0_vec": [
+            -0.0547,
+            -0.1797,
+            0.982,
+            -0.0177
+          ],
+          "delta_t1_purity_pct": 96.44
+        }
+      },
+      "audit_time_s": 4.2
+    },
+    "flat_deltanet_looped": {
+      "params": 1499933,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 1.7535,
+      "wikitext103_4x_w4a4": 3.9321,
+      "wikitext103_delta_w4a4": 2.1785,
+      "indomain_wiki_prose_t256": {
+        "fp32": 1.8929,
+        "w4a16_weights_only": 1.9994,
+        "w16a4_activations_only": 4.1952,
+        "w4a4_both": 4.3098,
+        "w4a4_swiglu_out_a8": 3.8621,
+        "delta_w4a16": 0.1064,
+        "delta_w16a4": 2.3023,
+        "delta_w4a4": 2.4168,
+        "delta_w4a4_swiglu_out_a8": 1.9692
+      },
+      "zeroshot_shakespeare_fp32": 4.9173,
+      "module_crest_profile": {
+        "max_module_s_act": 61.079,
+        "worst_module": "layers.0.ff_out",
+        "median_module_s_act": 5.041,
+        "top5_modules": [
+          {
+            "module": "layers.0.ff_out",
+            "s_act": 61.079
+          },
+          {
+            "module": "layers.0.o_proj",
+            "s_act": 39.095
+          },
+          {
+            "module": "layers.0.qkv_conv",
+            "s_act": 8.169
+          },
+          {
+            "module": "layers.0.qkv_proj",
+            "s_act": 5.041
+          },
+          {
+            "module": "layers.0.gate_proj",
+            "s_act": 5.041
+          }
+        ]
+      },
+      "k_tick_stability": {
+        "K2": 2.0453,
+        "K4": 1.7811,
+        "K6": 1.8202,
+        "K8": 1.9348
+      },
+      "physics_audit_indomain": {
+        "lyap_lambda": 0.0353,
+        "kick_recovery_pct": -15.88,
+        "s_act": 9.887,
+        "probe_r2": null,
+        "s2_norm_err": 0.0,
+        "core_r_norm": 0.6491,
+        "stencil_mode0": {
+          "var_pct": 32.45,
+          "r_eff": 3.915,
+          "vec": [
+            0.0119,
+            -0.0843,
+            0.9799,
+            -0.1803
+          ]
+        }
+      },
+      "spectroscopy": {
+        "stencil_svd": {
+          "var_pct_all": [
+            32.45,
+            26.39,
+            22.89,
+            18.27
+          ],
+          "mode0_vec": [
+            0.0119,
+            -0.0843,
+            0.9799,
+            -0.1803
+          ],
+          "delta_t1_purity_pct": 96.03
+        }
+      },
+      "audit_time_s": 9.1
+    },
+    "su2_ewald": {
+      "params": 1500403,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 1.813,
+      "wikitext103_4x_w4a4": 2.4394,
+      "wikitext103_delta_w4a4": 0.6263,
+      "indomain_wiki_prose_t256": {
+        "fp32": 2.0027,
+        "w4a16_weights_only": 2.1248,
+        "w16a4_activations_only": 2.4025,
+        "w4a4_both": 2.6135,
+        "w4a4_swiglu_out_a8": 2.1701,
+        "delta_w4a16": 0.1221,
+        "delta_w16a4": 0.3999,
+        "delta_w4a4": 0.6108,
+        "delta_w4a4_swiglu_out_a8": 0.1674
+      },
+      "zeroshot_shakespeare_fp32": 4.8561,
+      "module_crest_profile": {
+        "max_module_s_act": 31.986,
+        "worst_module": "out_field",
+        "median_module_s_act": 1.772,
+        "top5_modules": [
+          {
+            "module": "out_field",
+            "s_act": 31.986
+          },
+          {
+            "module": "in_fuse",
+            "s_act": 3.851
+          },
+          {
+            "module": "linear_ex",
+            "s_act": 3.851
+          },
+          {
+            "module": "glial.short_conv",
+            "s_act": 1.772
+          },
+          {
+            "module": "glial.emit_gate",
+            "s_act": 1.732
+          }
+        ]
+      },
+      "k_tick_stability": {
+        "K2": 2.7195,
+        "K4": 1.8958,
+        "K6": 2.0989,
+        "K8": 2.6884
+      },
+      "physics_audit_indomain": {
+        "lyap_lambda": -0.0443,
+        "kick_recovery_pct": 21.93,
+        "s_act": 1.732,
+        "probe_r2": null,
+        "s2_norm_err": 4.77e-07,
+        "core_r_norm": 0.5405,
+        "stencil_mode0": {
+          "var_pct": 41.05,
+          "r_eff": 3.241,
+          "vec": [
+            0.0133,
+            -0.0069,
+            0.9995,
+            -0.0281
+          ]
+        }
+      },
+      "spectroscopy": {
+        "alpha_mean": 0.9818,
+        "alpha_min_max": [
+          0.9159,
+          1.0453
+        ],
+        "gamma_mean": 0.0,
+        "ext_scale": 0.5034,
+        "stencil_svd": {
+          "var_pct_all": [
+            41.05,
+            33.87,
+            21.83,
+            3.25
+          ],
+          "mode0_vec": [
+            0.0133,
+            -0.0069,
+            0.9995,
+            -0.0281
+          ],
+          "delta_t1_purity_pct": 99.9
+        }
+      },
+      "audit_time_s": 7.7
+    },
+    "su2_hybrid_overdamped": {
+      "params": 1500605,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 1.7701,
+      "wikitext103_4x_w4a4": 2.2602,
+      "wikitext103_delta_w4a4": 0.4901,
+      "indomain_wiki_prose_t256": {
+        "fp32": 1.9117,
+        "w4a16_weights_only": 2.0385,
+        "w16a4_activations_only": 2.2755,
+        "w4a4_both": 2.4357,
+        "w4a4_swiglu_out_a8": 2.0713,
+        "delta_w4a16": 0.1268,
+        "delta_w16a4": 0.3639,
+        "delta_w4a4": 0.524,
+        "delta_w4a4_swiglu_out_a8": 0.1597
+      },
+      "zeroshot_shakespeare_fp32": 4.7472,
+      "module_crest_profile": {
+        "max_module_s_act": 42.739,
+        "worst_module": "out_field",
+        "median_module_s_act": 3.376,
+        "top5_modules": [
+          {
+            "module": "out_field",
+            "s_act": 42.739
+          },
+          {
+            "module": "glial.mem_out",
+            "s_act": 6.305
+          },
+          {
+            "module": "in_fuse",
+            "s_act": 4.168
+          },
+          {
+            "module": "linear_ex",
+            "s_act": 4.168
+          },
+          {
+            "module": "glial.k_proj",
+            "s_act": 3.376
+          }
+        ]
+      },
+      "k_tick_stability": {
+        "K2": 2.5314,
+        "K4": 1.8066,
+        "K6": 2.0235,
+        "K8": 2.5387
+      },
+      "physics_audit_indomain": {
+        "lyap_lambda": 0.0119,
+        "kick_recovery_pct": -3.87,
+        "s_act": 1.732,
+        "probe_r2": null,
+        "s2_norm_err": 4.77e-07,
+        "core_r_norm": 0.5938,
+        "stencil_mode0": {
+          "var_pct": 43.75,
+          "r_eff": 3.495,
+          "vec": [
+            0.0293,
+            -0.135,
+            0.9872,
+            -0.0802
+          ]
+        }
+      },
+      "spectroscopy": {
+        "alpha_mean": 0.9325,
+        "alpha_min_max": [
+          0.8918,
+          0.9764
+        ],
+        "gamma_mean": 0.0,
+        "ext_scale": 0.5074,
+        "stencil_svd": {
+          "var_pct_all": [
+            43.75,
+            29.08,
+            17.58,
+            9.59
+          ],
+          "mode0_vec": [
+            0.0293,
+            -0.135,
+            0.9872,
+            -0.0802
+          ],
+          "delta_t1_purity_pct": 97.45
+        }
+      },
+      "audit_time_s": 13.1
+    },
+    "su2_hybrid_gated": {
+      "params": 1500701,
+      "strict_handoff_ok": true,
+      "wikitext103_4x_fp32": 1.7644,
+      "wikitext103_4x_w4a4": 2.2627,
+      "wikitext103_delta_w4a4": 0.4983,
+      "indomain_wiki_prose_t256": {
+        "fp32": 1.9322,
+        "w4a16_weights_only": 2.047,
+        "w16a4_activations_only": 2.2352,
+        "w4a4_both": 2.3737,
+        "w4a4_swiglu_out_a8": 2.0923,
+        "delta_w4a16": 0.1148,
+        "delta_w16a4": 0.303,
+        "delta_w4a4": 0.4415,
+        "delta_w4a4_swiglu_out_a8": 0.1601
+      },
+      "zeroshot_shakespeare_fp32": 4.8785,
+      "module_crest_profile": {
+        "max_module_s_act": 28.758,
+        "worst_module": "out_field",
+        "median_module_s_act": 3.438,
+        "top5_modules": [
+          {
+            "module": "out_field",
+            "s_act": 28.758
+          },
+          {
+            "module": "glial.mem_out",
+            "s_act": 6.84
+          },
+          {
+            "module": "in_fuse",
+            "s_act": 3.651
+          },
+          {
+            "module": "linear_ex",
+            "s_act": 3.651
+          },
+          {
+            "module": "glial.k_proj",
+            "s_act": 3.438
+          }
+        ]
+      },
+      "k_tick_stability": {
+        "K2": 2.9029,
+        "K4": 1.8322,
+        "K6": 2.255,
+        "K8": 3.3741
+      },
+      "physics_audit_indomain": {
+        "lyap_lambda": 0.1053,
+        "kick_recovery_pct": -37.66,
+        "s_act": 1.732,
+        "probe_r2": null,
+        "s2_norm_err": 4.77e-07,
+        "core_r_norm": 0.6198,
+        "stencil_mode0": {
+          "var_pct": 42.43,
+          "r_eff": 3.519,
+          "vec": [
+            0.0436,
+            -0.0879,
+            0.9935,
+            -0.0571
+          ]
+        }
+      },
+      "spectroscopy": {
+        "alpha_mean": 0.9128,
+        "alpha_min_max": [
+          0.8644,
+          0.9862
+        ],
+        "gamma_mean": 1.064,
+        "gamma_min_max": [
+          0.7908,
+          1.3779
+        ],
+        "gamma_over_alpha_mean": 1.1667,
+        "ext_scale": 0.5532,
+        "stencil_svd": {
+          "var_pct_all": [
+            42.43,
+            30.28,
+            17.46,
+            9.83
+          ],
+          "mode0_vec": [
+            0.0436,
+            -0.0879,
+            0.9935,
+            -0.0571
+          ],
+          "delta_t1_purity_pct": 98.71
+        }
+      },
+      "audit_time_s": 12.0
+    }
+  }
+}

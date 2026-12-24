@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint1",
+  "experiment": "exp6c_kepler",
+  "env": "cloud_cpu_4c",
+  "model": "flat_deltanet_looped",
+  "seed": 42,
+  "params_neural": 46921,
+  "params_q15_kb": 91.64,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 16,
+  "K_train": 4,
+  "steps": 600,
+  "wall_clock_s": 73.96,
+  "tokens_per_sec_train": 6230.5,
+  "tokens_per_sec_eval": 254.8,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "mse_1step_tf": 7.4e-05,
+    "rollout_mse_1x_16": 0.004085,
+    "rel_energy_drift_1x_16": 0.08284,
+    "rel_angmom_drift_1x_16": 0.03651,
+    "rollout_mse_2x_32": 0.034088,
+    "rel_energy_drift_2x_32": 0.10886,
+    "rel_angmom_drift_2x_32": 0.06201,
+    "rollout_mse_4x_64": 0.309369,
+    "rel_energy_drift_4x_64": 0.25905,
+    "rel_angmom_drift_4x_64": 0.18542,
+    "rollout_mse_4x_64_q15": 0.309041,
+    "rollout_mse_4x_64_w8a8": 0.859153,
+    "rollout_mse_4x_64_w4a4": 11.279111,
+    "rollout_mse_1x_16_w4a4": 0.486111
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0126,
+    "kick_recovery_pct": -5.14,
+    "s_act": 4.2791,
+    "probe_r2": null,
+    "rho_term": 0.3867,
+    "s2_norm_err": null
+  },
+  "checkpoint_path": null
+}
