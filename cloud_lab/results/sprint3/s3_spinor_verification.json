@@ -1,0 +1,10 @@
+{
+  "max_s3_norm_err_50ticks": 5.33e-15,
+  "max_s3_s_act": 1.999732,
+  "theoretical_s3_s_act_ceiling": 2.0,
+  "su2_left_mul_isometry_err": 8.88e-16,
+  "complex_braket_delta_formula_err": 6.66e-16,
+  "complex_braket_all_2000_contractive": true,
+  "hopf_bloch_s3_to_s2_err": 6.33e-15,
+  "all_passed": true
+}

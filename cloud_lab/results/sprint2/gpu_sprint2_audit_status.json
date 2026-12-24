@@ -1,0 +1,7 @@
+{
+  "status": "AUDITED",
+  "audited_at_utc": "2026-12-24T19:50:21Z",
+  "n_receipts_valid": "16/16",
+  "n_checkpoints_audited": 16,
+  "report_path": "cloud_lab/results/sprint2/gpu_sprint2_posthoc_audit.json"
+}

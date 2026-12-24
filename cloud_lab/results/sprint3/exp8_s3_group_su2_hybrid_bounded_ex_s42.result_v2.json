@@ -1,0 +1,39 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint3",
+  "experiment": "exp8_algo_s3_group",
+  "env": "cloud_cpu_4c",
+  "model": "su2_hybrid_bounded_ex",
+  "seed": 42,
+  "params_neural": 45233,
+  "params_q15_kb": 88.35,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 16,
+  "K_train": 4,
+  "steps": 550,
+  "wall_clock_s": 120.89,
+  "tokens_per_sec_train": 3494.0,
+  "tokens_per_sec_eval": 8419.7,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "acc_1x_16": 99.37,
+    "acc_2x_32": 96.92,
+    "acc_4x_64": 83.28,
+    "acc_4x_64_q15": 83.26,
+    "acc_4x_64_w8a8": 82.41,
+    "acc_4x_64_w4a4": 47.97
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1532,
+    "kick_recovery_pct": 46.47,
+    "s_act": 1.7318,
+    "probe_r2": null,
+    "rho_term": 0.09591,
+    "sphere_norm_err": 3.58e-07,
+    "out_field_s_act": 3.463,
+    "max_module_s_act": 5.24,
+    "worst_module": "glial.mem_out",
+    "manifold": "S2_R3"
+  },
+  "checkpoint_path": null
+}
