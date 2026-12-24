@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>What Did We Just Build? — A Plain-English Guide to Spinor-LLG AI</title>
+<style>
+  @page {
+    size: Letter;
+    margin: 0.46in 0.54in 0.52in 0.54in;
+    @top-left { content: none; }
+    @top-center { content: none; }
+    @top-right { content: none; }
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 8pt;
+      color: #64748B;
+    }
+    @bottom-left {
+      content: "Spinor-LLG Lab Report • Plain-English Guide & Contributor Roadmap";
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 8pt;
+      color: #64748B;
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: #1E293B;
+    line-height: 1.44;
+    font-size: 9.4pt;
+    margin: 0;
+    padding: 0;
+  }
+
+  /* Header Banner */
+  .hero {
+    background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 60%, #1D4ED8 100%);
+    color: #FFFFFF;
+    padding: 16px 20px 15px 20px;
+    border-radius: 9px;
+    margin-bottom: 11px;
+  }
+  .hero .kicker {
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    font-size: 7.5pt;
+    font-weight: 700;
+    color: #93C5FD;
+    margin-bottom: 3px;
+  }
+  .hero h1 {
+    margin: 0 0 6px 0;
+    font-size: 18.5pt;
+    line-height: 1.15;
+    font-weight: 800;
+  }
+  .hero p {
+    margin: 0;
+    font-size: 9.4pt;
+    color: #E2E8F0;
+    max-width: 98%;
+  }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .kpi {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-top: 3px solid #2563EB;
+    border-radius: 6px;
+    padding: 7px 8px;
+    text-align: center;
+  }
+  .kpi.green { border-top-color: #16A34A; }
+  .kpi.amber { border-top-color: #D97706; }
+  .kpi.purple { border-top-color: #7C3AED; }
+  .kpi .val {
+    font-size: 13.5pt;
+    font-weight: 800;
+    color: #0F172A;
+    line-height: 1.15;
+  }
+  .kpi .lbl {
+    font-size: 7.8pt;
+    font-weight: 700;
+    color: #475569;
+    margin-top: 2px;
+  }
+  .kpi .sub {
+    font-size: 7pt;
+    color: #64748B;
+    margin-top: 2px;
+  }
+
+  /* Headings */
+  h2 {
+    font-size: 12.6pt;
+    color: #0F172A;
+    border-bottom: 2px solid #E2E8F0;
+    padding-bottom: 3px;
+    margin: 12px 0 7px 0;
+    page-break-after: avoid;
+  }
+  h2 .num {
+    display: inline-block;
+    background: #1E3A5F;
+    color: #FFFFFF;
+    font-size: 8.5pt;
+    font-weight: 700;
+    padding: 1.5px 6.5px;
+    border-radius: 4px;
+    margin-right: 7px;
+    vertical-align: 1px;
+  }
+  h3 {
+    font-size: 10.2pt;
+    color: #1E3A5F;
+    margin: 10px 0 5px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 6.5px 0; }
+  ul, ol { margin: 3px 0 7px 0; padding-left: 18px; }
+  li { margin-bottom: 4px; }
+
+  /* Callout boxes */
+  .callout {
+    background: #F0F9FF;
+    border-left: 4px solid #0284C7;
+    padding: 8px 11px;
+    border-radius: 0 6px 6px 0;
+    margin: 8px 0 9px 0;
+    font-size: 9pt;
+    break-inside: avoid;
+  }
+  .callout.green {
+    background: #F0FDF4;
+    border-left-color: #16A34A;
+  }
+  .callout.amber {
+    background: #FFFBEB;
+    border-left-color: #D97706;
+  }
+  .callout .title {
+    font-weight: 800;
+    font-size: 9.2pt;
+    color: #0F172A;
+    margin-bottom: 2px;
+  }
+
+  /* Figures */
+  .fig-box {
+    background: #FFFFFF;
+    border: 1px solid #E2E8F0;
+    border-radius: 7px;
+    padding: 6px 8px 6px 8px;
+    margin: 7px 0 9px 0;
+    break-inside: avoid;
+  }
+  .fig-box img {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 4px;
+  }
+  .fig-cap {
+    font-size: 8pt;
+    color: #475569;
+    margin-top: 5px;
+    line-height: 1.35;
+  }
+  .fig-cap strong { color: #0F172A; }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.3pt;
+    margin: 6px 0 9px 0;
+    break-inside: avoid;
+  }
+  th {
+    background: #1E3A5F;
+    color: #FFFFFF;
+    text-align: left;
+    padding: 5px 6px;
+    font-weight: 700;
+  }
+  td {
+    padding: 4.5px 6px;
+    border-bottom: 1px solid #E2E8F0;
+  }
+  tr:nth-child(even) td { background: #F8FAFC; }
+  tr.highlight td {
+    background: #ECFDF5;
+    font-weight: 700;
+    color: #065F46;
+  }
+  .num-col { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Two-column cards */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin: 6px 0 8px 0;
+    break-inside: avoid;
+  }
+  .card {
+    background: #F8FAFC;
+    border: 1px solid #CBD5E1;
+    border-radius: 6px;
+    padding: 8px 10px;
+  }
+  .card h4 {
+    margin: 0 0 4px 0;
+    font-size: 9.2pt;
+    color: #0F172A;
+  }
+  .card p { font-size: 8.5pt; margin: 0; color: #334155; }
+
+  /* Contributor Project Cards */
+  .proj-card {
+    border: 1px solid #CBD5E1;
+    border-left: 4px solid #2563EB;
+    border-radius: 6px;
+    padding: 7px 10px;
+    margin-bottom: 7px;
+    background: #FFFFFF;
+    break-inside: avoid;
+  }
+  .proj-card p { font-size: 8.6pt; margin: 0; }
+  .proj-card.easy { border-left-color: #16A34A; }
+  .proj-card.med  { border-left-color: #D97706; }
+  .proj-card.hard { border-left-color: #7C3AED; }
+  .proj-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .proj-title { font-weight: 800; font-size: 9.2pt; color: #0F172A; }
+  .badge {
+    font-size: 7pt;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .badge.easy { background: #DCFCE7; color: #166534; }
+  .badge.med  { background: #FEF3C7; color: #92400E; }
+  .badge.hard { background: #EDE9FE; color: #5B21B6; }
+
+  code {
+    font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+    background: #F1F5F9;
+    padding: 0.5px 3.5px;
+    border-radius: 3px;
+    font-size: 8.3pt;
+    color: #0F172A;
+  }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<!-- ==================== PAGE 1: THE BIG PICTURE ==================== -->
+<div class="hero">
+  <div class="kicker">Mad-Scientist Lab Report • Plain-English Edition</div>
+  <h1>What Did We Just Build?</h1>
+  <p>We reverse-engineered a wild physics-inspired alternative to Transformers (made of tiny 3D compass needles instead of normal vectors), tested every claim like a skeptical referee across 20 controlled experiments, found two major blind spots, and invented a unified physics upgrade that beat even full Transformer attention in constant memory.</p>
+</div>
+
+<div class="kpi-grid">
+  <div class="kpi">
+    <div class="val">90.2% vs 47.6%</div>
+    <div class="lbl">Math Tree Accuracy</div>
+    <div class="sub">SU(2) beats Looped-TF (+42.6 pp) at identical ~101K size</div>
+  </div>
+  <div class="kpi green">
+    <div class="val">1.73 vs 10.53</div>
+    <div class="lbl">Zero Outlier Spikes</div>
+    <div class="sub">Mathematically trapped on sphere (0.00% 16-bit loss)</div>
+  </div>
+  <div class="kpi amber">
+    <div class="val">91.7% vs 24.7%</div>
+    <div class="lbl">4× Non-Abelian Twists</div>
+    <div class="sub">Our Gauge+Hybrid upgrade breaks Ewald's S₃ wall</div>
+  </div>
+  <div class="kpi purple">
+    <div class="val">99.95% vs 34.7%</div>
+    <div class="lbl">4× Long-Range Recall</div>
+    <div class="sub">Beats O(T²) Transformer (81.4%) in O(1) memory</div>
+  </div>
+</div>
+
+<h2><span class="num">1</span>The Big Idea: Replacing Flat Numbers with 3D Compass Needles</h2>
+
+<p>Normal AI models (like ChatGPT's Transformer) represent every word or token as a list of ordinary numbers in flat space. As those numbers pass through layers, they can grow wildly out of control—causing giant "outlier spikes" that break compression (quantization) and force engineers to bolt on band-aids like <code>LayerNorm</code>, <code>RMSNorm</code>, and positional clocks like <code>RoPE</code>.</p>
+
+<p>The Twitter researcher we investigated (<code>@cirnosad</code> / Korobochka) proposed a radically different physics picture: <strong>what if every token's hidden state is a bundle of tiny 3D unit compass needles</strong> (called <em>spinors</em>, each living on the surface of a unit sphere <em>S</em><sup>2</sup> with length strictly equal to 1)? Instead of passing through a stack of different layers, the model runs the <em>same</em> physical law for <em>K</em> time ticks, letting the compass needles talk to each other through a shared "magnetic field" until they relax into the answer.</p>
+
+<div class="fig-box">
+  <img src="/home/antigravity/spinor-lab/figures/concept_spinor_llg.png" alt="Spinor-LLG Concept Diagram">
+  <div class="fig-cap"><strong>Figure 1 — Intuition of the Spinor-LLG Machine.</strong> (a) Standard Transformers move through unbounded flat space, creating outlier spikes. (b) Our Spinor-LLG model traps every state on a unit sphere of radius 1 and evolves it with two magnetic forces: <em>damping</em> (friction that pulls the needle straight to the field) and <em>precession</em> (gyroscopic swirl around the field). (c) A fixed-point loss carves an energy bowl so extra thinking ticks settle deeper into the answer instead of drifting away.</div>
+</div>
+
+<div class="callout">
+  <div class="title">Astrophysics Translation (You Already Know This Physics!)</div>
+  Think of each token as a magnetized spinning top (or a tiny pulsar/proton spin in a magnetic field). The equation driving it is the <strong>Landau–Lifshitz–Gilbert (LLG) equation</strong> from ferromagnetism: the needle wants to precess sideways like a gyroscope (controlled by &gamma;) while magnetic friction pulls it into alignment with the local field <strong>H</strong><sub>eff</sub> (controlled by &alpha;). Because a pure rotation can never stretch a vector's length, every single activation stays locked at length 1.000000 automatically—<strong>zero LayerNorm and zero RoPE needed!</strong>
+</div>
+
+<!-- ==================== PAGE 2: EXPERIMENT 1 ==================== -->
+<div class="page-break"></div>
+<h2><span class="num">2</span>Experiment 1: Teaching Compass Needles to Solve Nested Math</h2>
+
+<p>First, we wanted to know: <em>is Korobochka's architecture actually good, or is it just hype?</em> To test this honestly, we built a clean, fair showdown on <strong>Hierarchical EVAL mod 5</strong>—nested arithmetic trees like <code>((2 * 3) + (4 - 1)) mod 5</code>. Every model was locked to the exact same brain size (<strong>~101,000 parameters</strong>, or ~198 KB in 16-bit), trained on short trees (1–5 operations, <em>K</em> = 6 ticks), and then tested on much harder, deeper trees (7–10 operations and Depth-10) that it had <em>never seen during training</em>.</p>
+
+<p>We trained <strong>10 models</strong>: a modern fair Transformer baseline (<code>Looped-TF</code> with RoPE + RMSNorm + SwiGLU), a Transformer given the same fixed-point trick, and 8 spinor ablations where we switched off one physics piece at a time to see what actually mattered.</p>
+
+<div class="fig-box">
+  <img src="/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/e3230e2c-3fe8-4931-883b-b2be8f19c47d/exp1_eval_mod5.png" alt="Experiment 1 Results">
+  <div class="fig-cap"><strong>Figure 2 — Experiment 1 Results (~101K params parity).</strong> <em>Left (a):</em> Accuracy on training-size trees (blue), harder 7–10 op unseen trees (orange), very deep Depth-10 trees (red), and exact final root answers (teal). <em>Right (b):</em> What happens when we let each model "think longer" at test time from <em>K</em> = 4 up to <em>K</em> = 16 ticks (even though they were only trained at <em>K</em> = 6).</div>
+</div>
+
+<h3>What Did Experiment 1 Prove? (4 Plain-English Lessons)</h3>
+
+<div class="two-col">
+  <div class="card">
+    <h4>1. Compass Needles Crushed the Looped Transformer</h4>
+    <p>At the exact same ~101K parameter budget, our best spinor model (<code>SU(2)-Overdamped</code>) hit <strong>90.2%</strong> on ID trees (rising to <strong>92.9%</strong> at <em>K</em>=8) and <strong>82.8%</strong> on unseen 7–10 op nodes—beating the fair RoPE Transformer (<code>47.6%</code> ID / <code>46.5%</code> OOD) by over <strong>+36 to +42 percentage points</strong>.</p>
+  </div>
+  <div class="card">
+    <h4>2. No "Cheating" with a Big MLP on Top ("Unburying")</h4>
+    <p>Korobochka warned against putting a big multi-layer perceptron (MLP) readout on top of a dynamical core. When we put 40% of the model's budget into a readout MLP (<code>Buried MLP</code>), ID accuracy crashed by <strong>&minus;29.1 points</strong> (<code>87.7% &rarr; 58.6%</code>)! The spinor core got lazy and stopped solving the tree.</p>
+  </div>
+  <div class="card">
+    <h4>3. Surprise: Pure Friction Beat Gyroscopic Swirl!</h4>
+    <p>A critic on Twitter (<code>@AUser0P</code>) argued that gyroscopic precession (&gamma; &gt; 0) might not actually help on static reasoning tasks. He was mostly right: precession escaped early training plateaus faster (step 300: <code>53.2%</code> vs <code>39.4%</code>), and our zero-param <code>Torque-Gated LLG</code> beat fixed <code>SympLLG</code>—but pure friction (<code>&gamma; = 0</code>) still won at the end (<code>90.2%</code> vs <code>87.7%</code>).</p>
+  </div>
+  <div class="card">
+    <h4>4. Honest Caveat: Why Are OOD Roots Only 37.4%?</h4>
+    <p>Even though our best model got <strong>82.8%</strong> of all intermediate math nodes right on unseen 7–10 op trees, getting the <em>single final root</em> right requires getting every branch below it right with zero errors (0.83<sup>6</sup> &approx; 33%). It still beat the Transformer (<code>28.3%</code>), but pushing OOD roots to 90%+ is a great open problem for you!</p>
+  </div>
+</div>
+
+<!-- ==================== PAGE 3: PHYSICS AUDIT ==================== -->
+<div class="page-break"></div>
+<h2><span class="num">3</span>The Physics Health Check: Stability, Outliers &amp; Compression</h2>
+
+<p>Accuracy alone doesn't tell you if a neural network is physically healthy. So we ran three diagnostics inspired directly by dynamical systems and hardware engineering. Think of this as putting all 10 models in an MRI scanner:</p>
+
+<div class="fig-box">
+  <img src="/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/e3230e2c-3fe8-4931-883b-b2be8f19c47d/exp1_physics_audit.png" alt="Experiment 1 Physics Audit">
+  <div class="fig-cap"><strong>Figure 3 — Physics &amp; Hardware Audit of All 10 Models.</strong> (a) Lyapunov exponent &lambda;<sub>L</sub> (green negative bars = self-healing attractor; red positive bars = drifting/unstable). (b) Activation outlier spikes <em>S</em><sub>act</sub> (red Transformer spikes vs. flat blue spinor wall at &radic;3 &approx; 1.732). (c) Linear probe <em>R</em><sup>2</sup> measuring how cleanly the answer sits on the top layer.</div>
+</div>
+
+<ul>
+  <li><strong>Panel (a) — Lyapunov Exponent (&lambda;<sub>L</sub>): "Does a poke heal or explode?"</strong><br>
+  Midway through thinking, we gave each model a small random kick and watched what happened over the next 8 ticks. In both Transformers (red bars), the error grew slightly (<code>&lambda;<sub>L</sub> = +0.01</code>, kick recovery <code>&minus;3.5%</code>)—even when we explicitly trained <code>Looped-TF+FixPt</code> with a fixed-point loss! In our Spinor models (green bars), the kick shrank exponentially (<code>&lambda;<sub>L</sub> = &minus;0.18</code>, <strong>+53.5% recovery</strong>). Removing the fixed-point loss (<code>No FixPt</code>) weakened healing by 4&times;, proving the loss + sphere geometry work as a team.</li>
+
+  <li><strong>Panel (b) — Activation Outliers (<em>S</em><sub>act</sub>): "Can we shrink the model to cheap integer math?"</strong><br>
+  <em>S</em><sub>act</sub> measures the biggest activation spike divided by the average size. Transformers spiked to <strong>6.93&ndash;10.53</strong>, which usually ruins 8-bit quantization. Because every spinor coordinate is trapped inside [&minus;1, 1] on the unit sphere, it is <em>mathematically impossible</em> for <em>S</em><sub>act</sub> to exceed &radic;3 &approx; <strong>1.732</strong>. Result: shrinking every spinor model to 16-bit fixed-point (Q1.15) caused <strong>0.00% accuracy loss</strong>, and aggressive 8-bit W8A8 caused essentially zero loss (<code>&minus;0.10%</code> to <code>+0.80%</code>).</li>
+
+  <li><strong>Panel (c) — Linear Probe <em>R</em><sup>2</sup>: "Is the answer transparent?"</strong><br>
+  We froze the trained models and tried to read out the answer using a dumb linear ruler on the final state. The spinor models scored <strong>0.68&ndash;0.72</strong> (vs. <code>0.24&ndash;0.34</code> for Transformers and <code>0.40</code> for the lazy <code>Buried MLP</code>), proving the spinor manifold itself—not a hidden decoder—is doing the real reasoning.</li>
+</ul>
+
+<div class="callout amber">
+  <div class="title">What About the Fancy "Muon" Optimizer?</div>
+  Korobochka also hyped the <strong>Muon</strong> optimizer (which keeps weight matrices orthogonal). We built it from scratch and tested it head-to-head against AdamW. Result: Muon learned faster early on (step 300: <code>49.3%</code> vs <code>43.6%</code>) and tied AdamW at step 1,200 (<code>87.1%</code> vs <code>87.7%</code>), <em>but</em> it made the attractor 3&times; less stable (<code>&lambda;<sub>L</sub> = &minus;0.05</code> vs <code>&minus;0.15</code>) because orthogonal matrices resist shrinking errors! Good science means reporting nuance like this honestly.
+</div>
+
+<!-- ==================== PAGE 4: EXPERIMENT 2 & UPGRADES ==================== -->
+<div class="page-break"></div>
+<h2><span class="num">4</span>Experiment 2: Finding Two Walls — And Breaking Both of Them!</h2>
+
+<p>Next, we put on our "hostile reviewer" hat and asked: <em>where MUST Korobochka's architecture fail mathematically?</em> In his design, tokens talk to each other through an <strong>Ewald field</strong>—essentially a fading exponential echo <em>e</em><sup>&minus;&lambda;&Delta;<em>t</em></sup>. That fading echo has two fatal blind spots:</p>
+
+<ol>
+  <li><strong>Wall #1 — Non-Abelian Twists (Task 2A: <em>S</em><sub>3</sub> Word Problem):</strong> Imagine holding a textbook and rotating it 90&deg; forward, then 90&deg; right—versus right first, then forward. You end up in completely different orientations because 3D rotations don't commute ("non-Abelian"). We asked models to track a running chain of 6 non-commuting permutations (<em>S</em><sub>3</sub>) trained at length 16 and tested at <strong>4&times; unseen length (64)</strong>. A fading scalar echo cannot compose non-commuting twists.</li>
+  <li><strong>Wall #2 — Long-Range Key-Value Memory (Task 2B: 4-Query MQAR):</strong> We show the model 4 secret pairs (e.g., <code>Key A &rarr; 7, Key B &rarr; 2, ...</code>), then flood it with <strong>up to 96 random distractor tokens</strong> (4&times; longer than training!), and finally ask it to recall all 4 values in random order. A fading echo blurs the pairs together and forgets them.</li>
+</ol>
+
+<div class="fig-box">
+  <img src="/home/antigravity/spinor-lab/figures/concept_glial_upgrades.png" alt="Glial Field Upgrades Concept Diagram">
+  <div class="fig-cap"><strong>Figure 4 — Our Two Physics Upgrades (and Their Unified Hybrid).</strong> (a) Korobochka's Abelian Ewald field is a simple fading echo. (b) <strong>Upgrade #1 (<code>SU(2)+Gauge</code>)</strong> replaces scalar decay with a chain of 3D unit-quaternion rotations (parallel transport / Wilson line) so order matters! (c) <strong>Upgrade #2 (<code>SU(2)+Delta</code>)</strong> binds nearby <code>(Key, Value)</code> dipoles into a compact, self-cleaning magnetic memory tensor using the Delta Rule. <strong>Upgrade #3 (<code>SU(2)+Hybrid</code>)</strong> runs both in parallel inside the same tiny ~45K budget.</div>
+</div>
+
+<div class="callout">
+  <div class="title">How Both Upgrades Stay 100% Physics-Native</div>
+  Neither upgrade cheats by adding a Transformer attention layer or breaking sphere geometry. <code>SU(2)+Gauge</code> uses exact 3D unit-quaternion multiplication (computed in parallel via a fast <em>O</em>(log <em>T</em>) tree scan), and <code>SU(2)+Delta</code> normalizes its keys and values onto unit spheres so the memory tensor is mathematically contractive and can never blow up over long gaps.
+</div>
+
+<div class="page-break"></div>
+<h3>Experiment 2 Results: The Double Dissociation &amp; Unified Breakthrough</h3>
+
+<div class="fig-box">
+  <img src="/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/e3230e2c-3fe8-4931-883b-b2be8f19c47d/exp2_longrange_upgrades.png" alt="Experiment 2 Results">
+  <div class="fig-cap"><strong>Figure 5 — Experiment 2 Results (~45K params, ~88 KB parity).</strong> Notice the textbook <em>double dissociation</em>: <code>SU(2)+Gauge</code> crushes <em>S</em><sub>3</sub> twists but scores random chance (12.6%) on MQAR; <code>SU(2)+Delta</code> crushes MQAR (99.6%) but fails <em>S</em><sub>3</sub> (25.3%). Putting both together in <strong><code>SU(2)+Hybrid</code></strong> didn't just solve both—it <strong>beat both specialists on their own home tasks!</strong></div>
+</div>
+
+<table>
+  <thead>
+    <tr>
+      <th>Model (~45K params, Causal)</th>
+      <th>Memory</th>
+      <th class="num-col">S₃ 1× (L=16)</th>
+      <th class="num-col">S₃ 4× (L=64)</th>
+      <th class="num-col">MQAR 1×</th>
+      <th class="num-col">MQAR 4× (Gap 64–96)</th>
+      <th class="num-col">Outliers <em>S</em><sub>act</sub></th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>Looped-TF</code> (RoPE Attention)</td>
+      <td><em>O</em>(<em>T</em><sup>2</sup>) grows</td>
+      <td class="num-col">36.4%</td>
+      <td class="num-col">21.9%</td>
+      <td class="num-col">100.0%</td>
+      <td class="num-col">81.40%</td>
+      <td class="num-col">4.24 – 5.81</td>
+    </tr>
+    <tr>
+      <td><code>SU(2)+Ewald</code> (Korobochka Original)</td>
+      <td><em>O</em>(1) fixed</td>
+      <td class="num-col">48.7%</td>
+      <td class="num-col">24.7%</td>
+      <td class="num-col">41.55%</td>
+      <td class="num-col">34.67%</td>
+      <td class="num-col">1.732</td>
+    </tr>
+    <tr>
+      <td><code>SU(2)+Gauge*</code> (Upgrade #1: Wilson Line)</td>
+      <td><em>O</em>(1) fixed</td>
+      <td class="num-col">99.7%</td>
+      <td class="num-col">84.6%</td>
+      <td class="num-col">13.18%</td>
+      <td class="num-col">12.60%</td>
+      <td class="num-col">1.732</td>
+    </tr>
+    <tr>
+      <td><code>SU(2)+Delta*</code> (Upgrade #2: Polarizability)</td>
+      <td><em>O</em>(1) fixed</td>
+      <td class="num-col">50.6%</td>
+      <td class="num-col">25.3%</td>
+      <td class="num-col">100.0%</td>
+      <td class="num-col">99.56%</td>
+      <td class="num-col">1.732</td>
+    </tr>
+    <tr class="highlight">
+      <td><code>SU(2)+Hybrid*</code> (Upgrade #3: Gauge + Delta)</td>
+      <td><em>O</em>(1) fixed</td>
+      <td class="num-col">99.8%</td>
+      <td class="num-col">91.7%</td>
+      <td class="num-col">100.0%</td>
+      <td class="num-col">99.95%</td>
+      <td class="num-col">1.732</td>
+    </tr>
+  </tbody>
+</table>
+
+<div class="callout green">
+  <div class="title">Why Is 99.95% on 4× MQAR Such a Big Deal?</div>
+  The standard Transformer keeps every past token in an <em>O</em>(<em>T</em><sup>2</sup>) KV-cache, yet its accuracy dropped from 100% down to <strong>81.4%</strong> at 4&times; unseen gaps because its RoPE positional angles went out of distribution. Our <strong><code>SU(2)+Hybrid</code></strong> uses a tiny <strong>constant-size memory</strong> (no KV-cache, no RoPE!), yet answered <strong>2,047 out of 2,048</strong> unseen 4&times; queries correctly—with 0.00% 16-bit quantization loss!
+</div>
+
+<!-- ==================== PAGE 5: HOW YOU CAN CONTRIBUTE ==================== -->
+<div class="page-break"></div>
+<h2><span class="num">5</span>Your Turn: How You Can Contribute to This Research</h2>
+
+<p>Everything we built is sitting cleanly in <code>/home/antigravity/spinor-lab/</code> as readable, modular Python files (~1,500 lines total—no giant frameworks!). Here is your map of the lab:</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>File in <code>/home/antigravity/spinor-lab/</code></th>
+      <th>What It Does (in Plain English)</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>models.py</code></td><td>All physics layers: sphere rotations, LLG equation, Ewald, Gauge, Delta, Hybrid, and Looped-TF.</td></tr>
+    <tr><td><code>benchmarks.py</code></td><td>Data generators for Nested Math Trees (EVAL mod 5), <em>S</em><sub>3</sub> twists, and 4-Query MQAR.</td></tr>
+    <tr><td><code>diagnostics.py</code></td><td>The MRI scanner: Lyapunov &lambda;<sub>L</sub>, geodesic kick test, outliers <em>S</em><sub>act</sub>, linear probe <em>R</em><sup>2</sup>, Q1.15/W8A8 quant.</td></tr>
+    <tr><td><code>optimizers.py</code></td><td>From-scratch Muon polar-orthogonalization optimizer.</td></tr>
+    <tr><td><code>run_exp1_eval.py</code> / <code>run_exp2_longrange.py</code></td><td>Command-line scripts to train and audit any model with one command.</td></tr>
+  </tbody>
+</table>
+
+<h3>5 Concrete Research Directions (Tailored for an Astrophysics Undergrad!)</h3>
+
+<div class="proj-card easy">
+  <div class="proj-head">
+    <span class="proj-title">Idea 1 — The "Pendulum / Orbit" Test: When Does Gyroscopic Precession (&gamma; &gt; 0) Beat Friction?</span>
+    <span class="badge easy">Starter • ~1–2 hrs</span>
+  </div>
+  <p>In Experiment 1, pure friction (&gamma; = 0) beat gyroscopic swirl (&gamma; &gt; 0) because math trees are static—they just want to settle to one fixed answer. <strong>Your hypothesis to test:</strong> build a time-reversible physics benchmark (predicting a chaotic double pendulum, a 2-body Kepler orbit, or a 1D wave packet) and compare <code>use_precession=True</code> vs. <code>False</code>. Does energy-conserving gyroscopic precession finally crush pure friction when the real world oscillates?</p>
+</div>
+
+<div class="proj-card easy">
+  <div class="proj-head">
+    <span class="proj-title">Idea 2 — Crack the 37% &rarr; 90% OOD Root Ceiling on Math Trees</span>
+    <span class="badge easy">Starter • ~2 hrs</span>
+  </div>
+  <p>Right now, <code>SU(2)-Overdamped</code> gets 82.8% of unseen tree nodes right, but only 37.4% of final roots because errors multiply up the tree. Try training with randomized tick counts (e.g., <em>K</em> &isin; {4, 6, 8} during training) or running our new <code>SU(2)+Hybrid</code> on Experiment 1 to see if non-Abelian gauge transport + associative memory solves deep parenthesis matching all the way to the root!</p>
+</div>
+
+<div class="proj-card med">
+  <div class="proj-head">
+    <span class="proj-title">Idea 3 — Real Language Modeling: SU(2)+Hybrid vs. Tiny GPT</span>
+    <span class="badge med">Medium • ~Half Day</span>
+  </div>
+  <p>We proved <code>SU(2)+Hybrid</code> wins on synthetic state tracking and recall. Now test it on real text (like TinyShakespeare or character-level Wikipedia) at ~200K–1M parameters against a matched GPT. Can a model with <strong>zero LayerNorm, zero RoPE, and constant <em>O</em>(1) memory</strong> match a Transformer's perplexity—and extrapolate to 4&times; longer text without losing coherence?</p>
+</div>
+
+<div class="proj-card med">
+  <div class="proj-head">
+    <span class="proj-title">Idea 4 — Track 2: 2D Spin Lattices on Board Games or Astrophysical PDEs</span>
+    <span class="badge med">Medium • Open Track</span>
+  </div>
+  <p>Korobochka's other big claim was 2D spatial grids (like Othello/Hex boards) where the Ewald field becomes a 2D Poisson / Green's function (literally 2D gravity/electrostatics!). As an astrophysics student, you could even test a <strong>2D Spinor-LLG surrogate solver for the 2D Poisson equation (&nabla;<sup>2</sup>&Phi; = 4&pi;G&rho;)</strong> or shallow-water waves and compare its stability and 8-bit speed to a standard CNN/ViT!</p>
+</div>
+
+<div class="proj-card hard">
+  <div class="proj-head">
+    <span class="proj-title">Idea 5 — Mathematical Theory: Prove Why SU(2)+Hybrid Contracts (or Upgrade to SU(3) / SO(4))</span>
+    <span class="badge hard">Theory • Publishable</span>
+  </div>
+  <p>Why did combining Gauge + Delta in <code>SU(2)+Hybrid</code> actually <em>improve</em> 4&times; <em>S</em><sub>3</sub> accuracy from 84.6% to 91.7%? Derive the exact Jacobian / Lyapunov contraction bound for the coupled Cayley-midpoint + Delta-Rule system, or test whether replacing 3D spheres (<em>S</em><sup>2</sup>) with 4D unit quaternions (<em>S</em><sup>3</sup> &cong; <em>SU</em>(2)) gives even cleaner algebraic representations.</p>
+</div>
+
+<div class="callout">
+  <div class="title">Quick Tip to Start Hacking Today</div>
+  You don't need to build anything from scratch—just tell me which of the 5 ideas above excites you most (or pitch your own twist!), and we can design the exact experiment, run it in <code>/home/antigravity/spinor-lab/</code>, and keep building your own mini-paper together.
+</div>
+
+</body>
+</html>
