@@ -123,7 +123,8 @@
 - [x] Baseline Track 1 & Round 2 pushed to `DevaRamadhan/spinor-llg-lab` (`2eb10ac`)
 - [x] Local GPU verified (`RTX 4060 8 GB`, `coqui-env`, PyTorch `2.7.1+cu118`)
 - [x] Joint research plan locked (`RESEARCH_PLAN.md`)
-- [ ] Sprint 0 — Chunkwise WY `DeltaPolarizability`, $O(T)$ Ewald, & Fair-Baseline Specs
+- [x] Sprint 0 (Local PC) — Chunkwise WY `DeltaPolarizability`, $O(T)$ Ewald, 2-Level $SU(2)$ Gauge Scan, GPU Harness & RTX 4060 Roofline (`6.35×` at $T=512$, `10.17×` at $T=1024$; Gate 0 PASSED, see `results/gpu/sprint0_parity_and_roofline.json`)
+- [ ] Sprint 0 (Cloud CPU) — Fair-Baseline Specs, Convex/LOO Cold Hash Validation, & `result_v2.json` Validator
 - [ ] Sprint 1 — 1M–3M Byte-LM Shootout vs. Flat Gated DeltaNet + Formal Proof
 - [ ] Sprint 2 — Track 2 (2D $D_4$ Othello & 2D Gravitational Poisson)
 - [ ] Sprint 3 — 10M–15M Scaling + Multi-Tier DDR5 `CarbonBrain v2`
