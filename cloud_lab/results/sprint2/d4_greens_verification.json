@@ -1,0 +1,79 @@
+{
+  "d4_projectors_3x3": {
+    "dims": {
+      "A1": 3,
+      "A2": 0,
+      "B1": 1,
+      "B2": 1,
+      "E": 4
+    },
+    "completeness_err": 0.0,
+    "idempotence_err": 0.0,
+    "orthogonality_err": 0.0,
+    "canonical_purities": {
+      "star_lap5": 1.0,
+      "star_j1j2": 1.0,
+      "monopole_a1": 1.0,
+      "clover_b1": 1.0,
+      "clover_b2": 1.0,
+      "dipole_dx": 1.0,
+      "dipole_dy": 1.0
+    },
+    "pass": true
+  },
+  "d4_projectors_5x5": {
+    "dims": {
+      "A1": 6,
+      "A2": 1,
+      "B1": 3,
+      "B2": 3,
+      "E": 12
+    },
+    "completeness_err": 0.0,
+    "idempotence_err": 0.0,
+    "orthogonality_err": 0.0,
+    "canonical_purities": {
+      "star_lap5": 1.0,
+      "star_j1j2": 1.0,
+      "monopole_a1": 1.0,
+      "clover_b1": 1.0,
+      "clover_b2": 1.0,
+      "dipole_dx": 1.0,
+      "dipole_dy": 1.0,
+      "vortex_a2": 1.0
+    },
+    "pass": true
+  },
+  "discrete_greens_2d": {
+    "N8": {
+      "dirichlet_poisson_residual": 4.88e-15,
+      "neumann_helmholtz_residual": 3.66e-15,
+      "neumann_poisson_residual": 4.22e-15,
+      "pass": true
+    },
+    "N16": {
+      "dirichlet_poisson_residual": 8.77e-15,
+      "neumann_helmholtz_residual": 1.53e-14,
+      "neumann_poisson_residual": 2.86e-14,
+      "pass": true
+    },
+    "N32": {
+      "dirichlet_poisson_residual": 2.23e-14,
+      "neumann_helmholtz_residual": 4.62e-14,
+      "neumann_poisson_residual": 2.16e-14,
+      "pass": true
+    },
+    "N64": {
+      "dirichlet_poisson_residual": 7.19e-14,
+      "neumann_helmholtz_residual": 2.32e-13,
+      "neumann_poisson_residual": 1.06e-13,
+      "pass": true
+    }
+  },
+  "d4_equivariance": {
+    "d4_shell_conv_max_err": 8.88e-16,
+    "ewald_greens_2d_max_err": 1.33e-15,
+    "pass": true
+  },
+  "all_passed": true
+}

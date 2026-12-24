@@ -1,0 +1,349 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint2",
+  "experiment": "exp7_poisson2d_prototype",
+  "env": "cloud_cpu_4c",
+  "model": "d4_su2_sympllg",
+  "seed": 42,
+  "params_neural": 19874,
+  "params_q15_kb": 38.82,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 6,
+  "steps": 500,
+  "wall_clock_s": 154.76,
+  "tokens_per_sec_train": 19850.7,
+  "tokens_per_sec_eval": 25179.9,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "rel_l2_16x16": 0.03175,
+    "rel_l2_32x32": 0.31352,
+    "rel_l2_64x64": 0.47308,
+    "force_rel_l2_16x16": 0.07645,
+    "force_rel_l2_32x32": 0.5817,
+    "force_rel_l2_64x64": 0.95024,
+    "rel_l2_16x16_q15": 0.03169,
+    "rel_l2_16x16_w8a8": 0.03185,
+    "rel_l2_16x16_w4a4": 0.30995,
+    "rel_l2_32x32_w4a4": 0.42091,
+    "k_scaling_16x16": {
+      "K4": 0.10182,
+      "K6": 0.0324,
+      "K10": 0.11162,
+      "K16": 0.21741
+    },
+    "k_scaling_32x32": {
+      "K4": 0.27046,
+      "K6": 0.33693,
+      "K10": 0.46949,
+      "K16": 0.45234
+    }
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.2569,
+    "kick_recovery_pct": 63.54,
+    "s_act": 1.732,
+    "probe_r2": null,
+    "rho_term": 0.00832,
+    "s2_norm_err": 5.96e-07,
+    "alpha_mean": 0.939,
+    "gamma_mean": 1.2268,
+    "greens_params": {
+      "greens_mode": "learned_bc",
+      "kappa_mean": 4.3292,
+      "kappa_min_max": [
+        0.3012,
+        15.8065
+      ],
+      "ir_head_fraction_kappa_lt_2": 0.5,
+      "dirichlet_weight_mean": 0.505,
+      "dirichlet_weight_per_head": [
+        0.486,
+        0.504,
+        0.487,
+        0.508,
+        0.498,
+        0.476,
+        0.492,
+        0.501,
+        0.512,
+        0.528,
+        0.54,
+        0.529
+      ]
+    }
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "readout_params": 37,
+    "buried_readout_pct": 0.2,
+    "fp_weight": 0.05,
+    "stencil_spectroscopy": {
+      "k5x5": {
+        "n_channels": 36,
+        "kernel_size": 5,
+        "r_eff": 16.172,
+        "irrep_energy_pct": {
+          "A1": 34.56,
+          "A2": 3.14,
+          "B1": 7.67,
+          "B2": 10.39,
+          "E": 44.25
+        },
+        "top_modes": [
+          {
+            "mode": 0,
+            "var_pct": 18.82,
+            "dominant_irrep": "A1",
+            "irrep_pct": {
+              "A1": 90.01,
+              "A2": 0.11,
+              "B1": 1.77,
+              "B2": 1.23,
+              "E": 6.88
+            },
+            "template_abs_cos": {
+              "star_lap5": 0.0622,
+              "star_j1j2": 0.0886,
+              "monopole_a1": 0.1796,
+              "clover_b1": 0.0335,
+              "clover_b2": 0.0429,
+              "dipole_dx": 0.0316,
+              "dipole_dy": 0.0652,
+              "vortex_a2": 0.0326
+            },
+            "kernel": [
+              [
+                0.3141,
+                0.2523,
+                0.1304,
+                0.3612,
+                0.23
+              ],
+              [
+                0.1186,
+                0.2099,
+                -0.0886,
+                0.1152,
+                0.313
+              ],
+              [
+                0.1089,
+                0.108,
+                -0.0808,
+                -0.0114,
+                0.1844
+              ],
+              [
+                0.1373,
+                0.1182,
+                -0.0533,
+                0.0387,
+                0.2382
+              ],
+              [
+                0.3104,
+                0.2178,
+                0.1785,
+                0.141,
+                0.3262
+              ]
+            ]
+          },
+          {
+            "mode": 1,
+            "var_pct": 9.53,
+            "dominant_irrep": "E",
+            "irrep_pct": {
+              "A1": 23.12,
+              "A2": 2.4,
+              "B1": 12.19,
+              "B2": 16.16,
+              "E": 46.13
+            },
+            "template_abs_cos": {
+              "star_lap5": 0.1316,
+              "star_j1j2": 0.1307,
+              "monopole_a1": 0.1158,
+              "clover_b1": 0.2162,
+              "clover_b2": 0.1595,
+              "dipole_dx": 0.0088,
+              "dipole_dy": 0.1589,
+              "vortex_a2": 0.155
+            },
+            "kernel": [
+              [
+                0.1741,
+                -0.2773,
+                -0.1251,
+                0.1335,
+                -0.0347
+              ],
+              [
+                0.4206,
+                0.2528,
+                0.0216,
+                -0.075,
+                0.3051
+              ],
+              [
+                0.1093,
+                -0.2185,
+                0.1609,
+                0.2188,
+                -0.3862
+              ],
+              [
+                0.0718,
+                -0.0603,
+                0.033,
+                0.0534,
+                -0.0155
+              ],
+              [
+                -0.2554,
+                -0.0057,
+                -0.3667,
+                -0.0051,
+                0.151
+              ]
+            ]
+          },
+          {
+            "mode": 2,
+            "var_pct": 8.85,
+            "dominant_irrep": "E",
+            "irrep_pct": {
+              "A1": 23.65,
+              "A2": 5.81,
+              "B1": 5.85,
+              "B2": 1.82,
+              "E": 62.87
+            },
+            "template_abs_cos": {
+              "star_lap5": 0.3127,
+              "star_j1j2": 0.2975,
+              "monopole_a1": 0.321,
+              "clover_b1": 0.015,
+              "clover_b2": 0.1107,
+              "dipole_dx": 0.1988,
+              "dipole_dy": 0.067,
+              "vortex_a2": 0.241
+            },
+            "kernel": [
+              [
+                -0.0335,
+                -0.138,
+                -0.3495,
+                0.0346,
+                -0.0515
+              ],
+              [
+                -0.2148,
+                0.0148,
+                0.0893,
+                -0.307,
+                0.2158
+              ],
+              [
+                -0.0306,
+                -0.1051,
+                -0.3412,
+                0.2545,
+                -0.0439
+              ],
+              [
+                -0.2922,
+                -0.0828,
+                -0.2049,
+                -0.1468,
+                -0.1537
+              ],
+              [
+                0.2195,
+                -0.1752,
+                0.1723,
+                0.3871,
+                0.1606
+              ]
+            ]
+          },
+          {
+            "mode": 3,
+            "var_pct": 7.88,
+            "dominant_irrep": "E",
+            "irrep_pct": {
+              "A1": 30.86,
+              "A2": 0.33,
+              "B1": 0.76,
+              "B2": 26.37,
+              "E": 41.69
+            },
+            "template_abs_cos": {
+              "star_lap5": 0.4519,
+              "star_j1j2": 0.4825,
+              "monopole_a1": 0.0937,
+              "clover_b1": 0.0728,
+              "clover_b2": 0.4473,
+              "dipole_dx": 0.1084,
+              "dipole_dy": 0.0409,
+              "vortex_a2": 0.0579
+            },
+            "kernel": [
+              [
+                -0.113,
+                0.0345,
+                -0.1986,
+                0.1445,
+                -0.1397
+              ],
+              [
+                -0.2372,
+                -0.1947,
+                -0.1119,
+                0.0966,
+                0.5142
+              ],
+              [
+                0.0752,
+                -0.0213,
+                0.4586,
+                -0.0703,
+                0.0535
+              ],
+              [
+                -0.1199,
+                -0.1036,
+                0.0167,
+                -0.3178,
+                -0.0773
+              ],
+              [
+                -0.0526,
+                0.0891,
+                0.1937,
+                -0.346,
+                0.0354
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "empirical_greens_16x16": {
+      "grid_N": 16,
+      "cos_g_dir_poisson_k0": 0.7905,
+      "cos_g_neum_poisson_k0": 0.5214,
+      "dir_minus_neum_k0": 0.2691,
+      "best_g_dir_cos": 0.7955,
+      "best_g_dir_kappa": 2.5,
+      "best_g_neum_cos": 0.577,
+      "best_g_neum_kappa": 5.0,
+      "edge_over_center_ratio": 0.4115,
+      "corner_over_center_ratio": 0.2856,
+      "ir_spectral_energy_pct": 84.33,
+      "uv_spectral_energy_pct": 14.33,
+      "d4_equivariance_rel_err": 0.287403
+    }
+  }
+}

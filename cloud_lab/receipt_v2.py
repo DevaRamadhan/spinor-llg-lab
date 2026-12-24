@@ -221,9 +221,8 @@ def evaluate_quantized_wXaX(
     hooks = []
     with torch.no_grad():
         for name, mod in m.named_modules():
-            if isinstance(mod, (nn.Linear, nn.Conv1d)):
+            if isinstance(mod, (nn.Linear, nn.Conv1d, nn.Conv2d)):
                 if not quantize_embed_readout and ("readout" in name):
-                    # Still quantize readout weights to 8-bit minimum if w_bits==4? No: test true W4A4 on all linear layers!
                     pass
                 mod.weight.data.copy_(_sym_fake_quant(mod.weight.data, bits=w_bits))
                 if mod.bias is not None:
