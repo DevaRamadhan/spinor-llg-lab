@@ -46,6 +46,18 @@ from gpu_lab.kernels.ewald_scan import chunk_ewald_conv  # noqa: E402
 from gpu_lab.kernels.gauge_scan import chunk_su2_gauge_sweep  # noqa: E402
 from cloud_lab.s3_spinor_ops import build_analytic_f0_causal_stencil  # noqa: E402
 
+try:
+    from gpu_lab.kernels.triton_spinor_ops import (
+        triton_bounded_exchange,
+        triton_cayley_llg_tick,
+        triton_ewald_scan,
+        triton_spinor_delta_scan,
+        triton_su2_gauge_scan,
+    )
+    _HAS_TRITON_OPS = True
+except Exception:
+    _HAS_TRITON_OPS = False
+
 
 class AnalyticF0Conv1dGPU(nn.Module):
     """0-param analytical English causal shift + finite-difference stencil (exact match to Cloud Exp 8)."""
@@ -67,11 +79,12 @@ class AnalyticF0Conv1dGPU(nn.Module):
 class EwaldGlialFieldGPU(nn.Module):
     """O(T) memory / O(T*C) compute GPU Ewald Glial Field (state_dict-compatible with EwaldGlialField)."""
 
-    def __init__(self, n_heads: int, causal: bool = False, chunk_size: int = 64):
+    def __init__(self, n_heads: int, causal: bool = False, chunk_size: int = 64, use_triton: bool = False):
         super().__init__()
         self.n_heads = n_heads
         self.causal = causal
         self.chunk_size = chunk_size
+        self.use_triton = bool(use_triton and _HAS_TRITON_OPS)
         d = 3 * n_heads
 
         self.k_short = 4 if causal else 5
@@ -109,14 +122,20 @@ class EwaldGlialFieldGPU(nn.Module):
             j = j * mask[:, :, None, None]
 
         lam_fwd = F.softplus(self.raw_lambda_fwd.float()).clamp(1e-3, 5.0)
-        fwd = chunk_ewald_conv(j, lam_fwd, reverse=False, chunk_size=self.chunk_size).to(short.dtype)
+        if self.use_triton and _HAS_TRITON_OPS and j.is_cuda:
+            fwd = triton_ewald_scan(j, lam_fwd, reverse=False).to(short.dtype)
+        else:
+            fwd = chunk_ewald_conv(j, lam_fwd, reverse=False, chunk_size=self.chunk_size).to(short.dtype)
 
         if self.causal:
             w = self.branch_mix.to(short.dtype)
             out = w[None, None, :, 0:1] * short + w[None, None, :, 1:2] * fwd
         else:
             lam_bwd = F.softplus(self.raw_lambda_bwd.float()).clamp(1e-3, 5.0)
-            bwd = chunk_ewald_conv(j, lam_bwd, reverse=True, chunk_size=self.chunk_size).to(short.dtype)
+            if self.use_triton and _HAS_TRITON_OPS and j.is_cuda:
+                bwd = triton_ewald_scan(j, lam_bwd, reverse=True).to(short.dtype)
+            else:
+                bwd = chunk_ewald_conv(j, lam_bwd, reverse=True, chunk_size=self.chunk_size).to(short.dtype)
             w = self.branch_mix.to(short.dtype)
             out = (
                 w[None, None, :, 0:1] * short
@@ -132,9 +151,10 @@ class EwaldGlialFieldGPU(nn.Module):
 class NonAbelianGaugeGlialFieldGPU(NonAbelianGaugeGlialField):
     """2-level chunkwise SU(2) quaternion scan with custom analytical adjoint (state_dict-compatible)."""
 
-    def __init__(self, n_heads: int, causal: bool = False, chunk_size: int = 16):
+    def __init__(self, n_heads: int, causal: bool = False, chunk_size: int = 16, use_triton: bool = False):
         super().__init__(n_heads=n_heads, causal=causal)
         self.gauge_chunk_size = chunk_size
+        self.use_triton = bool(use_triton and _HAS_TRITON_OPS)
 
     def _gauge_sweep(
         self,
@@ -146,10 +166,13 @@ class NonAbelianGaugeGlialFieldGPU(NonAbelianGaugeGlialField):
         orig_dtype = j.dtype
         with torch.amp.autocast(device_type=j.device.type, enabled=False):
             a_vac = normalize_s2(self.a_init.float())
-            out = chunk_su2_gauge_sweep(
-                j.float(), omega.float(), decay.float(), a_vac,
-                reverse=reverse, chunk_size=self.gauge_chunk_size,
-            )
+            if self.use_triton and _HAS_TRITON_OPS and j.is_cuda:
+                out = triton_su2_gauge_scan(j.float(), omega.float(), decay.float(), a_vac, reverse=reverse)
+            else:
+                out = chunk_su2_gauge_sweep(
+                    j.float(), omega.float(), decay.float(), a_vac,
+                    reverse=reverse, chunk_size=self.gauge_chunk_size,
+                )
         return out.to(orig_dtype)
 
 
@@ -163,6 +186,7 @@ class DeltaPolarizabilityGlialFieldGPU(nn.Module):
         causal: bool = True,
         use_gauge: bool = False,
         chunk_size: int = 32,
+        use_triton: bool = False,
     ):
         super().__init__()
         self.n_heads = n_heads
@@ -170,6 +194,7 @@ class DeltaPolarizabilityGlialFieldGPU(nn.Module):
         self.causal = causal
         self.use_gauge = use_gauge
         self.chunk_size = chunk_size
+        self.use_triton = bool(use_triton and _HAS_TRITON_OPS)
         d = 3 * n_heads
 
         self.k_short = 4 if causal else 5
@@ -217,9 +242,12 @@ class DeltaPolarizabilityGlialFieldGPU(nn.Module):
         gamma = torch.sigmoid(gates[..., Hm:])
 
         with torch.amp.autocast(device_type=s.device.type, enabled=False):
-            mem_r = chunk_delta_polarizability(
-                q, k, v, beta, gamma, chunk_size=self.chunk_size, variant="spinor_exact"
-            )
+            if self.use_triton and _HAS_TRITON_OPS and q.is_cuda and self.d_k <= 64:
+                mem_r = triton_spinor_delta_scan(q, k, v, beta, gamma)
+            else:
+                mem_r = chunk_delta_polarizability(
+                    q, k, v, beta, gamma, chunk_size=self.chunk_size, variant="spinor_exact"
+                )
 
         mem = mem_r.to(s_flat.dtype).reshape(B, T, Hm * 3)
         mem_field = self.mem_out(mem).reshape(B, T, H, 3)
@@ -260,6 +288,7 @@ class SpinorLLGGPU(nn.Module):
         ewald_chunk_size: int = 64,
         bounded_exchange: bool = False,
         analytic_f0: bool = False,
+        use_triton: bool = False,
     ):
         super().__init__()
         self.vocab_size = vocab_size
@@ -277,6 +306,7 @@ class SpinorLLGGPU(nn.Module):
         self.pool_mode = pool_mode
         self.bounded_exchange = bounded_exchange
         self.analytic_f0 = analytic_f0
+        self.use_triton = bool(use_triton and _HAS_TRITON_OPS)
         self.looped = True
 
         self.embed = nn.Embedding(vocab_size, self.d_model)
@@ -373,12 +403,41 @@ class SpinorLLGGPU(nn.Module):
                 h_bnd = h_bnd * mask[:, :, None, None].float()
         return h_bnd
 
+    def enable_triton(self, enabled: bool = True) -> "SpinorLLGGPU":
+        """Toggle register-resident SM 8.9 Triton kernels on this model & all glial submodules."""
+        flag = bool(enabled and _HAS_TRITON_OPS)
+        self.use_triton = flag
+        for mod in self.modules():
+            if mod is not self and hasattr(mod, "use_triton"):
+                mod.use_triton = flag
+        return self
+
     def step_tick(
         self,
         s: torch.Tensor,
         h_ext: torch.Tensor,
         mask: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor]:
+        if self.use_triton and _HAS_TRITON_OPS and s.is_cuda and mask is None:
+            B, T, H, _ = s.shape
+            a_field = self._compute_glial(s, mask=None)
+            cat = torch.cat([s.reshape(B, T, 3 * H), a_field.reshape(B, T, 3 * H)], dim=-1)
+            ug = self.in_fuse(cat)
+            if self.bounded_exchange:
+                act = triton_bounded_exchange(ug)
+            else:
+                u, g = ug.chunk(2, dim=-1)
+                act = F.silu(g) * u
+            h_nl = self.out_field(act)
+            h_lin = self.linear_ex(cat)
+            with torch.amp.autocast(device_type=s.device.type, enabled=False):
+                alpha = F.softplus(self.raw_alpha.float()).clamp(0.05, 4.0)
+                gamma = F.softplus(self.raw_gamma.float()).clamp(0.0, 4.0) if self.use_precession else torch.zeros_like(alpha)
+                return triton_cayley_llg_tick(
+                    s.float(), h_nl, h_lin, h_ext, self.ext_scale, alpha, gamma,
+                    dt=self.dt, h_max=self.h_max, torque_gated=self.torque_gated,
+                )
+
         h = self.compute_effective_field(s, h_ext, mask=mask)  # fp32
         # Keep exact Cayley-midpoint S^2 transport strictly in fp32
         with torch.amp.autocast(device_type=s.device.type, enabled=False):

@@ -1,0 +1,189 @@
+{
+  "parity": {
+    "bounded_exchange_T128": {
+      "fwd_err": 0.0,
+      "bwd_err": 0.0,
+      "pass": true
+    },
+    "bounded_exchange_T512": {
+      "fwd_err": 0.0,
+      "bwd_err": 0.0,
+      "pass": true
+    },
+    "bounded_exchange_T2048": {
+      "fwd_err": 0.0,
+      "bwd_err": 0.0,
+      "pass": true
+    },
+    "cayley_llg_T128_H16_tgFalse": {
+      "fwd_err": 7.152557373046875e-07,
+      "norm_err": 2.980232238769531e-07,
+      "bwd_elem": 1.9073486328125e-06,
+      "bwd_param_rel": 1.1899335086790505e-06,
+      "pass": true
+    },
+    "cayley_llg_T512_H256_tgFalse": {
+      "fwd_err": 9.5367431640625e-07,
+      "norm_err": 2.980232238769531e-07,
+      "bwd_elem": 3.814697265625e-06,
+      "bwd_param_rel": 7.155330929046737e-07,
+      "pass": true
+    },
+    "cayley_llg_T512_H256_tgTrue": {
+      "fwd_err": 9.5367431640625e-07,
+      "norm_err": 2.980232238769531e-07,
+      "bwd_elem": 6.67572021484375e-06,
+      "bwd_param_rel": 7.864509805628116e-07,
+      "pass": true
+    },
+    "cayley_llg_T2048_H256_tgTrue": {
+      "fwd_err": 9.5367431640625e-07,
+      "norm_err": 3.5762786865234375e-07,
+      "bwd_elem": 9.5367431640625e-06,
+      "bwd_param_rel": 5.524664205647996e-06,
+      "pass": true
+    },
+    "ewald_scan_T128_revFalse": {
+      "fwd_err": 6.556510925292969e-07,
+      "bwd_j": 9.5367431640625e-07,
+      "bwd_lam_rel": 1.7424705234973893e-06,
+      "pass": true
+    },
+    "ewald_scan_T512_revFalse": {
+      "fwd_err": 7.748603820800781e-07,
+      "bwd_j": 9.5367431640625e-07,
+      "bwd_lam_rel": 2.2398675616888427e-06,
+      "pass": true
+    },
+    "ewald_scan_T512_revTrue": {
+      "fwd_err": 1.1920928955078125e-06,
+      "bwd_j": 1.2218952178955078e-06,
+      "bwd_lam_rel": 2.047829096374933e-06,
+      "pass": true
+    },
+    "ewald_scan_T2048_revFalse": {
+      "fwd_err": 7.152557373046875e-07,
+      "bwd_j": 1.430511474609375e-06,
+      "bwd_lam_rel": 9.138286685622421e-07,
+      "pass": true
+    },
+    "su2_gauge_T128_revFalse": {
+      "fwd_err": 8.344650268554688e-07,
+      "bwd_err": 8.58306884765625e-06,
+      "pass": true
+    },
+    "su2_gauge_T512_revFalse": {
+      "fwd_err": 1.2516975402832031e-06,
+      "bwd_err": 1.049041748046875e-05,
+      "pass": true
+    },
+    "su2_gauge_T512_revTrue": {
+      "fwd_err": 1.1920928955078125e-06,
+      "bwd_err": 7.62939453125e-06,
+      "pass": true
+    },
+    "su2_gauge_T2048_revFalse": {
+      "fwd_err": 1.2516975402832031e-06,
+      "bwd_err": 9.5367431640625e-06,
+      "pass": true
+    },
+    "spinor_delta_T128": {
+      "fwd_err": 1.7881393432617188e-07,
+      "bwd_err": 1.1920928955078125e-06,
+      "pass": true
+    },
+    "spinor_delta_T512": {
+      "fwd_err": 2.384185791015625e-07,
+      "bwd_err": 1.1920928955078125e-06,
+      "pass": true
+    },
+    "spinor_delta_T2048": {
+      "fwd_err": 2.384185791015625e-07,
+      "bwd_err": 1.5683472156524658e-06,
+      "pass": true
+    }
+  },
+  "microbench": {
+    "B8_T256": {
+      "bounded_exchange_fwd": {
+        "ref_ms": 0.2713,
+        "triton_ms": 0.1211,
+        "speedup": 2.24
+      },
+      "cayley_llg_fwd": {
+        "ref_ms": 3.1131,
+        "triton_ms": 0.0954,
+        "speedup": 32.63
+      },
+      "ewald_scan_fwd": {
+        "ref_ms": 1.026,
+        "triton_ms": 0.043,
+        "speedup": 23.86
+      },
+      "su2_gauge_fwd": {
+        "ref_ms": 7.6018,
+        "triton_ms": 0.147,
+        "speedup": 51.72
+      },
+      "spinor_delta_fwd": {
+        "ref_ms": 5.0532,
+        "triton_ms": 0.5386,
+        "speedup": 9.38
+      }
+    },
+    "B2_T1024": {
+      "bounded_exchange_fwd": {
+        "ref_ms": 0.2701,
+        "triton_ms": 0.1216,
+        "speedup": 2.22
+      },
+      "cayley_llg_fwd": {
+        "ref_ms": 2.142,
+        "triton_ms": 0.1076,
+        "speedup": 19.91
+      },
+      "ewald_scan_fwd": {
+        "ref_ms": 1.9831,
+        "triton_ms": 0.1187,
+        "speedup": 16.71
+      },
+      "su2_gauge_fwd": {
+        "ref_ms": 8.2902,
+        "triton_ms": 0.1714,
+        "speedup": 48.37
+      },
+      "spinor_delta_fwd": {
+        "ref_ms": 5.6591,
+        "triton_ms": 0.6431,
+        "speedup": 8.8
+      }
+    },
+    "B1_T2048": {
+      "bounded_exchange_fwd": {
+        "ref_ms": 0.2733,
+        "triton_ms": 0.1418,
+        "speedup": 1.93
+      },
+      "cayley_llg_fwd": {
+        "ref_ms": 2.1714,
+        "triton_ms": 0.1039,
+        "speedup": 20.9
+      },
+      "ewald_scan_fwd": {
+        "ref_ms": 4.4748,
+        "triton_ms": 0.2332,
+        "speedup": 19.19
+      },
+      "su2_gauge_fwd": {
+        "ref_ms": 9.1293,
+        "triton_ms": 0.3172,
+        "speedup": 28.78
+      },
+      "spinor_delta_fwd": {
+        "ref_ms": 11.9159,
+        "triton_ms": 0.6165,
+        "speedup": 19.33
+      }
+    }
+  }
+}
