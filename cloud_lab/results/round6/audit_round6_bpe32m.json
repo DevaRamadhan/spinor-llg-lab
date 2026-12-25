@@ -1,0 +1,956 @@
+{
+  "audited_commit": "692c17f",
+  "receipt_validation": {
+    "total": 12,
+    "valid": 12,
+    "details": {
+      "track6a/alibi_gpt_bpe_32m_s42.result_v2.json": "VALID",
+      "track6a/flat_deltanet_bpe_32m_s42.result_v2.json": "VALID",
+      "track6a/trotter_4x1_bpe_32m_s42.result_v2.json": "VALID",
+      "track6a/trotter_6x1_bpe_32m_s42.result_v2.json": "VALID",
+      "track6b/alibi_gpt_bpe_32m_agent_s42.result_v2.json": "VALID",
+      "track6b/alibi_gpt_bpe_32m_regime_b_s42.result_v2.json": "VALID",
+      "track6b/flat_deltanet_bpe_32m_agent_s42.result_v2.json": "VALID",
+      "track6b/flat_deltanet_bpe_32m_regime_b_s42.result_v2.json": "VALID",
+      "track6b/trotter_4x1_bpe_32m_agent_s42.result_v2.json": "VALID",
+      "track6b/trotter_4x1_bpe_32m_regime_b_s42.result_v2.json": "VALID",
+      "track6b/trotter_6x1_bpe_32m_agent_s42.result_v2.json": "VALID",
+      "track6b/trotter_6x1_bpe_32m_regime_b_s42.result_v2.json": "VALID"
+    }
+  },
+  "tokenizer_check": {
+    "sha256_match": true,
+    "probe_roundtrip_exact": true,
+    "n_train_prefixes": 2296,
+    "n_test_prefixes": 575,
+    "eval_slice_bytes_per_tok": 4.0406,
+    "wt103_val_bytes_per_tok": 4.066731
+  },
+  "models": {
+    "trotter_4x1_bpe_32m": {
+      "load_meta": {
+        "ckpt_path": "results/gpu/round6/track6a/trotter_4x1_bpe_32m_s42.pt",
+        "strict_load": true,
+        "params": 32002993,
+        "ckpt_recorded_params": 32002993,
+        "tied_weight_max_diff": 0.0
+      },
+      "flops_per_tok_M": 63.94,
+      "effective_reuse": 1.0,
+      "prose_quant_linear_only": {
+        "fp32": {
+          "nll": 5.18717,
+          "ppl": 178.96,
+          "bpb": 1.8521
+        },
+        "t5e_bf16_pt_w4a4": {
+          "nll": 5.18541,
+          "ppl": 178.65,
+          "bpb": 1.8514
+        },
+        "t5e_bf16_pc_ptk_w4a4": {
+          "nll": 5.1856,
+          "ppl": 178.68,
+          "bpb": 1.8515
+        },
+        "full_pt_w4a4": {
+          "nll": 5.23612,
+          "ppl": 187.94,
+          "bpb": 1.8695
+        },
+        "full_pc_ptk_w4a4": {
+          "nll": 5.1873,
+          "ppl": 178.98,
+          "bpb": 1.8521
+        },
+        "delta_t5e_pt_w4": -0.0007,
+        "delta_t5e_pc_w4": -0.0006,
+        "delta_full_pt_w4": 0.0174,
+        "delta_full_pc_w4": 0.0
+      },
+      "activation_geometry": {
+        "peak_s_act": 7.3,
+        "peak_s_act_layer": "blocks.0.glial.spatial_out",
+        "peak_s_resid": 3.22,
+        "peak_s_resid_layer": "blocks.2.glial.spatial_out",
+        "peak_kappa4": 2.42,
+        "peak_kappa4_layer": "blocks.1.glial.spatial_out",
+        "top3_s_act": [
+          {
+            "module": "blocks.0.glial.spatial_out",
+            "s_act": 7.3,
+            "s_resid": 2.86,
+            "kappa4": 1.7
+          },
+          {
+            "module": "blocks.1.glial.spatial_out",
+            "s_act": 6.48,
+            "s_resid": 3.18,
+            "kappa4": 2.42
+          },
+          {
+            "module": "blocks.2.glial.spatial_out",
+            "s_act": 6.35,
+            "s_resid": 3.22,
+            "kappa4": 2.27
+          }
+        ]
+      },
+      "readout_dynamic_range": {
+        "pre_readout_l2_mean": 16.971,
+        "pre_readout_rms_per_coord": 0.5774,
+        "embed_row_l2_mean": 1.3228,
+        "embed_row_l2_std": 0.4112,
+        "embed_row_l2_p10_p90": [
+          1.0019,
+          1.6806
+        ],
+        "max_dot_envelope": 22.45,
+        "logit_std": 2.05,
+        "logit_absmax": 18.718,
+        "logit_top1_top2_margin": 1.009,
+        "pred_entropy_nats": 4.409,
+        "eff_rank_pre_readout": 107.4,
+        "eff_rank_embed": 130.9,
+        "base_bpb": 1.8521,
+        "posthoc_opt_tau": 0.9,
+        "posthoc_opt_bpb": 1.8381,
+        "posthoc_tau_delta_bpb": -0.0139,
+        "tau_bpb_curve": {
+          "0.70": 1.9118,
+          "0.85": 1.8425,
+          "1.00": 1.8521,
+          "1.15": 1.9164,
+          "1.30": 2.0162,
+          "1.50": 2.1833,
+          "1.75": 2.4244,
+          "2.00": 2.6858,
+          "2.50": 3.2402
+        }
+      },
+      "so3_kick_fp32": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          0.9841,
+          0.9043,
+          0.893,
+          0.8565
+        ],
+        "kick_final_ratio": 0.8565,
+        "lyap_per_layer": -0.0387
+      },
+      "so3_kick_t5e_pt_w4": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          1.0488,
+          1.0416,
+          1.0832,
+          1.0473
+        ],
+        "kick_final_ratio": 1.0473,
+        "lyap_per_layer": 0.0116
+      },
+      "oov_copy_microscope": null,
+      "audit_wall_s": 7.4
+    },
+    "trotter_6x1_bpe_32m": {
+      "load_meta": {
+        "ckpt_path": "results/gpu/round6/track6a/trotter_6x1_bpe_32m_s42.pt",
+        "strict_load": true,
+        "params": 31998810,
+        "ckpt_recorded_params": 31998810,
+        "tied_weight_max_diff": 0.0
+      },
+      "flops_per_tok_M": 63.91,
+      "effective_reuse": 1.0,
+      "prose_quant_linear_only": {
+        "fp32": {
+          "nll": 5.18941,
+          "ppl": 179.36,
+          "bpb": 1.8529
+        },
+        "t5e_bf16_pt_w4a4": {
+          "nll": 5.2124,
+          "ppl": 183.53,
+          "bpb": 1.8611
+        },
+        "t5e_bf16_pc_ptk_w4a4": {
+          "nll": 5.20528,
+          "ppl": 182.23,
+          "bpb": 1.8585
+        },
+        "full_pt_w4a4": {
+          "nll": 5.23915,
+          "ppl": 188.51,
+          "bpb": 1.8706
+        },
+        "full_pc_ptk_w4a4": {
+          "nll": 5.21063,
+          "ppl": 183.21,
+          "bpb": 1.8604
+        },
+        "delta_t5e_pt_w4": 0.0082,
+        "delta_t5e_pc_w4": 0.0056,
+        "delta_full_pt_w4": 0.0177,
+        "delta_full_pc_w4": 0.0075
+      },
+      "activation_geometry": {
+        "peak_s_act": 8.47,
+        "peak_s_act_layer": "blocks.0.glial.spatial_out",
+        "peak_s_resid": 3.32,
+        "peak_s_resid_layer": "blocks.3.glial.spatial_out",
+        "peak_kappa4": 3.4,
+        "peak_kappa4_layer": "blocks.0.glial.spatial_out",
+        "top3_s_act": [
+          {
+            "module": "blocks.0.glial.spatial_out",
+            "s_act": 8.47,
+            "s_resid": 2.92,
+            "kappa4": 3.4
+          },
+          {
+            "module": "blocks.4.glial.spatial_out",
+            "s_act": 7.2,
+            "s_resid": 3.32,
+            "kappa4": 2.8
+          },
+          {
+            "module": "blocks.3.glial.spatial_out",
+            "s_act": 6.5,
+            "s_resid": 3.32,
+            "kappa4": 2.95
+          }
+        ]
+      },
+      "readout_dynamic_range": {
+        "pre_readout_l2_mean": 15.492,
+        "pre_readout_rms_per_coord": 0.5774,
+        "embed_row_l2_mean": 1.314,
+        "embed_row_l2_std": 0.4396,
+        "embed_row_l2_p10_p90": [
+          0.9756,
+          1.6873
+        ],
+        "max_dot_envelope": 20.36,
+        "logit_std": 2.004,
+        "logit_absmax": 16.099,
+        "logit_top1_top2_margin": 1.004,
+        "pred_entropy_nats": 4.427,
+        "eff_rank_pre_readout": 103.2,
+        "eff_rank_embed": 103.6,
+        "base_bpb": 1.8529,
+        "posthoc_opt_tau": 0.9,
+        "posthoc_opt_bpb": 1.8399,
+        "posthoc_tau_delta_bpb": -0.0129,
+        "tau_bpb_curve": {
+          "0.70": 1.918,
+          "0.85": 1.8451,
+          "1.00": 1.8529,
+          "1.15": 1.917,
+          "1.30": 2.0175,
+          "1.50": 2.1862,
+          "1.75": 2.4293,
+          "2.00": 2.6926,
+          "2.50": 3.2505
+        }
+      },
+      "so3_kick_fp32": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          1.0411,
+          0.9725,
+          0.9183,
+          0.8939,
+          0.8887,
+          0.8713
+        ],
+        "kick_final_ratio": 0.8713,
+        "lyap_per_layer": -0.023
+      },
+      "so3_kick_t5e_pt_w4": {
+        "sphere_norm_drift": 7.153e-07,
+        "kick_ratios_by_layer": [
+          1.095,
+          1.0725,
+          1.054,
+          1.0632,
+          1.0778,
+          1.0363
+        ],
+        "kick_final_ratio": 1.0363,
+        "lyap_per_layer": 0.0059
+      },
+      "oov_copy_microscope": null,
+      "audit_wall_s": 7.2
+    },
+    "trotter_4x1_bpe_32m_agent": {
+      "load_meta": {
+        "ckpt_path": "results/gpu/round6/track6b/trotter_4x1_bpe_32m_agent_s42.pt",
+        "strict_load": true,
+        "params": 32002993,
+        "ckpt_recorded_params": 32002993,
+        "tied_weight_max_diff": 0.0
+      },
+      "flops_per_tok_M": 63.94,
+      "effective_reuse": 1.0,
+      "prose_quant_linear_only": {
+        "fp32": {
+          "nll": 5.6609,
+          "ppl": 287.41,
+          "bpb": 2.0212
+        },
+        "t5e_bf16_pt_w4a4": {
+          "nll": 5.71387,
+          "ppl": 303.04,
+          "bpb": 2.0401
+        },
+        "t5e_bf16_pc_ptk_w4a4": {
+          "nll": 5.67789,
+          "ppl": 292.33,
+          "bpb": 2.0273
+        },
+        "full_pt_w4a4": {
+          "nll": 5.78025,
+          "ppl": 323.84,
+          "bpb": 2.0638
+        },
+        "full_pc_ptk_w4a4": {
+          "nll": 5.67832,
+          "ppl": 292.46,
+          "bpb": 2.0274
+        },
+        "delta_t5e_pt_w4": 0.0189,
+        "delta_t5e_pc_w4": 0.0061,
+        "delta_full_pt_w4": 0.0426,
+        "delta_full_pc_w4": 0.0062
+      },
+      "activation_geometry": {
+        "peak_s_act": 8.38,
+        "peak_s_act_layer": "blocks.0.glial.spatial_out",
+        "peak_s_resid": 3.28,
+        "peak_s_resid_layer": "blocks.3.glial.spatial_out",
+        "peak_kappa4": 4.41,
+        "peak_kappa4_layer": "blocks.0.glial.spatial_out",
+        "top3_s_act": [
+          {
+            "module": "blocks.0.glial.spatial_out",
+            "s_act": 8.38,
+            "s_resid": 2.94,
+            "kappa4": 4.41
+          },
+          {
+            "module": "blocks.3.glial.spatial_out",
+            "s_act": 7.26,
+            "s_resid": 3.28,
+            "kappa4": 3.07
+          },
+          {
+            "module": "blocks.2.glial.spatial_out",
+            "s_act": 7.12,
+            "s_resid": 3.26,
+            "kappa4": 2.94
+          }
+        ]
+      },
+      "readout_dynamic_range": {
+        "pre_readout_l2_mean": 16.971,
+        "pre_readout_rms_per_coord": 0.5774,
+        "embed_row_l2_mean": 1.4952,
+        "embed_row_l2_std": 0.3746,
+        "embed_row_l2_p10_p90": [
+          1.1679,
+          1.8401
+        ],
+        "max_dot_envelope": 25.37,
+        "logit_std": 1.498,
+        "logit_absmax": 13.668,
+        "logit_top1_top2_margin": 0.89,
+        "pred_entropy_nats": 4.984,
+        "eff_rank_pre_readout": 108.4,
+        "eff_rank_embed": 88.5,
+        "base_bpb": 2.0212,
+        "posthoc_opt_tau": 0.925,
+        "posthoc_opt_bpb": 2.0124,
+        "posthoc_tau_delta_bpb": -0.0089,
+        "tau_bpb_curve": {
+          "0.70": 2.1013,
+          "0.85": 2.0217,
+          "1.00": 2.0212,
+          "1.15": 2.0833,
+          "1.30": 2.1884,
+          "1.50": 2.3699,
+          "1.75": 2.6346,
+          "2.00": 2.9222,
+          "2.50": 3.5314
+        }
+      },
+      "so3_kick_fp32": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          1.0177,
+          0.9664,
+          0.9831,
+          1.0305
+        ],
+        "kick_final_ratio": 1.0305,
+        "lyap_per_layer": 0.0075
+      },
+      "so3_kick_t5e_pt_w4": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          1.0706,
+          1.0692,
+          1.1266,
+          1.201
+        ],
+        "kick_final_ratio": 1.201,
+        "lyap_per_layer": 0.0458
+      },
+      "oov_copy_microscope": {
+        "embed_and_bias_skew": {
+          "n_single_tok_train": 794,
+          "n_single_tok_test": 206,
+          "train_embed_norm_mean": 1.3193,
+          "test_embed_norm_mean": 1.4572,
+          "norm_ratio_train_over_test": 0.9054,
+          "train_bias_mean": -0.145,
+          "test_bias_mean": -0.2733,
+          "bias_diff_train_minus_test": 0.1283
+        },
+        "regime_b_in_vocab": {
+          "label": "Regime B (In-Vocab Train Prefixes)",
+          "n_probes": 32,
+          "word_raw_top1": 0.9375,
+          "word_raw_top5": 0.9375,
+          "word_nobias_top1": 0.9375,
+          "word_cosine_top1": 0.9062,
+          "word_cosine_top5": 0.9375,
+          "digits_exact_acc": 1.0,
+          "median_rank_raw": 1.0,
+          "median_rank_cosine": 1.0,
+          "mean_cos_true": 0.4109,
+          "mean_cos_pred_raw": 0.4136,
+          "pred_raw_in_train_pool_frac": 1.0,
+          "examples": [
+            {
+              "true_word": "Hell",
+              "pred_raw": "Hell",
+              "pred_cos": "Hell",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4035,
+              "cos_pred_raw": 0.4035,
+              "true_e_norm": 1.183,
+              "pred_e_norm": 1.183,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Tenn",
+              "pred_raw": "Tenn",
+              "pred_cos": "Tenn",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.3001,
+              "cos_pred_raw": 0.3001,
+              "true_e_norm": 1.243,
+              "pred_e_norm": 1.243,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Asian",
+              "pred_raw": "Asian",
+              "pred_cos": "Asian",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.3105,
+              "cos_pred_raw": 0.3105,
+              "true_e_norm": 1.351,
+              "pred_e_norm": 1.351,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Most",
+              "pred_raw": "Most",
+              "pred_cos": "Most",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.5245,
+              "cos_pred_raw": 0.5245,
+              "true_e_norm": 1.279,
+              "pred_e_norm": 1.279,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Hist",
+              "pred_raw": "Hist",
+              "pred_cos": "Bec",
+              "rank_raw": 1,
+              "rank_cos": 2,
+              "cos_true": 0.3754,
+              "cos_pred_raw": 0.3754,
+              "true_e_norm": 1.786,
+              "pred_e_norm": 1.786,
+              "digits_ok": true
+            }
+          ]
+        },
+        "regime_a_oov_zero_shot": {
+          "label": "Regime A (Zero-Shot OOV Test Prefixes)",
+          "n_probes": 32,
+          "word_raw_top1": 0.1562,
+          "word_raw_top5": 0.1875,
+          "word_nobias_top1": 0.1562,
+          "word_cosine_top1": 0.1562,
+          "word_cosine_top5": 0.1562,
+          "digits_exact_acc": 1.0,
+          "median_rank_raw": 52.0,
+          "median_rank_cosine": 84.0,
+          "mean_cos_true": 0.1989,
+          "mean_cos_pred_raw": 0.3168,
+          "pred_raw_in_train_pool_frac": 0.7812,
+          "examples": [
+            {
+              "true_word": "Star",
+              "pred_raw": "Game",
+              "pred_cos": "Game",
+              "rank_raw": 23,
+              "rank_cos": 13,
+              "cos_true": 0.1511,
+              "cos_pred_raw": 0.2867,
+              "true_e_norm": 1.124,
+              "pred_e_norm": 1.343,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Rain",
+              "pred_raw": "Sever",
+              "pred_cos": "Sever",
+              "rank_raw": 33,
+              "rank_cos": 17,
+              "cos_true": 0.2381,
+              "cos_pred_raw": 0.3012,
+              "true_e_norm": 1.189,
+              "pred_e_norm": 1.477,
+              "digits_ok": true
+            },
+            {
+              "true_word": "George",
+              "pred_raw": "John",
+              "pred_cos": "John",
+              "rank_raw": 16,
+              "rank_cos": 16,
+              "cos_true": 0.1897,
+              "cos_pred_raw": 0.3267,
+              "true_e_norm": 1.148,
+              "pred_e_norm": 0.929,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Tropical",
+              "pred_raw": "Hurricane",
+              "pred_cos": "Hurricane",
+              "rank_raw": 18,
+              "rank_cos": 16,
+              "cos_true": 0.2154,
+              "cos_pred_raw": 0.399,
+              "true_e_norm": 1.393,
+              "pred_e_norm": 1.456,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Death",
+              "pred_raw": "Death",
+              "pred_cos": "Death",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4322,
+              "cos_pred_raw": 0.4322,
+              "true_e_norm": 1.295,
+              "pred_e_norm": 1.295,
+              "digits_ok": true
+            }
+          ]
+        },
+        "internal_diag": {
+          "trotter_blocks": [
+            {
+              "block": 0,
+              "n_clusters": 56,
+              "d_k": 16,
+              "d_v": 12,
+              "beta_mean": 0.333,
+              "gamma_mean": 0.8671,
+              "qkv_proj_shape": [
+                2464,
+                864
+              ],
+              "qkv_eff_rank": 403.2,
+              "alpha_delta": 0.9204,
+              "ext_sp": -0.152,
+              "ext_loc": 1.1777,
+              "alpha_sp_mean": 1.018,
+              "alpha_loc_mean": 0.9942
+            },
+            {
+              "block": 1,
+              "n_clusters": 56,
+              "d_k": 16,
+              "d_v": 12,
+              "beta_mean": 0.3548,
+              "gamma_mean": 0.8229,
+              "qkv_proj_shape": [
+                2464,
+                864
+              ],
+              "qkv_eff_rank": 414.4,
+              "alpha_delta": 1.2764,
+              "ext_sp": 0.0453,
+              "ext_loc": 0.8525,
+              "alpha_sp_mean": 1.066,
+              "alpha_loc_mean": 1.0236
+            },
+            {
+              "block": 2,
+              "n_clusters": 48,
+              "d_k": 16,
+              "d_v": 12,
+              "beta_mean": 0.3285,
+              "gamma_mean": 0.8669,
+              "qkv_proj_shape": [
+                2112,
+                864
+              ],
+              "qkv_eff_rank": 385.0,
+              "alpha_delta": 1.3662,
+              "ext_sp": -0.0782,
+              "ext_loc": 0.5859,
+              "alpha_sp_mean": 1.0866,
+              "alpha_loc_mean": 1.0488
+            },
+            {
+              "block": 3,
+              "n_clusters": 56,
+              "d_k": 16,
+              "d_v": 12,
+              "beta_mean": 0.2624,
+              "gamma_mean": 0.9085,
+              "qkv_proj_shape": [
+                2464,
+                864
+              ],
+              "qkv_eff_rank": 399.5,
+              "alpha_delta": 1.7588,
+              "ext_sp": -0.4587,
+              "ext_loc": 0.0962,
+              "alpha_sp_mean": 1.1986,
+              "alpha_loc_mean": 1.0911
+            }
+          ]
+        }
+      },
+      "audit_wall_s": 11.3
+    },
+    "alibi_gpt_bpe_32m_agent": {
+      "load_meta": {
+        "ckpt_path": "results/gpu/round6/track6b/alibi_gpt_bpe_32m_agent_s42.pt",
+        "strict_load": true,
+        "params": 31994624,
+        "ckpt_recorded_params": 31994624,
+        "tied_weight_max_diff": 0.0
+      },
+      "flops_per_tok_M": 63.95,
+      "effective_reuse": 1.0,
+      "prose_quant_linear_only": {
+        "fp32": {
+          "nll": 5.47299,
+          "ppl": 238.17,
+          "bpb": 1.9541
+        },
+        "t5e_bf16_pt_w4a4": {
+          "nll": 5.96905,
+          "ppl": 391.14,
+          "bpb": 2.1312
+        },
+        "t5e_bf16_pc_ptk_w4a4": {
+          "nll": 5.55053,
+          "ppl": 257.37,
+          "bpb": 1.9818
+        },
+        "full_pt_w4a4": {
+          "nll": 6.29655,
+          "ppl": 542.69,
+          "bpb": 2.2482
+        },
+        "full_pc_ptk_w4a4": {
+          "nll": 5.59861,
+          "ppl": 270.05,
+          "bpb": 1.999
+        },
+        "delta_t5e_pt_w4": 0.1771,
+        "delta_t5e_pc_w4": 0.0277,
+        "delta_full_pt_w4": 0.2941,
+        "delta_full_pc_w4": 0.0449
+      },
+      "activation_geometry": {
+        "peak_s_act": 81.37,
+        "peak_s_act_layer": "layers.1.ff_out",
+        "peak_s_resid": 6.75,
+        "peak_s_resid_layer": "layers.1.ff_out",
+        "peak_kappa4": 526.65,
+        "peak_kappa4_layer": "layers.1.ff_out",
+        "top3_s_act": [
+          {
+            "module": "layers.1.ff_out",
+            "s_act": 81.37,
+            "s_resid": 6.75,
+            "kappa4": 526.65
+          },
+          {
+            "module": "layers.2.ff_out",
+            "s_act": 45.23,
+            "s_resid": 6.64,
+            "kappa4": 141.15
+          },
+          {
+            "module": "layers.4.ff_out",
+            "s_act": 44.09,
+            "s_resid": 6.69,
+            "kappa4": 130.62
+          }
+        ]
+      },
+      "readout_dynamic_range": {
+        "pre_readout_l2_mean": 36.19,
+        "pre_readout_rms_per_coord": 1.3066,
+        "embed_row_l2_mean": 1.0174,
+        "embed_row_l2_std": 0.1619,
+        "embed_row_l2_p10_p90": [
+          0.8725,
+          1.1581
+        ],
+        "max_dot_envelope": 36.82,
+        "logit_std": 1.967,
+        "logit_absmax": 19.546,
+        "logit_top1_top2_margin": 1.009,
+        "pred_entropy_nats": 4.751,
+        "eff_rank_pre_readout": 82.3,
+        "eff_rank_embed": 107.2,
+        "base_bpb": 1.9541,
+        "posthoc_opt_tau": 0.925,
+        "posthoc_opt_bpb": 1.9431,
+        "posthoc_tau_delta_bpb": -0.011,
+        "tau_bpb_curve": {
+          "0.70": 2.022,
+          "0.85": 1.9492,
+          "1.00": 1.9541,
+          "1.15": 2.0173,
+          "1.30": 2.1197,
+          "1.50": 2.2941,
+          "1.75": 2.5475,
+          "2.00": 2.8233,
+          "2.50": 3.4094
+        }
+      },
+      "so3_kick_fp32": null,
+      "so3_kick_t5e_pt_w4": null,
+      "oov_copy_microscope": {
+        "embed_and_bias_skew": {
+          "n_single_tok_train": 794,
+          "n_single_tok_test": 206,
+          "train_embed_norm_mean": 0.9959,
+          "test_embed_norm_mean": 0.9922,
+          "norm_ratio_train_over_test": 1.0038,
+          "train_bias_mean": -0.1335,
+          "test_bias_mean": -0.1869,
+          "bias_diff_train_minus_test": 0.0535
+        },
+        "regime_b_in_vocab": {
+          "label": "Regime B (In-Vocab Train Prefixes)",
+          "n_probes": 32,
+          "word_raw_top1": 1.0,
+          "word_raw_top5": 1.0,
+          "word_nobias_top1": 1.0,
+          "word_cosine_top1": 1.0,
+          "word_cosine_top5": 1.0,
+          "digits_exact_acc": 1.0,
+          "median_rank_raw": 1.0,
+          "median_rank_cosine": 1.0,
+          "mean_cos_true": 0.486,
+          "mean_cos_pred_raw": 0.486,
+          "pred_raw_in_train_pool_frac": 1.0,
+          "examples": [
+            {
+              "true_word": "Hell",
+              "pred_raw": "Hell",
+              "pred_cos": "Hell",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4653,
+              "cos_pred_raw": 0.4653,
+              "true_e_norm": 0.97,
+              "pred_e_norm": 0.97,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Tenn",
+              "pred_raw": "Tenn",
+              "pred_cos": "Tenn",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.5072,
+              "cos_pred_raw": 0.5072,
+              "true_e_norm": 0.977,
+              "pred_e_norm": 0.977,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Asian",
+              "pred_raw": "Asian",
+              "pred_cos": "Asian",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4862,
+              "cos_pred_raw": 0.4862,
+              "true_e_norm": 0.96,
+              "pred_e_norm": 0.96,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Most",
+              "pred_raw": "Most",
+              "pred_cos": "Most",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4703,
+              "cos_pred_raw": 0.4703,
+              "true_e_norm": 0.959,
+              "pred_e_norm": 0.959,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Hist",
+              "pred_raw": "Hist",
+              "pred_cos": "Hist",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.3827,
+              "cos_pred_raw": 0.3827,
+              "true_e_norm": 1.315,
+              "pred_e_norm": 1.315,
+              "digits_ok": true
+            }
+          ]
+        },
+        "regime_a_oov_zero_shot": {
+          "label": "Regime A (Zero-Shot OOV Test Prefixes)",
+          "n_probes": 32,
+          "word_raw_top1": 0.625,
+          "word_raw_top5": 0.8438,
+          "word_nobias_top1": 0.625,
+          "word_cosine_top1": 0.5938,
+          "word_cosine_top5": 0.7812,
+          "digits_exact_acc": 1.0,
+          "median_rank_raw": 1.0,
+          "median_rank_cosine": 1.0,
+          "mean_cos_true": 0.3499,
+          "mean_cos_pred_raw": 0.36,
+          "pred_raw_in_train_pool_frac": 0.3438,
+          "examples": [
+            {
+              "true_word": "Star",
+              "pred_raw": "Star",
+              "pred_cos": "Star",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.3905,
+              "cos_pred_raw": 0.3905,
+              "true_e_norm": 0.861,
+              "pred_e_norm": 0.861,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Rain",
+              "pred_raw": "Rain",
+              "pred_cos": "Rain",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4071,
+              "cos_pred_raw": 0.4071,
+              "true_e_norm": 0.973,
+              "pred_e_norm": 0.973,
+              "digits_ok": true
+            },
+            {
+              "true_word": "George",
+              "pred_raw": "George",
+              "pred_cos": "George",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.3666,
+              "cos_pred_raw": 0.3666,
+              "true_e_norm": 0.774,
+              "pred_e_norm": 0.774,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Tropical",
+              "pred_raw": "Tropical",
+              "pred_cos": "Tropical",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.328,
+              "cos_pred_raw": 0.328,
+              "true_e_norm": 0.995,
+              "pred_e_norm": 0.995,
+              "digits_ok": true
+            },
+            {
+              "true_word": "Death",
+              "pred_raw": "Death",
+              "pred_cos": "Death",
+              "rank_raw": 1,
+              "rank_cos": 1,
+              "cos_true": 0.4695,
+              "cos_pred_raw": 0.4695,
+              "true_e_norm": 0.984,
+              "pred_e_norm": 0.984,
+              "digits_ok": true
+            }
+          ]
+        },
+        "internal_diag": {
+          "alibi_final_norm_mean": 1.3708,
+          "alibi_final_norm_max": 1.5527,
+          "alibi_layers": [
+            {
+              "layer": 0,
+              "proj_eff_rank": 304.6
+            },
+            {
+              "layer": 1,
+              "proj_eff_rank": 250.8
+            },
+            {
+              "layer": 2,
+              "proj_eff_rank": 282.1
+            },
+            {
+              "layer": 3,
+              "proj_eff_rank": 252.1
+            },
+            {
+              "layer": 4,
+              "proj_eff_rank": 248.3
+            },
+            {
+              "layer": 5,
+              "proj_eff_rank": 258.8
+            }
+          ]
+        }
+      },
+      "audit_wall_s": 4.2
+    }
+  },
+  "total_wall_s": 30.2
+}
