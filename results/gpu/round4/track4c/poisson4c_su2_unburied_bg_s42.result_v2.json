@@ -1,0 +1,114 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round4",
+  "experiment": "track4c_poisson_2d_bg",
+  "env": "local_rtx4060",
+  "model": "su2_unburied_bg",
+  "seed": 42,
+  "params_neural": 23946,
+  "params_q15_kb": 46.77,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 6,
+  "steps": 1500,
+  "wall_clock_s": 75.17,
+  "tokens_per_sec_train": 163470.1,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 464.24,
+  "metrics": {
+    "rel_l2_16x16": 0.02086,
+    "rel_l2_32x32": 0.19919,
+    "rel_l2_64x64": 0.27577,
+    "rel_l2_64x64_K16": 0.28116,
+    "k16_to_k6_ratio_64x64": 1.0196,
+    "rel_l2_16_q15": 0.02086,
+    "rel_l2_16_w8a8": 0.03355,
+    "rel_l2_16_pt_w4a4": 0.46335,
+    "rel_l2_32_pt_w4a4": 0.5115,
+    "rel_l2_64_pt_w4a4": 0.53898,
+    "rel_l2_16_pc_w4a4": 0.2052,
+    "rel_l2_32_pc_w4a4": 0.3156,
+    "rel_l2_64_pc_w4a4": 0.3597,
+    "buried_readout_pct": 0.2,
+    "peak_linear_s_act": 5.279,
+    "peak_linear_kurtosis": 3.04
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.5181,
+    "kick_recovery_pct": 86.84,
+    "s_act": 1.732,
+    "probe_r2": null,
+    "s2_norm_err": 5.96e-07,
+    "svd_2d": {
+      "micro": {
+        "kernel_size": 5,
+        "r_eff": 4.648,
+        "top_var_pct": [
+          38.52,
+          23.89,
+          17.21,
+          10.3
+        ],
+        "ir_energy_frac": 0.5046,
+        "uv_energy_frac": 0.4954,
+        "modes": {
+          "mode0": {
+            "var_pct": 38.52,
+            "best_template": "four_leaf_clover",
+            "r2": {
+              "helmholtz_core": 0.0058,
+              "j1_j2_star": 0.0164,
+              "orthogonal_cross": 0.0026,
+              "four_leaf_clover": 0.0559
+            }
+          },
+          "mode1": {
+            "var_pct": 23.89,
+            "best_template": "helmholtz_core",
+            "r2": {
+              "helmholtz_core": 0.0486,
+              "j1_j2_star": 0.0156,
+              "orthogonal_cross": 0.0017,
+              "four_leaf_clover": 0.0001
+            }
+          },
+          "mode2": {
+            "var_pct": 17.21,
+            "best_template": "orthogonal_cross",
+            "r2": {
+              "helmholtz_core": 0.2371,
+              "j1_j2_star": 0.0713,
+              "orthogonal_cross": 0.8963,
+              "four_leaf_clover": 0.8107
+            }
+          }
+        }
+      },
+      "helmholtz_kappa": {
+        "min": 0.3709,
+        "median": 2.7657,
+        "max": 31.8005
+      }
+    }
+  },
+  "checkpoint_path": "results/gpu/round4/track4c/poisson4c_su2_unburied_bg_s42.pt",
+  "extra": {
+    "k_curve_16x16": {
+      "K2": 0.16435,
+      "K4": 0.03001,
+      "K6": 0.02086,
+      "K8": 0.02367,
+      "K12": 0.03079,
+      "K16": 0.03454
+    },
+    "k_curve_64x64": {
+      "K2": 0.37561,
+      "K4": 0.2918,
+      "K6": 0.27577,
+      "K8": 0.27553,
+      "K12": 0.27952,
+      "K16": 0.28116
+    },
+    "lam_fp": 0.1
+  }
+}

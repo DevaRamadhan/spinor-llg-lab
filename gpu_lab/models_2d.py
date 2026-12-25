@@ -458,6 +458,7 @@ class D4LoopedCNN2D(nn.Module):
         task_type: str = "grid",
         buried_mlp: bool = False,
         buried_hidden: int = 64,
+        bounded_gate: bool = False,
     ):
         super().__init__()
         self.in_dim = in_dim
@@ -466,6 +467,7 @@ class D4LoopedCNN2D(nn.Module):
         self.K = K
         self.task_type = task_type
         self.buried_mlp = buried_mlp
+        self.bounded_gate = bounded_gate
         self.looped = True
 
         self.in_proj = nn.Linear(in_dim, d_model, bias=True)
@@ -509,7 +511,10 @@ class D4LoopedCNN2D(nn.Module):
         a = self.spatial(hn)
         cat = torch.cat([hn, a], dim=-1)
         u, g = self.in_fuse(cat).chunk(2, dim=-1)
-        dh = self.out_field(F.silu(g) * u) + self.linear_ex(cat)
+        if self.bounded_gate:
+            dh = self.out_field(torch.tanh(g) * torch.tanh(u)) + self.linear_ex(cat)
+        else:
+            dh = self.out_field(F.silu(g) * u) + self.linear_ex(cat)
         return h + self.step_scale * dh + self.ext_scale * h_ext
 
     def forward(
