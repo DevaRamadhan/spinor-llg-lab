@@ -77,6 +77,9 @@ class TrotterGlialFieldV2GPU(nn.Module):
         lam_min: float = 0.05,
         spatial_bound: float = 2.0,
         v2_copy: bool = True,
+        rg_gamma_init: bool = False,
+        gamma_hl_range: Tuple[float, float] = (16.0, 4096.0),
+        beta_bias_range: Tuple[float, float] = (-0.5, -1.5),
         use_triton: bool = True,
     ):
         super().__init__()
@@ -120,8 +123,18 @@ class TrotterGlialFieldV2GPU(nn.Module):
             self.qkv_conv = nn.Conv1d(qkv_dim, qkv_dim, kernel_size=4, groups=qkv_dim, bias=True)
             self.gate_proj = nn.Linear(d, Nc * 2, bias=True)
             with torch.no_grad():
-                self.gate_proj.bias[:Nc].fill_(-0.5)
-                self.gate_proj.bias[Nc:].fill_(3.8)
+                if rg_gamma_init and Nc > 1:
+                    # Round 8 Track 8A: RG log-spaced multi-scale gamma half-lives (16 -> 4,096 tok)
+                    # paired with sparse write-gate beta (-0.5 fast -> -1.5 slow) to prevent distractor erasure!
+                    hls = torch.logspace(math.log10(gamma_hl_range[0]), math.log10(gamma_hl_range[1]), Nc)
+                    gammas = torch.pow(2.0, -1.0 / hls).clamp(1e-4, 1.0 - 1e-5)
+                    gamma_bias = torch.log(gammas / (1.0 - gammas))
+                    beta_bias = torch.linspace(beta_bias_range[0], beta_bias_range[1], Nc)
+                    self.gate_proj.bias[:Nc].copy_(beta_bias)
+                    self.gate_proj.bias[Nc:].copy_(gamma_bias)
+                else:
+                    self.gate_proj.bias[:Nc].fill_(-0.5)
+                    self.gate_proj.bias[Nc:].fill_(3.8)
             self.o_gate = nn.Linear(d, n_delta_spinors * 3, bias=True)
             nn.init.zeros_(self.o_gate.weight)
             nn.init.constant_(self.o_gate.bias, 1.0)
@@ -253,6 +266,9 @@ class TrotterSpinorBlockV2GPU(nn.Module):
         h_max: float = 4.0,
         spatial_bound: float = 2.0,
         v2_copy: bool = True,
+        rg_gamma_init: bool = False,
+        gamma_hl_range: Tuple[float, float] = (16.0, 4096.0),
+        beta_bias_range: Tuple[float, float] = (-0.5, -1.5),
         use_triton: bool = True,
     ):
         super().__init__()
@@ -266,7 +282,9 @@ class TrotterSpinorBlockV2GPU(nn.Module):
 
         self.glial = TrotterGlialFieldV2GPU(
             n_heads, ne, nd, ng, cluster_g=cluster_g, d_k=d_k, lam_min=lam_min,
-            spatial_bound=spatial_bound, v2_copy=v2_copy, use_triton=use_triton,
+            spatial_bound=spatial_bound, v2_copy=v2_copy,
+            rg_gamma_init=rg_gamma_init, gamma_hl_range=gamma_hl_range, beta_bias_range=beta_bias_range,
+            use_triton=use_triton,
         )
         self.raw_alpha_sp = nn.Parameter(torch.full((n_heads,), 0.6))
         self.in_fuse = nn.Linear(self.d_model, 2 * d_ff, bias=True)
@@ -342,18 +360,25 @@ class TiedTrotterSpinorV2GPU(nn.Module):
         K_per_layer: int = 1,
         cluster_g: int = 16,
         d_k: int = 64,
+        cluster_schedule: Optional[List[Tuple[int, int]]] = None,
         lam_min: float = 0.05,
         dt: float = 0.55,
         h_max: float = 4.0,
         spatial_bound: float = 2.0,
         use_tau_out: bool = True,
         v2_copy: bool = True,
+        rg_gamma_init: bool = False,
+        gamma_hl_range: Tuple[float, float] = (16.0, 4096.0),
+        beta_bias_range: Tuple[float, float] = (-0.5, -1.5),
         embed_init_std: float = 0.010,
         use_triton: bool = True,
     ):
         super().__init__()
         if layer_splits is None:
             layer_splits = [(64, 224, 0), (64, 224, 0), (48, 192, 48), (64, 224, 0)]
+        if cluster_schedule is None:
+            cluster_schedule = [(cluster_g, d_k) for _ in layer_splits]
+        assert len(cluster_schedule) == len(layer_splits)
         self.vocab_size = vocab_size
         self.num_classes = vocab_size
         self.n_heads = n_heads
@@ -365,9 +390,12 @@ class TiedTrotterSpinorV2GPU(nn.Module):
         self.K = K_per_layer
         self.cluster_g = cluster_g
         self.d_k = d_k
+        self.cluster_schedule = list(cluster_schedule)
+        self.lam_min = float(lam_min)
         self.spatial_bound = float(spatial_bound)
         self.use_tau_out = bool(use_tau_out)
         self.v2_copy = bool(v2_copy)
+        self.rg_gamma_init = bool(rg_gamma_init)
         self.use_triton = bool(use_triton and _HAS_TRITON)
         self.looped = (K_per_layer > 1)
 
@@ -375,10 +403,12 @@ class TiedTrotterSpinorV2GPU(nn.Module):
         nn.init.normal_(self.embed.weight, std=embed_init_std)
         self.blocks = nn.ModuleList([
             TrotterSpinorBlockV2GPU(
-                n_heads, d_ff, sp, cluster_g=cluster_g, d_k=d_k, lam_min=lam_min,
-                dt=dt, h_max=h_max, spatial_bound=spatial_bound, v2_copy=v2_copy, use_triton=use_triton,
+                n_heads, d_ff, sp, cluster_g=cg, d_k=dk_l, lam_min=lam_min,
+                dt=dt, h_max=h_max, spatial_bound=spatial_bound, v2_copy=v2_copy,
+                rg_gamma_init=rg_gamma_init, gamma_hl_range=gamma_hl_range, beta_bias_range=beta_bias_range,
+                use_triton=use_triton,
             )
-            for sp in layer_splits
+            for sp, (cg, dk_l) in zip(layer_splits, cluster_schedule)
         ])
         self.readout = nn.Linear(self.d_model, vocab_size)
         nn.init.zeros_(self.readout.bias)
@@ -389,7 +419,9 @@ class TiedTrotterSpinorV2GPU(nn.Module):
         else:
             self.tau_out = None
 
-        self.delta_state_floats = sum((nd // cluster_g) * d_k * (3 * cluster_g) for _, nd, _ in layer_splits)
+        self.delta_state_floats = sum(
+            (nd // cg) * dk_l * (3 * cg) for (_, nd, _), (cg, dk_l) in zip(layer_splits, cluster_schedule)
+        )
 
     def enable_triton(self, enabled: bool = True) -> "TiedTrotterSpinorV2GPU":
         flag = bool(enabled and _HAS_TRITON)

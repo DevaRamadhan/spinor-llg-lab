@@ -443,12 +443,7 @@ def detect_ambient_junk_window_v42(
     q75_fbi_junk_max: Optional[float] = None,
     q25_s_hex_min: Optional[float] = None,
 ) -> bool:
-    """3-Regime Ambient Noise Gate: sheds high-entropy, low-bimodal-fork cryptographic/base64/UUID junk.
-
-    Handles both high-alphabet junk (base64/UUID: high q25(s_t) & low q95(F_bi)) AND in-context learned
-    16-char hex streams (SHA-256: q25(s_t) approaches ln(16)=2.77 nats while q75(F_bi) collapses to
-    <= (2/16)^2 = 0.016..0.075 vs natural English prose >= 0.16). All thresholds calibrated strictly on prose!
-    """
+    """3-Regime Ambient Noise Gate (v4.2 legacy signature preserved for backward compatibility)."""
     q25_s = float(np.percentile(ch["surprisal"], 25))
     q95_F = float(np.percentile(ch["bimodal_fork"], 95))
     hit_main = (
@@ -463,6 +458,35 @@ def detect_ambient_junk_window_v42(
         if q75_F < q75_fbi_junk_max and q25_s > q25_s_hex_min:
             return True
     return False
+
+
+def detect_ambient_junk_window_v43(
+    ch: Dict[str, np.ndarray],
+    q25_s_junk_min: float,
+    fbi_junk_max: float,
+    q75_fbi_junk_max: Optional[float] = None,
+    q25_s_hex_min: Optional[float] = None,
+    min_window_tokens: int = 24,
+) -> Tuple[bool, str]:
+    """CarbonBrain v4.3 Hardened 3-Regime Ambient Noise Gate (Cloud Phase 7.2 Audit Fixes):
+      1. Window-length floor (`len(surprisal) < min_window_tokens` -> NEVER shed short standalone facts!)
+      2. Quantization-invariant bulk bimodal-fork gating (`q75_F` stays invariant under 4-bit logit softening
+         whereas the single-token `q95_F` tail can dip on OOD Python/JSON!). Drops standalone `q25_s` bypass.
+    Returns `(is_junk, reason)`.
+    """
+    if len(ch["surprisal"]) < min_window_tokens:
+        return False, "short_window_keep"
+    q25_s = float(np.percentile(ch["surprisal"], 25))
+    q95_F = float(np.percentile(ch["bimodal_fork"], 95))
+    if q95_F < 0.55 * fbi_junk_max:
+        return True, "collapsed_f95"
+    if q75_fbi_junk_max is not None and q25_s_hex_min is not None:
+        q75_F = float(np.percentile(ch["bimodal_fork"], 75))
+        if q75_F < q75_fbi_junk_max and q25_s > q25_s_hex_min:
+            return True, "collapsed_f75_high_surp"
+    elif q95_F < fbi_junk_max and q25_s > q25_s_junk_min:
+        return True, "high_surp_low_f95"
+    return False, "pass"
 
 
 @njit("UniTuple(uint64, 2)(uint32)", inline="always")
