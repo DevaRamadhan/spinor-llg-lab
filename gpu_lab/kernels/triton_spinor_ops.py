@@ -1120,26 +1120,32 @@ def triton_spinor_delta_scan(
 
 
 # =============================================================================
-# P2c: Register-Tile (S^2)^g Cluster-Delta Scan (d_k <= 32, d_v <= 16)
+# P2c: V-Tiled Checkpointed (S^2)^g Cluster-Delta Scan (d_k <= 64, arbitrary d_v)
+#      Supports g=4 (16x12), g=8 (32x24), g=12 (48x36), g=16 (64x48), and 64x64!
+#      Grid = (B, Nc, cdiv(d_v, 16)), BLOCK_V = 16 -> max 64x16 = 4 KB register tile
+#      (ZERO spill on SM 8.9!), CK = 16 checkpointed m_ck -> 16x less backward VRAM!
 # =============================================================================
 
 @triton.jit
 def _cluster_delta_fwd_kernel(
     q_ptr, k_ptr, v_ptr, b_ptr, g_ptr,
-    out_ptr, m_hist_ptr,
+    out_ptr, m_ck_ptr,
     T, d_k, d_v,
     s_qb, s_qt, s_qh,
     s_vb, s_vt, s_vh,
     s_bb, s_bt, s_bh,
-    s_mb, s_mt, s_mh,
+    s_mcb, s_mcc, s_mch,
     SAVE_M: tl.constexpr,
+    CK: tl.constexpr,
     BLOCK_K: tl.constexpr,
     BLOCK_V: tl.constexpr,
 ):
     b = tl.program_id(0)
     h = tl.program_id(1)
+    vt = tl.program_id(2)
+
     k_offs = tl.arange(0, BLOCK_K)
-    v_offs = tl.arange(0, BLOCK_V)
+    v_offs = vt * BLOCK_V + tl.arange(0, BLOCK_V)
     k_mask = k_offs < d_k
     v_mask = v_offs < d_v
     mv_mask = k_mask[:, None] & v_mask[None, :]
@@ -1150,11 +1156,13 @@ def _cluster_delta_fwd_kernel(
     q_base = b * s_qb + h * s_qh
     v_base = b * s_vb + h * s_vh
     bg_base = b * s_bb + h * s_bh
-    m_base = b * s_mb + h * s_mh
+    mc_base = b * s_mcb + h * s_mch
 
     for t in range(0, T):
         if SAVE_M:
-            tl.store(m_hist_ptr + m_base + t * s_mt + mv_offs, M, mask=mv_mask)
+            if (t % CK) == 0:
+                c = t // CK
+                tl.store(m_ck_ptr + mc_base + c * s_mcc + mv_offs, M, mask=mv_mask)
 
         qoff = q_base + t * s_qt
         voff = v_base + t * s_vt
@@ -1162,12 +1170,12 @@ def _cluster_delta_fwd_kernel(
 
         kt = tl.load(k_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
         qt = tl.load(q_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
-        vt = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+        v_val = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
         bt = tl.load(b_ptr + bgoff).to(tl.float32)
         gt = tl.load(g_ptr + bgoff).to(tl.float32)
 
         pred = tl.sum(M * kt[:, None], axis=0)
-        err = tl.where(v_mask, vt - pred, 0.0)
+        err = tl.where(v_mask, v_val - pred, 0.0)
         M = gt * M + (bt * kt[:, None]) * err[None, :]
         out = tl.sum(M * qt[:, None], axis=0)
         tl.store(out_ptr + voff + v_offs, out, mask=v_mask)
@@ -1175,20 +1183,25 @@ def _cluster_delta_fwd_kernel(
 
 @triton.jit
 def _cluster_delta_bwd_kernel(
-    q_ptr, k_ptr, v_ptr, b_ptr, g_ptr, m_hist_ptr, go_ptr,
-    gq_ptr, gk_ptr, gv_ptr, gb_ptr, gg_ptr,
-    T, d_k, d_v,
+    q_ptr, k_ptr, v_ptr, b_ptr, g_ptr, m_ck_ptr, m_scr_ptr, go_ptr,
+    gq_part_ptr, gk_part_ptr, gv_ptr, gb_part_ptr, gg_part_ptr,
+    T, n_ck, d_k, d_v,
     s_qb, s_qt, s_qh,
     s_vb, s_vt, s_vh,
     s_bb, s_bt, s_bh,
-    s_mb, s_mt, s_mh,
+    s_mcb, s_mcc, s_mch,
+    s_sb, s_sh, s_sr,
+    s_gqv, s_gbv,
+    CK: tl.constexpr,
     BLOCK_K: tl.constexpr,
     BLOCK_V: tl.constexpr,
 ):
     b = tl.program_id(0)
     h = tl.program_id(1)
+    vt = tl.program_id(2)
+
     k_offs = tl.arange(0, BLOCK_K)
-    v_offs = tl.arange(0, BLOCK_V)
+    v_offs = vt * BLOCK_V + tl.arange(0, BLOCK_V)
     k_mask = k_offs < d_k
     v_mask = v_offs < d_v
     mv_mask = k_mask[:, None] & v_mask[None, :]
@@ -1199,41 +1212,68 @@ def _cluster_delta_bwd_kernel(
     q_base = b * s_qb + h * s_qh
     v_base = b * s_vb + h * s_vh
     bg_base = b * s_bb + h * s_bh
-    m_base = b * s_mb + h * s_mh
+    mc_base = b * s_mcb + h * s_mch
+    sc_base = b * s_sb + h * s_sh
+    gq_base = vt * s_gqv + q_base
+    gb_base = vt * s_gbv + bg_base
 
-    for step in range(0, T):
-        t = T - 1 - step
-        qoff = q_base + t * s_qt
-        voff = v_base + t * s_vt
-        bgoff = bg_base + t * s_bt
-        moff = m_base + t * s_mt
+    for c_rev in range(0, n_ck):
+        c = n_ck - 1 - c_rev
+        t0 = c * CK
 
-        Mp = tl.load(m_hist_ptr + moff + mv_offs, mask=mv_mask, other=0.0).to(tl.float32)
-        kt = tl.load(k_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
-        qt = tl.load(q_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
-        vt = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
-        bt = tl.load(b_ptr + bgoff).to(tl.float32)
-        gt = tl.load(g_ptr + bgoff).to(tl.float32)
-        got = tl.load(go_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+        # 1. Micro-forward replay inside chunk [t0, min(t0 + CK, T)) -> L2-resident scratch
+        M_re = tl.load(m_ck_ptr + mc_base + c * s_mcc + mv_offs, mask=mv_mask, other=0.0).to(tl.float32)
+        for r in range(0, CK):
+            t = t0 + r
+            if t < T:
+                tl.store(m_scr_ptr + sc_base + r * s_sr + mv_offs, M_re, mask=mv_mask)
+                qoff = q_base + t * s_qt
+                voff = v_base + t * s_vt
+                bgoff = bg_base + t * s_bt
+                kt = tl.load(k_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+                v_val = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+                bt = tl.load(b_ptr + bgoff).to(tl.float32)
+                gt = tl.load(g_ptr + bgoff).to(tl.float32)
+                pred = tl.sum(M_re * kt[:, None], axis=0)
+                err = tl.where(v_mask, v_val - pred, 0.0)
+                M_re = gt * M_re + (bt * kt[:, None]) * err[None, :]
 
-        err = tl.where(v_mask, vt - tl.sum(Mp * kt[:, None], axis=0), 0.0)
-        Mt = gt * Mp + (bt * kt[:, None]) * err[None, :]
+        # 2. Exact reverse adjoint pass inside chunk
+        for r_rev in range(0, CK):
+            r = CK - 1 - r_rev
+            t = t0 + r
+            if t < T:
+                qoff = q_base + t * s_qt
+                voff = v_base + t * s_vt
+                bgoff = bg_base + t * s_bt
+                gqoff = gq_base + t * s_qt
+                gboff = gb_base + t * s_bt
 
-        gq = tl.sum(Mt * got[None, :], axis=1)
-        tl.store(gq_ptr + qoff + k_offs, gq, mask=k_mask)
+                Mp = tl.load(m_scr_ptr + sc_base + r * s_sr + mv_offs, mask=mv_mask, other=0.0).to(tl.float32)
+                kt = tl.load(k_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+                qt = tl.load(q_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+                v_val = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+                bt = tl.load(b_ptr + bgoff).to(tl.float32)
+                gt = tl.load(g_ptr + bgoff).to(tl.float32)
+                got = tl.load(go_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
 
-        bM = bM + qt[:, None] * got[None, :]
-        u = tl.sum(bM * kt[:, None], axis=0)
-        u = tl.where(v_mask, u, 0.0)
+                err = tl.where(v_mask, v_val - tl.sum(Mp * kt[:, None], axis=0), 0.0)
+                Mt = gt * Mp + (bt * kt[:, None]) * err[None, :]
 
-        tl.store(gv_ptr + voff + v_offs, bt * u, mask=v_mask)
-        tl.store(gb_ptr + bgoff, tl.sum(u * err, axis=0))
-        tl.store(gg_ptr + bgoff, tl.sum(bM * Mp))
+                gq = tl.sum(Mt * got[None, :], axis=1)
+                tl.store(gq_part_ptr + gqoff + k_offs, gq, mask=k_mask)
 
-        gk = bt * (tl.sum(bM * err[None, :], axis=1) - tl.sum(Mp * u[None, :], axis=1))
-        tl.store(gk_ptr + qoff + k_offs, gk, mask=k_mask)
+                bM = bM + qt[:, None] * got[None, :]
+                u = tl.where(v_mask, tl.sum(bM * kt[:, None], axis=0), 0.0)
 
-        bM = gt * bM - (bt * kt[:, None]) * u[None, :]
+                tl.store(gv_ptr + voff + v_offs, bt * u, mask=v_mask)
+                tl.store(gb_part_ptr + gboff, tl.sum(u * err, axis=0))
+                tl.store(gg_part_ptr + gboff, tl.sum(bM * Mp))
+
+                gk = bt * (tl.sum(bM * err[None, :], axis=1) - tl.sum(Mp * u[None, :], axis=1))
+                tl.store(gk_part_ptr + gqoff + k_offs, gk, mask=k_mask)
+
+                bM = gt * bM - (bt * kt[:, None]) * u[None, :]
 
 
 class _TritonClusterDeltaFn(torch.autograd.Function):
@@ -1241,9 +1281,13 @@ class _TritonClusterDeltaFn(torch.autograd.Function):
     def forward(ctx, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, beta: torch.Tensor, gamma: torch.Tensor):
         B, T, H, d_k = k.shape
         d_v = v.shape[-1]
-        BLOCK_K = triton.next_power_of_2(d_k)
-        BLOCK_V = triton.next_power_of_2(d_v)
-        assert BLOCK_K <= 32 and BLOCK_V <= 16, f"Cluster-Delta tile requires d_k<=32, d_v<=16; got ({d_k}, {d_v})"
+        BLOCK_K = max(16, triton.next_power_of_2(d_k))
+        BLOCK_V = 16
+        CK = 16
+        assert BLOCK_K <= 64, f"V-tiled Cluster-Delta supports d_k <= 64; got d_k={d_k}"
+        n_vt = triton.cdiv(d_v, BLOCK_V)
+        n_ck = triton.cdiv(T, CK)
+        num_warps = 2 if BLOCK_K <= 16 else 4
 
         q_c = q.float().contiguous()
         k_c = k.float().contiguous()
@@ -1254,52 +1298,66 @@ class _TritonClusterDeltaFn(torch.autograd.Function):
 
         need_bwd = any(x.requires_grad for x in (q, k, v, beta, gamma))
         if need_bwd:
-            m_hist = torch.empty((B, T, H, d_k * d_v), device=q.device, dtype=torch.float32)
+            m_ck = torch.empty((B, n_ck, H, d_k, d_v), device=q.device, dtype=torch.float32)
         else:
-            m_hist = torch.empty((1,), device=q.device, dtype=torch.float32)
+            m_ck = torch.empty((1,), device=q.device, dtype=torch.float32)
 
-        grid = (B, H)
+        grid = (B, H, n_vt)
         _cluster_delta_fwd_kernel[grid](
             q_c, k_c, v_c, b_c, g_c,
-            out, m_hist,
+            out, m_ck,
             T, d_k, d_v,
             q_c.stride(0), q_c.stride(1), q_c.stride(2),
             v_c.stride(0), v_c.stride(1), v_c.stride(2),
             b_c.stride(0), b_c.stride(1), b_c.stride(2),
-            m_hist.stride(0) if need_bwd else 0,
-            m_hist.stride(1) if need_bwd else 0,
-            m_hist.stride(2) if need_bwd else 0,
-            SAVE_M=need_bwd, BLOCK_K=BLOCK_K, BLOCK_V=BLOCK_V,
+            m_ck.stride(0) if need_bwd else 0,
+            m_ck.stride(1) if need_bwd else 0,
+            m_ck.stride(2) if need_bwd else 0,
+            SAVE_M=need_bwd, CK=CK, BLOCK_K=BLOCK_K, BLOCK_V=BLOCK_V,
+            num_warps=num_warps,
         )
         if need_bwd:
-            ctx.save_for_backward(q_c, k_c, v_c, b_c, g_c, m_hist)
-        ctx.meta = (d_k, d_v, BLOCK_K, BLOCK_V, q.dtype)
+            ctx.save_for_backward(q_c, k_c, v_c, b_c, g_c, m_ck)
+        ctx.meta = (d_k, d_v, BLOCK_K, BLOCK_V, CK, n_vt, n_ck, num_warps, q.dtype)
         return out.to(q.dtype)
 
     @staticmethod
     def backward(ctx, grad_out: torch.Tensor):
-        q_c, k_c, v_c, b_c, g_c, m_hist = ctx.saved_tensors
-        d_k, d_v, BLOCK_K, BLOCK_V, orig_dtype = ctx.meta
+        q_c, k_c, v_c, b_c, g_c, m_ck = ctx.saved_tensors
+        d_k, d_v, BLOCK_K, BLOCK_V, CK, n_vt, n_ck, num_warps, orig_dtype = ctx.meta
         B, T, H, _ = k_c.shape
         go_c = grad_out.float().contiguous()
 
-        gq = torch.empty_like(q_c)
-        gk = torch.empty_like(k_c)
+        # Temporary L2-friendly chunk replay scratch (freed immediately on return!)
+        m_scr = torch.empty((B, H, CK, d_k, d_v), device=q_c.device, dtype=torch.float32)
+        gq_part = torch.empty((n_vt, B, T, H, d_k), device=q_c.device, dtype=torch.float32)
+        gk_part = torch.empty((n_vt, B, T, H, d_k), device=q_c.device, dtype=torch.float32)
         gv = torch.empty_like(v_c)
-        gb = torch.empty_like(b_c)
-        gg = torch.empty_like(g_c)
+        gb_part = torch.empty((n_vt, B, T, H), device=q_c.device, dtype=torch.float32)
+        gg_part = torch.empty((n_vt, B, T, H), device=q_c.device, dtype=torch.float32)
 
-        grid = (B, H)
+        grid = (B, H, n_vt)
         _cluster_delta_bwd_kernel[grid](
-            q_c, k_c, v_c, b_c, g_c, m_hist, go_c,
-            gq, gk, gv, gb, gg,
-            T, d_k, d_v,
+            q_c, k_c, v_c, b_c, g_c, m_ck, m_scr, go_c,
+            gq_part, gk_part, gv, gb_part, gg_part,
+            T, n_ck, d_k, d_v,
             q_c.stride(0), q_c.stride(1), q_c.stride(2),
             v_c.stride(0), v_c.stride(1), v_c.stride(2),
             b_c.stride(0), b_c.stride(1), b_c.stride(2),
-            m_hist.stride(0), m_hist.stride(1), m_hist.stride(2),
-            BLOCK_K=BLOCK_K, BLOCK_V=BLOCK_V,
+            m_ck.stride(0), m_ck.stride(1), m_ck.stride(2),
+            m_scr.stride(0), m_scr.stride(1), m_scr.stride(2),
+            gq_part.stride(0), gb_part.stride(0),
+            CK=CK, BLOCK_K=BLOCK_K, BLOCK_V=BLOCK_V,
+            num_warps=num_warps,
         )
+        del m_scr
+        if n_vt == 1:
+            gq, gk, gb, gg = gq_part[0], gk_part[0], gb_part[0], gg_part[0]
+        else:
+            gq = gq_part.sum(dim=0)
+            gk = gk_part.sum(dim=0)
+            gb = gb_part.sum(dim=0)
+            gg = gg_part.sum(dim=0)
         return gq.to(orig_dtype), gk.to(orig_dtype), gv.to(orig_dtype), gb.to(orig_dtype), gg.to(orig_dtype)
 
 

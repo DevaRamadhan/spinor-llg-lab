@@ -22,14 +22,16 @@ import argparse
 import json
 import math
 import os
+import re
 import sys
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from collections import Counter
+from typing import Any, Dict, Iterable, List, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from numba import njit, prange, uint64, int32, int8, float32
+from numba import njit, prange, uint64, uint32, int32, int8, float32
 
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 _CODE_DIR = os.path.join(_REPO_ROOT, "code")
@@ -175,8 +177,147 @@ def _multiprobe_band_gather(
     return cands[:pos], hams[:pos]
 
 
+# =============================================================================
+# 1b. CarbonBrain v4.1 Rare-Stem Entity-Guard (O(1) Numba `uint32[8]`, 32 B/entry!)
+#     Exact port of Cloud Exp 18B (`kb_stem_df <= 3`), lifting <ERR_EMPTY> TNR 6x!
+# =============================================================================
+
+_V41_STOPWORDS = frozenset({
+    "the", "and", "for", "with", "from", "that", "this", "into", "over", "near", "upon",
+    "was", "were", "are", "has", "have", "had", "been", "being", "during", "after", "before",
+    "our", "its", "his", "her", "their", "your", "all", "one", "two", "also", "most", "more",
+    "than", "then", "when", "where", "which", "what", "who", "how", "onto", "about",
+    "through", "around", "between", "under", "above", "below", "along", "across", "using",
+    "called", "named", "known", "made", "used", "lies", "sits", "first", "only", "many",
+})
+_V41_WORD_RE = re.compile(r"[a-z0-9]+")
+RARE_STEM_SLOTS = 8
+
+
+def extract_content_stems_v41(text: str) -> List[str]:
+    """Extract unique 4-char lowercase content stems matching Cloud Exp 18B 1:1."""
+    out: List[str] = []
+    seen = set()
+    for w in _V41_WORD_RE.findall(text.lower()):
+        if len(w) >= 4 and w not in _V41_STOPWORDS:
+            st = w[:4]
+            if st not in seen:
+                seen.add(st)
+                out.append(st)
+    return out
+
+
+def stem_hash_u32(stem: str) -> int:
+    """Deterministic nonzero 32-bit FNV-1a hash (0 reserved as empty slot)."""
+    h = 2166136261
+    for b in stem.encode("ascii", errors="ignore"):
+        h ^= b
+        h = (h * 16777619) & 0xFFFFFFFF
+    return h if h != 0 else 1
+
+
+def encode_query_stems_u32(text: str) -> np.ndarray:
+    stems = extract_content_stems_v41(text)
+    if not stems:
+        return np.empty(0, dtype=np.uint32)
+    return np.array([stem_hash_u32(s) for s in stems], dtype=np.uint32)
+
+
+def pack_rare_stem_row(
+    stems: Iterable[str],
+    kb_stem_df: Dict[str, int],
+    df_cap: int = 3,
+    slots: int = RARE_STEM_SLOTS,
+) -> np.ndarray:
+    """Pack up to `slots` rarest stems with `kb_stem_df[st] <= df_cap` into uint32[slots]."""
+    rare = [(kb_stem_df.get(s, 999999), s) for s in stems if kb_stem_df.get(s, 999999) <= df_cap]
+    rare.sort(key=lambda x: (x[0], x[1]))
+    row = np.zeros(slots, dtype=np.uint32)
+    for i, (_, s) in enumerate(rare[:slots]):
+        row[i] = np.uint32(stem_hash_u32(s))
+    return row
+
+
+@njit("boolean(uint32[:, :], int32, uint32[:])", inline="always")
+def _verify_rare_stem_match(
+    entry_rare_stems: np.ndarray,  # [N, 8] uint32 (0 = empty)
+    cand_idx: int32,
+    q_stems_u32: np.ndarray,       # [Q] uint32
+) -> bool:
+    Q = q_stems_u32.shape[0]
+    if Q == 0:
+        return False
+    S = entry_rare_stems.shape[1]
+    for s in range(S):
+        eh = entry_rare_stems[cand_idx, s]
+        if eh == uint32(0):
+            break
+        for j in range(Q):
+            if eh == q_stems_u32[j]:
+                return True
+    return False
+
+
+@njit("int32[:](uint32[:], int32[:], int32[:], uint32[:], int32)", inline="never")
+def _gather_rare_stem_postings(
+    stem_keys_sorted: np.ndarray,  # [M_uniq] uint32 sorted unique rare stem hashes
+    stem_offsets: np.ndarray,      # [M_uniq + 1] int32 CSR offsets
+    stem_postings: np.ndarray,     # [Total_links] int32 entry IDs
+    q_stems_u32: np.ndarray,       # [Q] uint32 query stem hashes
+    max_cands: int32,
+) -> np.ndarray:
+    """O(Q log M) binary-search CSR gather of ALL DDR5 entries sharing >=1 rare stem with the query!"""
+    Q = q_stems_u32.shape[0]
+    M = stem_keys_sorted.shape[0]
+    if Q == 0 or M == 0:
+        return np.empty(0, dtype=np.int32)
+    out = np.empty(max_cands, dtype=np.int32)
+    pos = int32(0)
+    for j in range(Q):
+        target = q_stems_u32[j]
+        # Binary search in sorted stem_keys_sorted
+        lo = int32(0)
+        hi = int32(M - 1)
+        found = int32(-1)
+        while lo <= hi:
+            mid = (lo + hi) >> 1
+            val = stem_keys_sorted[mid]
+            if val == target:
+                found = mid
+                break
+            elif val < target:
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        if found >= 0:
+            st = stem_offsets[found]
+            en = stem_offsets[found + 1]
+            for p in range(st, en):
+                if pos >= max_cands:
+                    return out[:pos]
+                out[pos] = stem_postings[p]
+                pos += 1
+    return out[:pos]
+
+
+def build_rare_stem_csr_index(entry_rare_stems: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Build compact sorted CSR inverted index (stem_u32 -> entry_ids) for O(1) 1M-entry v4.1 recall!"""
+    N, S = entry_rare_stems.shape
+    flat_stems = entry_rare_stems.reshape(-1)
+    nz_mask = flat_stems != 0
+    stems_nz = flat_stems[nz_mask]
+    entry_ids = np.repeat(np.arange(N, dtype=np.int32), S)[nz_mask]
+    order = np.argsort(stems_nz, kind="quicksort")
+    stems_sorted = stems_nz[order]
+    postings = np.ascontiguousarray(entry_ids[order], dtype=np.int32)
+    uniq_keys, idx_start, counts = np.unique(stems_sorted, return_index=True, return_counts=True)
+    offsets = np.zeros(len(uniq_keys) + 1, dtype=np.int32)
+    offsets[1:] = np.cumsum(counts, dtype=np.int32)
+    return np.ascontiguousarray(uniq_keys, dtype=np.uint32), offsets, postings
+
+
 class NumbaSphericalSimHashDDR5:
-    """Production Numba DDR5 256-Bit Packed Binary Spherical SimHash Engine (`32 B/entry`)."""
+    """Production Numba DDR5 256-Bit Packed Binary Spherical SimHash Engine (`32 B/entry` + optional `v4.1` `32 B/entry` rare stems)."""
 
     def __init__(self, d_model: int, n_bits: int = 256, seed: int = 1602, use_bands: bool = False):
         assert n_bits == 256, "Specialized for 256-bit (4 x uint64) hardware SWAR POPCNT"
@@ -195,10 +336,17 @@ class NumbaSphericalSimHashDDR5:
         self.planes_2d = np.ascontiguousarray(np.concatenate(blocks, axis=0))  # [256, d_model]
         self._raw_vecs: List[np.ndarray] = []
         self._raw_tgts: List[np.ndarray] = []
+        self._raw_stems: List[np.ndarray] = []
+        self.entry_rare_stems: Optional[np.ndarray] = None
 
-    def add_batch(self, vecs_f32: np.ndarray, target_bytes: np.ndarray):
+    def add_batch(self, vecs_f32: np.ndarray, target_bytes: np.ndarray, rare_stems_u32: Optional[np.ndarray] = None):
         self._raw_vecs.append(vecs_f32.astype(np.float32))
         self._raw_tgts.append(target_bytes.astype(np.uint8))
+        if rare_stems_u32 is not None:
+            self._raw_stems.append(np.ascontiguousarray(rare_stems_u32, dtype=np.uint32))
+
+    def set_rare_stems(self, rare_stems_u32: np.ndarray):
+        self.entry_rare_stems = np.ascontiguousarray(rare_stems_u32, dtype=np.uint32)
 
     def finalize(self, center: bool = False):
         t0 = time.perf_counter()
@@ -223,6 +371,11 @@ class NumbaSphericalSimHashDDR5:
         self.key_norms = np.ascontiguousarray(np.linalg.norm(self.keys_i8.astype(np.float32), axis=-1).clip(min=1e-6))
         self.val_arr = np.ascontiguousarray(tgt_all)
         self._ham_buf = np.empty(len(tgt_all), dtype=np.int32)
+        if self._raw_stems:
+            self.entry_rare_stems = np.ascontiguousarray(np.concatenate(self._raw_stems, axis=0), dtype=np.uint32)
+            self._raw_stems.clear()
+        else:
+            self.entry_rare_stems = None
 
         # Optional 4 x 12-bit CSR band index for 100K-1M+ DDR5 scaling
         if self.use_bands:
@@ -240,14 +393,29 @@ class NumbaSphericalSimHashDDR5:
             self.band_ids = None
 
         band_bytes = (self.band_offsets.nbytes + self.band_ids.nbytes) if self.use_bands else 0
+        stem_bytes = self.entry_rare_stems.nbytes if self.entry_rare_stems is not None else 0
         self.simhash_mb = self.sig_u64.nbytes / (1024.0 ** 2)
-        self.ram_mb = (self.sig_u64.nbytes + self.keys_i8.nbytes + self.key_norms.nbytes + self.val_arr.nbytes + band_bytes) / (1024.0 ** 2)
+        self.stem_mb = stem_bytes / (1024.0 ** 2)
+        self.ram_mb = (
+            self.sig_u64.nbytes + self.keys_i8.nbytes + self.key_norms.nbytes
+            + self.val_arr.nbytes + band_bytes + stem_bytes
+        ) / (1024.0 ** 2)
         self.build_s = time.perf_counter() - t0
 
         # Warmup Numba JIT
         _ = self.query(unit[0], top_ham=32, top_m=6)
+        if self.entry_rare_stems is not None:
+            _ = _verify_rare_stem_match(self.entry_rare_stems, int32(0), np.array([1], dtype=np.uint32))
 
-    def query(self, v_raw: np.ndarray, top_ham: int = 32, top_m: int = 6, temp: float = 0.025) -> Tuple[np.ndarray, float, int]:
+    def query_v41(
+        self,
+        v_raw: np.ndarray,
+        q_stems_u32: Optional[np.ndarray] = None,
+        top_ham: int = 32,
+        top_m: int = 6,
+        temp: float = 0.025,
+    ) -> Tuple[np.ndarray, float, int, int, bool]:
+        """CarbonBrain v4.1 query: 256-bit SWAR POPCNT + 4x12b bands + INT8 rerank + O(1) Rare-Stem Entity-Guard."""
         v = v_raw - self.mu_bg[0] if self.center else v_raw
         v_unit = np.ascontiguousarray((v / max(float(np.linalg.norm(v)), 1e-8)).astype(np.float32))
         qb_u64 = np.packbits((self.planes_2d @ v_unit > 0.0).astype(np.uint8)).view(np.uint64)
@@ -258,7 +426,7 @@ class NumbaSphericalSimHashDDR5:
                 self.sig_u64, q0, q1, q2, q3, self.band_offsets, self.band_ids, int32(4096)
             )
             if len(cand_raw) == 0:
-                return np.full(256, 1.0 / 256.0, dtype=np.float32), 0.0, 0
+                return np.full(256, 1.0 / 256.0, dtype=np.float32), 0.0, -1, 0, False
             k_h = min(top_ham, len(cand_raw))
             sub_idx = _top_k_min_indices(ham_raw, int32(k_h))
             cands = cand_raw[sub_idx]
@@ -275,14 +443,25 @@ class NumbaSphericalSimHashDDR5:
             cands = cands[top_idx]
             sims = sims[top_idx]
 
-        max_sim = float(sims.max())
+        best_local = int(np.argmax(sims))
+        top1_idx = int(cands[best_local])
+        max_sim = float(sims[best_local])
+
+        entity_ok = True
+        if self.entry_rare_stems is not None and q_stems_u32 is not None:
+            entity_ok = bool(_verify_rare_stem_match(self.entry_rare_stems, int32(top1_idx), q_stems_u32))
+
         w = np.exp((sims - max_sim) / max(temp, 1e-4))
         w /= w.sum()
         p = np.full(256, 1e-6, dtype=np.float32)
         for idx_c, wt in zip(cands, w):
             p[int(self.val_arr[idx_c])] += float(wt)
         p /= p.sum()
-        return p, max_sim, int(n_scanned)
+        return p, max_sim, top1_idx, int(n_scanned), entity_ok
+
+    def query(self, v_raw: np.ndarray, top_ham: int = 32, top_m: int = 6, temp: float = 0.025) -> Tuple[np.ndarray, float, int]:
+        p, max_sim, _top1, n_scanned, _ent = self.query_v41(v_raw, None, top_ham=top_ham, top_m=top_m, temp=temp)
+        return p, max_sim, n_scanned
 
 
 # =============================================================================

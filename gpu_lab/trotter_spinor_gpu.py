@@ -173,7 +173,7 @@ class TrotterGlialFieldGPU(nn.Module):
             beta = torch.sigmoid(gates[..., :Nc])
             gamma = torch.sigmoid(gates[..., Nc:])
             with torch.amp.autocast(device_type=s.device.type, enabled=False):
-                if use_tri and dk <= 32 and dv <= 16:
+                if use_tri and dk <= 64:
                     mem = triton_cluster_delta_scan(q, k, v, beta, gamma)
                 else:
                     mem = chunk_delta_polarizability(q, k, v, beta, gamma, chunk_size=32, variant="spinor_exact")
