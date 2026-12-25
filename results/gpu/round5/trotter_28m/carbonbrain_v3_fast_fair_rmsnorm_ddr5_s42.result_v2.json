@@ -1,0 +1,82 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round5",
+  "experiment": "track5a_fair_rmsnorm_ddr5_28m",
+  "env": "local_rtx4060",
+  "model": "carbonbrain_v3_fast_fair_ddr5",
+  "seed": 42,
+  "params_neural": 28009064,
+  "params_q15_kb": 54705.2,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 512,
+  "K_train": 4,
+  "steps": 300,
+  "wall_clock_s": 64.89,
+  "tokens_per_sec_train": 18935.2,
+  "tokens_per_sec_eval": 63246.1,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "bpb_1x_512": 1.4431,
+    "bpb_2x_1024": 1.516,
+    "bpb_4x_2048": 1.5311,
+    "bpb_2x_unplugged": 1.683,
+    "factual_bpb_2x": 1.3309,
+    "factual_top1_2x": 74.34,
+    "mean_hash_w_2x": 0.4841,
+    "sm89_fp8_bpb": 1.5163,
+    "sm89_int8_bpb": 1.516,
+    "sm89_pt_w4a4_bpb": 1.5365,
+    "sm89_pc_ptk_w4a4_bpb": 1.5231,
+    "sm89_pc_ptk_w4a4_factual_bpb": 1.3318,
+    "sm89_pc_ptk_w4a4_factual_top1": 74.92,
+    "delta_pc_ptk_w4a4": 0.0071,
+    "sq05_pc_ptk_w4a4_bpb": 1.5229,
+    "sq075_pc_ptk_w4a4_bpb": 1.5234,
+    "eval_tok_s_with_ddr5": 63246.1,
+    "ddr5_ram_gib": 5.49,
+    "fair_rmsnorm_gate": true
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": 1.732,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "quant_suite": {
+      "sm89_fp8": {
+        "bpb": 1.5163,
+        "factual_bpb": 1.3307,
+        "factual_top1_pct": 74.18,
+        "eval_tok_s": 69096.6
+      },
+      "sm89_int8_pc_ptk": {
+        "bpb": 1.516,
+        "factual_bpb": 1.3307,
+        "factual_top1_pct": 74.26,
+        "eval_tok_s": 84457.2
+      },
+      "sm89_pt_w4a4": {
+        "bpb": 1.5365,
+        "factual_bpb": 1.3427,
+        "factual_top1_pct": 73.85,
+        "eval_tok_s": 58977.3
+      },
+      "sm89_pc_ptk_w4a4": {
+        "bpb": 1.5231,
+        "factual_bpb": 1.3318,
+        "factual_top1_pct": 74.92,
+        "eval_tok_s": 73675.4
+      },
+      "sq05_pc_ptk_w4a4": {
+        "bpb": 1.5229,
+        "peak_post_sq_s_act": 7.58
+      },
+      "sq075_pc_ptk_w4a4": {
+        "bpb": 1.5234,
+        "peak_post_sq_s_act": 5.25
+      }
+    }
+  }
+}

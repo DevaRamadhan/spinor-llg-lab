@@ -1117,3 +1117,197 @@ def triton_spinor_delta_scan(
     gamma: torch.Tensor,
 ) -> torch.Tensor:
     return _TritonSpinorDeltaFn.apply(q, k, v, beta, gamma)
+
+
+# =============================================================================
+# P2c: Register-Tile (S^2)^g Cluster-Delta Scan (d_k <= 32, d_v <= 16)
+# =============================================================================
+
+@triton.jit
+def _cluster_delta_fwd_kernel(
+    q_ptr, k_ptr, v_ptr, b_ptr, g_ptr,
+    out_ptr, m_hist_ptr,
+    T, d_k, d_v,
+    s_qb, s_qt, s_qh,
+    s_vb, s_vt, s_vh,
+    s_bb, s_bt, s_bh,
+    s_mb, s_mt, s_mh,
+    SAVE_M: tl.constexpr,
+    BLOCK_K: tl.constexpr,
+    BLOCK_V: tl.constexpr,
+):
+    b = tl.program_id(0)
+    h = tl.program_id(1)
+    k_offs = tl.arange(0, BLOCK_K)
+    v_offs = tl.arange(0, BLOCK_V)
+    k_mask = k_offs < d_k
+    v_mask = v_offs < d_v
+    mv_mask = k_mask[:, None] & v_mask[None, :]
+    mv_offs = k_offs[:, None] * d_v + v_offs[None, :]
+
+    M = tl.zeros((BLOCK_K, BLOCK_V), dtype=tl.float32)
+
+    q_base = b * s_qb + h * s_qh
+    v_base = b * s_vb + h * s_vh
+    bg_base = b * s_bb + h * s_bh
+    m_base = b * s_mb + h * s_mh
+
+    for t in range(0, T):
+        if SAVE_M:
+            tl.store(m_hist_ptr + m_base + t * s_mt + mv_offs, M, mask=mv_mask)
+
+        qoff = q_base + t * s_qt
+        voff = v_base + t * s_vt
+        bgoff = bg_base + t * s_bt
+
+        kt = tl.load(k_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+        qt = tl.load(q_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+        vt = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+        bt = tl.load(b_ptr + bgoff).to(tl.float32)
+        gt = tl.load(g_ptr + bgoff).to(tl.float32)
+
+        pred = tl.sum(M * kt[:, None], axis=0)
+        err = tl.where(v_mask, vt - pred, 0.0)
+        M = gt * M + (bt * kt[:, None]) * err[None, :]
+        out = tl.sum(M * qt[:, None], axis=0)
+        tl.store(out_ptr + voff + v_offs, out, mask=v_mask)
+
+
+@triton.jit
+def _cluster_delta_bwd_kernel(
+    q_ptr, k_ptr, v_ptr, b_ptr, g_ptr, m_hist_ptr, go_ptr,
+    gq_ptr, gk_ptr, gv_ptr, gb_ptr, gg_ptr,
+    T, d_k, d_v,
+    s_qb, s_qt, s_qh,
+    s_vb, s_vt, s_vh,
+    s_bb, s_bt, s_bh,
+    s_mb, s_mt, s_mh,
+    BLOCK_K: tl.constexpr,
+    BLOCK_V: tl.constexpr,
+):
+    b = tl.program_id(0)
+    h = tl.program_id(1)
+    k_offs = tl.arange(0, BLOCK_K)
+    v_offs = tl.arange(0, BLOCK_V)
+    k_mask = k_offs < d_k
+    v_mask = v_offs < d_v
+    mv_mask = k_mask[:, None] & v_mask[None, :]
+    mv_offs = k_offs[:, None] * d_v + v_offs[None, :]
+
+    bM = tl.zeros((BLOCK_K, BLOCK_V), dtype=tl.float32)
+
+    q_base = b * s_qb + h * s_qh
+    v_base = b * s_vb + h * s_vh
+    bg_base = b * s_bb + h * s_bh
+    m_base = b * s_mb + h * s_mh
+
+    for step in range(0, T):
+        t = T - 1 - step
+        qoff = q_base + t * s_qt
+        voff = v_base + t * s_vt
+        bgoff = bg_base + t * s_bt
+        moff = m_base + t * s_mt
+
+        Mp = tl.load(m_hist_ptr + moff + mv_offs, mask=mv_mask, other=0.0).to(tl.float32)
+        kt = tl.load(k_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+        qt = tl.load(q_ptr + qoff + k_offs, mask=k_mask, other=0.0).to(tl.float32)
+        vt = tl.load(v_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+        bt = tl.load(b_ptr + bgoff).to(tl.float32)
+        gt = tl.load(g_ptr + bgoff).to(tl.float32)
+        got = tl.load(go_ptr + voff + v_offs, mask=v_mask, other=0.0).to(tl.float32)
+
+        err = tl.where(v_mask, vt - tl.sum(Mp * kt[:, None], axis=0), 0.0)
+        Mt = gt * Mp + (bt * kt[:, None]) * err[None, :]
+
+        gq = tl.sum(Mt * got[None, :], axis=1)
+        tl.store(gq_ptr + qoff + k_offs, gq, mask=k_mask)
+
+        bM = bM + qt[:, None] * got[None, :]
+        u = tl.sum(bM * kt[:, None], axis=0)
+        u = tl.where(v_mask, u, 0.0)
+
+        tl.store(gv_ptr + voff + v_offs, bt * u, mask=v_mask)
+        tl.store(gb_ptr + bgoff, tl.sum(u * err, axis=0))
+        tl.store(gg_ptr + bgoff, tl.sum(bM * Mp))
+
+        gk = bt * (tl.sum(bM * err[None, :], axis=1) - tl.sum(Mp * u[None, :], axis=1))
+        tl.store(gk_ptr + qoff + k_offs, gk, mask=k_mask)
+
+        bM = gt * bM - (bt * kt[:, None]) * u[None, :]
+
+
+class _TritonClusterDeltaFn(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, beta: torch.Tensor, gamma: torch.Tensor):
+        B, T, H, d_k = k.shape
+        d_v = v.shape[-1]
+        BLOCK_K = triton.next_power_of_2(d_k)
+        BLOCK_V = triton.next_power_of_2(d_v)
+        assert BLOCK_K <= 32 and BLOCK_V <= 16, f"Cluster-Delta tile requires d_k<=32, d_v<=16; got ({d_k}, {d_v})"
+
+        q_c = q.float().contiguous()
+        k_c = k.float().contiguous()
+        v_c = v.float().contiguous()
+        b_c = beta.float().contiguous()
+        g_c = gamma.float().contiguous()
+        out = torch.empty((B, T, H, d_v), device=q.device, dtype=torch.float32)
+
+        need_bwd = any(x.requires_grad for x in (q, k, v, beta, gamma))
+        if need_bwd:
+            m_hist = torch.empty((B, T, H, d_k * d_v), device=q.device, dtype=torch.float32)
+        else:
+            m_hist = torch.empty((1,), device=q.device, dtype=torch.float32)
+
+        grid = (B, H)
+        _cluster_delta_fwd_kernel[grid](
+            q_c, k_c, v_c, b_c, g_c,
+            out, m_hist,
+            T, d_k, d_v,
+            q_c.stride(0), q_c.stride(1), q_c.stride(2),
+            v_c.stride(0), v_c.stride(1), v_c.stride(2),
+            b_c.stride(0), b_c.stride(1), b_c.stride(2),
+            m_hist.stride(0) if need_bwd else 0,
+            m_hist.stride(1) if need_bwd else 0,
+            m_hist.stride(2) if need_bwd else 0,
+            SAVE_M=need_bwd, BLOCK_K=BLOCK_K, BLOCK_V=BLOCK_V,
+        )
+        if need_bwd:
+            ctx.save_for_backward(q_c, k_c, v_c, b_c, g_c, m_hist)
+        ctx.meta = (d_k, d_v, BLOCK_K, BLOCK_V, q.dtype)
+        return out.to(q.dtype)
+
+    @staticmethod
+    def backward(ctx, grad_out: torch.Tensor):
+        q_c, k_c, v_c, b_c, g_c, m_hist = ctx.saved_tensors
+        d_k, d_v, BLOCK_K, BLOCK_V, orig_dtype = ctx.meta
+        B, T, H, _ = k_c.shape
+        go_c = grad_out.float().contiguous()
+
+        gq = torch.empty_like(q_c)
+        gk = torch.empty_like(k_c)
+        gv = torch.empty_like(v_c)
+        gb = torch.empty_like(b_c)
+        gg = torch.empty_like(g_c)
+
+        grid = (B, H)
+        _cluster_delta_bwd_kernel[grid](
+            q_c, k_c, v_c, b_c, g_c, m_hist, go_c,
+            gq, gk, gv, gb, gg,
+            T, d_k, d_v,
+            q_c.stride(0), q_c.stride(1), q_c.stride(2),
+            v_c.stride(0), v_c.stride(1), v_c.stride(2),
+            b_c.stride(0), b_c.stride(1), b_c.stride(2),
+            m_hist.stride(0), m_hist.stride(1), m_hist.stride(2),
+            BLOCK_K=BLOCK_K, BLOCK_V=BLOCK_V,
+        )
+        return gq.to(orig_dtype), gk.to(orig_dtype), gv.to(orig_dtype), gb.to(orig_dtype), gg.to(orig_dtype)
+
+
+def triton_cluster_delta_scan(
+    q: torch.Tensor,
+    k: torch.Tensor,
+    v: torch.Tensor,
+    beta: torch.Tensor,
+    gamma: torch.Tensor,
+) -> torch.Tensor:
+    return _TritonClusterDeltaFn.apply(q, k, v, beta, gamma)
