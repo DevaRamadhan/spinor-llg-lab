@@ -1,0 +1,286 @@
+{
+  "s3_group": {
+    "ewald_100": {
+      "params": 46114,
+      "d_ff": 156,
+      "head_split": [
+        16,
+        0,
+        0
+      ],
+      "acc_1x": 0.5256,
+      "acc_2x": 0.3497,
+      "acc_4x": 0.2599,
+      "w4a4_4x": 0.2336,
+      "wall_s": 35.5
+    },
+    "fast_75_25_0": {
+      "params": 45991,
+      "d_ff": 142,
+      "head_split": [
+        12,
+        4,
+        0
+      ],
+      "acc_1x": 0.5312,
+      "acc_2x": 0.3571,
+      "acc_4x": 0.2627,
+      "w4a4_4x": 0.252,
+      "wall_s": 76.7
+    },
+    "fast_75_19_6": {
+      "params": 46100,
+      "d_ff": 145,
+      "head_split": [
+        12,
+        3,
+        1
+      ],
+      "acc_1x": 0.9905,
+      "acc_2x": 0.8951,
+      "acc_4x": 0.6322,
+      "w4a4_4x": 0.4568,
+      "wall_s": 99.1
+    },
+    "fast_50_25_25": {
+      "params": 46058,
+      "d_ff": 139,
+      "head_split": [
+        8,
+        4,
+        4
+      ],
+      "acc_1x": 0.9976,
+      "acc_2x": 0.9453,
+      "acc_4x": 0.6816,
+      "w4a4_4x": 0.4242,
+      "wall_s": 111.5
+    },
+    "full_hybrid_v2": {
+      "params": 46029,
+      "d_ff": 133,
+      "head_split": [
+        0,
+        4,
+        16
+      ],
+      "acc_1x": 0.9971,
+      "acc_2x": 0.9534,
+      "acc_4x": 0.7443,
+      "w4a4_4x": 0.5255,
+      "wall_s": 128.9
+    },
+    "fast_75_19_6_bcast": {
+      "params": 45950,
+      "d_ff": 142,
+      "head_split": [
+        12,
+        3,
+        1
+      ],
+      "acc_1x": 0.9819,
+      "acc_2x": 0.832,
+      "acc_4x": 0.5754,
+      "w4a4_4x": 0.4462,
+      "wall_s": 103.6
+    }
+  },
+  "mqar_4q": {
+    "ewald_100": {
+      "params": 46012,
+      "d_ff": 148,
+      "head_split": [
+        16,
+        0,
+        0
+      ],
+      "acc_1x": 0.2734,
+      "acc_2x": 0.2344,
+      "acc_4x": 0.1875,
+      "w4a4_4x": 0.1497,
+      "wall_s": 36.5
+    },
+    "fast_75_25_0": {
+      "params": 45889,
+      "d_ff": 134,
+      "head_split": [
+        12,
+        4,
+        0
+      ],
+      "acc_1x": 0.9414,
+      "acc_2x": 0.79,
+      "acc_4x": 0.181,
+      "w4a4_4x": 0.1133,
+      "wall_s": 89.8
+    },
+    "fast_75_19_6": {
+      "params": 45998,
+      "d_ff": 137,
+      "head_split": [
+        12,
+        3,
+        1
+      ],
+      "acc_1x": 0.7773,
+      "acc_2x": 0.5029,
+      "acc_4x": 0.1354,
+      "w4a4_4x": 0.1706,
+      "wall_s": 112.3
+    },
+    "fast_50_25_25": {
+      "params": 45956,
+      "d_ff": 131,
+      "head_split": [
+        8,
+        4,
+        4
+      ],
+      "acc_1x": 0.8887,
+      "acc_2x": 0.6016,
+      "acc_4x": 0.1354,
+      "w4a4_4x": 0.1576,
+      "wall_s": 121.9
+    },
+    "full_hybrid_v2": {
+      "params": 45927,
+      "d_ff": 125,
+      "head_split": [
+        0,
+        4,
+        16
+      ],
+      "acc_1x": 0.8311,
+      "acc_2x": 0.7979,
+      "acc_4x": 0.7747,
+      "w4a4_4x": 0.6693,
+      "wall_s": 149.4
+    },
+    "fast_75_19_6_bcast": {
+      "params": 46090,
+      "d_ff": 135,
+      "head_split": [
+        12,
+        3,
+        1
+      ],
+      "acc_1x": 0.8105,
+      "acc_2x": 0.5957,
+      "acc_4x": 0.1328,
+      "w4a4_4x": 0.1185,
+      "wall_s": 115.6
+    }
+  },
+  "bytelm_160k": {
+    "ewald_100": {
+      "params": 159854,
+      "d_ff": 165,
+      "head_split": [
+        32,
+        0,
+        0
+      ],
+      "bpb_1x": 3.2076,
+      "bpb_2x": 3.1336,
+      "bpb_4x": 3.1306,
+      "pt_w4a4_1x": 3.2312,
+      "pc_ptk_w4a4_1x": 3.2174,
+      "cpu_eval_tok_s": 34209.5,
+      "wall_s": 44.0,
+      "sm89_projection": {
+        "rtx4060_12m_eager_ktoks": 54.3,
+        "rtx4060_12m_triton_est_ktoks": 135.7,
+        "rtx4060_30m_triton_est_ktoks": 69.6,
+        "speedup_vs_full_hybrid_eager": 2.17
+      }
+    },
+    "fast_75_25_0": {
+      "params": 159897,
+      "d_ff": 138,
+      "head_split": [
+        24,
+        8,
+        0
+      ],
+      "bpb_1x": 3.1508,
+      "bpb_2x": 3.0768,
+      "bpb_4x": 3.0863,
+      "pt_w4a4_1x": 3.1702,
+      "pc_ptk_w4a4_1x": 3.157,
+      "cpu_eval_tok_s": 10018.7,
+      "wall_s": 192.3,
+      "sm89_projection": {
+        "rtx4060_12m_eager_ktoks": 45.8,
+        "rtx4060_12m_triton_est_ktoks": 106.1,
+        "rtx4060_30m_triton_est_ktoks": 54.4,
+        "speedup_vs_full_hybrid_eager": 1.83
+      }
+    },
+    "fast_75_19_6": {
+      "params": 159824,
+      "d_ff": 143,
+      "head_split": [
+        24,
+        6,
+        2
+      ],
+      "bpb_1x": 3.1785,
+      "bpb_2x": 3.1178,
+      "bpb_4x": 3.1147,
+      "pt_w4a4_1x": 3.1996,
+      "pc_ptk_w4a4_1x": 3.1804,
+      "cpu_eval_tok_s": 10315.2,
+      "wall_s": 213.7,
+      "sm89_projection": {
+        "rtx4060_12m_eager_ktoks": 45.4,
+        "rtx4060_12m_triton_est_ktoks": 105.6,
+        "rtx4060_30m_triton_est_ktoks": 54.2,
+        "speedup_vs_full_hybrid_eager": 1.82
+      }
+    },
+    "fast_50_25_25": {
+      "params": 160126,
+      "d_ff": 132,
+      "head_split": [
+        16,
+        8,
+        8
+      ],
+      "bpb_1x": 3.1038,
+      "bpb_2x": 3.0438,
+      "bpb_4x": 3.0279,
+      "pt_w4a4_1x": 3.1298,
+      "pc_ptk_w4a4_1x": 3.1127,
+      "cpu_eval_tok_s": 9597.7,
+      "wall_s": 247.5,
+      "sm89_projection": {
+        "rtx4060_12m_eager_ktoks": 38.3,
+        "rtx4060_12m_triton_est_ktoks": 85.7,
+        "rtx4060_30m_triton_est_ktoks": 43.9,
+        "speedup_vs_full_hybrid_eager": 1.53
+      }
+    },
+    "full_hybrid_v2": {
+      "params": 159877,
+      "d_ff": 120,
+      "head_split": [
+        0,
+        8,
+        32
+      ],
+      "bpb_1x": 3.0577,
+      "bpb_2x": 2.9711,
+      "bpb_4x": 2.9617,
+      "pt_w4a4_1x": 3.0859,
+      "pc_ptk_w4a4_1x": 3.0725,
+      "cpu_eval_tok_s": 9463.3,
+      "wall_s": 303.3,
+      "sm89_projection": {
+        "rtx4060_12m_eager_ktoks": 25.0,
+        "rtx4060_12m_triton_est_ktoks": 53.1,
+        "rtx4060_30m_triton_est_ktoks": 27.2,
+        "speedup_vs_full_hybrid_eager": 1.0
+      }
+    }
+  }
+}

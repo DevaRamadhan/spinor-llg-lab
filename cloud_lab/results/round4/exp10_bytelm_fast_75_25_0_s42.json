@@ -1,0 +1,52 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round4_prep",
+  "experiment": "exp10_bytelm_160k",
+  "env": "cloud_cpu",
+  "model": "fast_75_25_0",
+  "seed": 42,
+  "params_neural": 159897,
+  "params_q15_kb": 312.3,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 128,
+  "K_train": 4,
+  "steps": 200,
+  "wall_clock_s": 192.3,
+  "tokens_per_sec_train": 2130.0,
+  "tokens_per_sec_eval": 10018.7,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "bpb",
+    "val_1x": 3.1508,
+    "val_2x": 3.0768,
+    "val_4x": 3.0863,
+    "val_8x": null,
+    "ood_drop_4x": -0.0645,
+    "q15_metric": 3.1508,
+    "w8a8_metric": null,
+    "w4a4_metric": 3.1702
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "head_split_ewald_delta_gauge": [
+      24,
+      8,
+      0
+    ],
+    "d_ff": 138,
+    "per_ch_per_tok_w4a4": 3.157
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "sm89_projection": {
+      "rtx4060_12m_eager_ktoks": 45.8,
+      "rtx4060_12m_triton_est_ktoks": 106.1,
+      "rtx4060_30m_triton_est_ktoks": 54.4,
+      "speedup_vs_full_hybrid_eager": 1.83
+    },
+    "K_train_range": "3..6"
+  }
+}
