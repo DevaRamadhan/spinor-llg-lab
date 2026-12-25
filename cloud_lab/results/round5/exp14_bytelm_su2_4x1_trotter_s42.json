@@ -1,0 +1,42 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round5_track5a",
+  "experiment": "exp14_bytelm_stacked_loop",
+  "env": "cloud_cpu",
+  "model": "su2_4x1_trotter",
+  "seed": 42,
+  "params_neural": 159751,
+  "params_q15_kb": 312.01,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 128,
+  "K_train": 1,
+  "steps": 220,
+  "wall_clock_s": 260.2,
+  "tokens_per_sec_train": 1731.6,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "bpb",
+    "val_1x": 3.0605,
+    "val_2x": 3.0027,
+    "val_4x": 2.9958,
+    "val_8x": null,
+    "ood_drop_4x": -0.0647,
+    "q15_metric": 3.0605,
+    "w8a8_metric": null,
+    "w4a4_metric": 3.1039,
+    "pc_ptk_w4a4_1x": 3.0879
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": 5.8,
+    "probe_r2": null,
+    "s_resid_lower_bound": 2.87,
+    "peak_excess_kurtosis": 1.27,
+    "flops_per_tok_k": 284.4,
+    "effective_reuse": 0.89,
+    "delta_state_floats": 2880
+  },
+  "checkpoint_path": null
+}
