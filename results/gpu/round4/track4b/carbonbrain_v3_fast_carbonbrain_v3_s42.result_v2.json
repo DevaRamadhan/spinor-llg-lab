@@ -1,0 +1,125 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round4",
+  "experiment": "track4b_28m_carbonbrain_v3_ddr5",
+  "env": "local_rtx4060",
+  "model": "carbonbrain_v3_fast_carbonbrain_v3",
+  "seed": 42,
+  "params_neural": 28009064,
+  "params_q15_kb": 54705.2,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 512,
+  "K_train": 4,
+  "steps": 300,
+  "wall_clock_s": 66.61,
+  "tokens_per_sec_train": 18447.2,
+  "tokens_per_sec_eval": 61345.7,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "bpb_1x_512": 1.4456,
+    "bpb_2x_1024": 1.5133,
+    "bpb_4x_2048": 1.528,
+    "bpb_2x_unplugged": 1.6817,
+    "factual_bpb_2x": 1.3262,
+    "factual_top1_2x": 73.44,
+    "mean_hash_w_2x": 0.5097,
+    "sm89_fp8_bpb": 1.5136,
+    "sm89_int8_bpb": 1.5134,
+    "sm89_pt_w4a4_bpb": 1.5327,
+    "sm89_pc_ptk_w4a4_bpb": 1.5181,
+    "sm89_pc_ptk_w4a4_factual_bpb": 1.3287,
+    "sm89_pc_ptk_w4a4_factual_top1": 74.34,
+    "delta_pc_ptk_w4a4": 0.0048,
+    "sq05_pc_ptk_w4a4_bpb": 1.5187,
+    "sq075_pc_ptk_w4a4_bpb": 1.5225,
+    "eval_tok_s_with_ddr5": 61345.7,
+    "ddr5_ram_gib": 5.49
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": 1.732,
+    "probe_r2": null
+  },
+  "checkpoint_path": "results/gpu/round4/track4b/carbonbrain_v3_fast_cbv3_s42.pt",
+  "extra": {
+    "quant_suite": {
+      "sm89_fp8": {
+        "bpb": 1.5136,
+        "factual_bpb": 1.3263,
+        "factual_top1_pct": 73.44,
+        "eval_tok_s": 68359.7
+      },
+      "sm89_int8_pc_ptk": {
+        "bpb": 1.5134,
+        "factual_bpb": 1.3263,
+        "factual_top1_pct": 73.44,
+        "eval_tok_s": 83777.5
+      },
+      "sm89_pt_w4a4": {
+        "bpb": 1.5327,
+        "factual_bpb": 1.3443,
+        "factual_top1_pct": 73.52,
+        "eval_tok_s": 70831.6
+      },
+      "sm89_pc_ptk_w4a4": {
+        "bpb": 1.5181,
+        "factual_bpb": 1.3287,
+        "factual_top1_pct": 74.34,
+        "eval_tok_s": 84541.3
+      },
+      "sq05_pc_ptk_w4a4": {
+        "bpb": 1.5187,
+        "peak_post_sq_s_act": 7.86
+      },
+      "sq075_pc_ptk_w4a4": {
+        "bpb": 1.5225,
+        "peak_post_sq_s_act": 5.59
+      }
+    },
+    "ddr5_occupancy": {
+      "2": {
+        "slots": 65536,
+        "occupied": 12281,
+        "load_pct": 18.74,
+        "ram_mb": 3.2,
+        "build_s": 6.85
+      },
+      "3": {
+        "slots": 4194304,
+        "occupied": 122880,
+        "load_pct": 2.93,
+        "ram_mb": 208.0,
+        "build_s": 13.63
+      },
+      "4": {
+        "slots": 8388608,
+        "occupied": 637121,
+        "load_pct": 7.6,
+        "ram_mb": 416.0,
+        "build_s": 17.24
+      },
+      "6": {
+        "slots": 33554432,
+        "occupied": 7027800,
+        "load_pct": 20.94,
+        "ram_mb": 1664.0,
+        "build_s": 30.08
+      },
+      "8": {
+        "slots": 33554432,
+        "occupied": 27014197,
+        "load_pct": 80.51,
+        "ram_mb": 1664.0,
+        "build_s": 39.63
+      },
+      "12": {
+        "slots": 33554432,
+        "occupied": 33554424,
+        "load_pct": 100.0,
+        "ram_mb": 1664.0,
+        "build_s": 60.42
+      }
+    }
+  }
+}

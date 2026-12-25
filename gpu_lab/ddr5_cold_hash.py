@@ -321,9 +321,9 @@ def _query_batch_numba(
 
 
 class DDR5ColdHashEngine:
-    """Multi-Gigabyte Numba DDR5 Tier-2 Cold N-Gram Hash Engine (CarbonBrain v2)."""
+    """Multi-Gigabyte Numba DDR5 Tier-2 Cold N-Gram Hash Engine (CarbonBrain v2/v3)."""
 
-    def __init__(self, train_bytes: np.ndarray):
+    def __init__(self, train_bytes: np.ndarray, slot_pows: Tuple[int, ...] = SLOT_POWS):
         t0 = time.perf_counter()
         arr = np.ascontiguousarray(train_bytes, dtype=np.uint8)
         uni = np.bincount(arr, minlength=256).astype(np.float32) + 1.0
@@ -334,7 +334,7 @@ class DDR5ColdHashEngine:
         self.occupancy: Dict[int, Dict[str, float]] = {}
         total_bytes = 0
 
-        for order, p2 in zip(ORDERS, SLOT_POWS):
+        for order, p2 in zip(ORDERS, slot_pows):
             M = 1 << p2
             keys = np.zeros(M, dtype=np.uint64)
             tot = np.zeros(M, dtype=np.uint32)
