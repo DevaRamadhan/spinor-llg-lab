@@ -329,16 +329,17 @@ class ALiBiNoPEBlock(nn.Module):
         bias = None
 
         if self.pos_mode == "alibi":
-            idx = torch.arange(T, device=device, dtype=dtype)
-            dist = idx[:, None] - idx[None, :]  # [T, T]: i - j
-            slopes = get_alibi_slopes(self.n_heads, device, dtype)  # [1, H, 1, 1]
+            idx_i = torch.arange(T, device=device, dtype=torch.int64)
+            dist_i = idx_i[:, None] - idx_i[None, :]  # exact integer i - j (avoids BF16 >256 rounding leak!)
+            dist_f = dist_i.to(torch.float32)
+            slopes = get_alibi_slopes(self.n_heads, device, torch.float32)  # [1, H, 1, 1]
             if self.causal:
-                alibi = -slopes * dist.clamp_min(0.0)[None, None, :, :]
-                future = dist < 0
+                alibi = -slopes * dist_f.clamp_min(0.0)[None, None, :, :]
+                future = dist_i < 0
                 alibi = alibi.masked_fill(future[None, None, :, :], float("-inf"))
             else:
-                alibi = -slopes * dist.abs()[None, None, :, :]
-            bias = alibi  # [1, H, T, T]
+                alibi = -slopes * dist_f.abs()[None, None, :, :]
+            bias = alibi.to(dtype)  # [1, H, T, T]
         elif self.pos_mode == "swa":
             idx = torch.arange(T, device=device)
             dist = idx[:, None] - idx[None, :]
