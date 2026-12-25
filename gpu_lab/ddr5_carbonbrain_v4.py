@@ -316,6 +316,279 @@ def build_rare_stem_csr_index(entry_rare_stems: np.ndarray) -> Tuple[np.ndarray,
     return np.ascontiguousarray(uniq_keys, dtype=np.uint32), offsets, postings
 
 
+# =============================================================================
+# 1c. Clean-Room CarbonBrain v4.2:
+#     - Token-Level 3-Channel Intrinsic Salience + Larmor Torque Write-Gate
+#     - 3-Regime Ambient Noise Gate (Entropy + Bimodal Decision-Fork Shedding)
+#     - Numba Whole-Symbol Eviction Bloom Boundary (k=3 + 50% Saturation Fuse)
+# =============================================================================
+
+@njit("float32[:](float32[:], int32, int32, float32)", inline="never")
+def _flank_excess_numba(vals: np.ndarray, flank_w: int32, guard_r: int32, mad_floor: float32) -> np.ndarray:
+    """Flank-normalized excess score E_t = max(0, v_t - med_flank) / (MAD_flank + mad_floor)."""
+    T = vals.shape[0]
+    out = np.zeros(T, dtype=np.float32)
+    buf = np.empty(2 * flank_w + 8, dtype=np.float32)
+    dev = np.empty(2 * flank_w + 8, dtype=np.float32)
+    for t in range(T):
+        cnt = int32(0)
+        l0 = t - flank_w
+        if l0 < 0:
+            l0 = int32(0)
+        l1 = t - guard_r
+        for j in range(l0, l1):
+            buf[cnt] = vals[j]
+            cnt += 1
+        r0 = t + guard_r + 1
+        r1 = t + flank_w + 1
+        if r1 > T:
+            r1 = int32(T)
+        for j in range(r0, r1):
+            buf[cnt] = vals[j]
+            cnt += 1
+        if cnt == 0:
+            s0 = t - 2 if t >= 2 else 0
+            s1 = t + 3 if t + 3 <= T else T
+            for j in range(s0, s1):
+                buf[cnt] = vals[j]
+                cnt += 1
+        sl = np.sort(buf[:cnt])
+        med = sl[cnt >> 1] if (cnt & 1) == 1 else float32(0.5) * (sl[(cnt >> 1) - 1] + sl[cnt >> 1])
+        for j in range(cnt):
+            d = buf[j] - med
+            dev[j] = d if d >= float32(0.0) else -d
+        dsl = np.sort(dev[:cnt])
+        mad = dsl[cnt >> 1] if (cnt & 1) == 1 else float32(0.5) * (dsl[(cnt >> 1) - 1] + dsl[cnt >> 1])
+        diff = vals[t] - med
+        if diff > float32(0.0):
+            out[t] = diff / (mad + mad_floor)
+    return out
+
+
+def compute_token_salience_channels_v42(
+    probs: np.ndarray,    # [T, V] float32 predicted next-token probabilities
+    targets: np.ndarray,  # [T] int64 ground-truth next token IDs
+    torque: np.ndarray,   # [T] float32 Larmor torque ||s x H_eff||_2
+    flank_w: int = 12,
+    s_min: float = 2.0,
+    eps_h: float = 0.25,
+) -> Dict[str, np.ndarray]:
+    """100% clean-room 4-channel zero-regex intrinsic salience per token/byte position `t`."""
+    T, _V = probs.shape
+    p_tgt = np.clip(probs[np.arange(T), targets], 1e-9, 1.0)
+    surprisal = (-np.log(p_tgt)).astype(np.float32)
+
+    p_safe = np.clip(probs, 1e-9, 1.0)
+    entropy = (-(probs * np.log(p_safe)).sum(axis=-1)).astype(np.float32)
+
+    # Bimodal Decision-Fork Score: F_bi = (p1 + p2)^2 * h_2(p2 / (p1 + p2)) in [0, 1]
+    top2_idx = np.argpartition(probs, -2, axis=-1)[:, -2:]
+    top2_vals = np.take_along_axis(probs, top2_idx, axis=-1)
+    p1 = np.maximum(top2_vals[:, 0], top2_vals[:, 1])
+    p2 = np.minimum(top2_vals[:, 0], top2_vals[:, 1])
+    s12 = np.clip(p1 + p2, 1e-9, 1.0)
+    q = np.clip(p2 / s12, 1e-7, 1.0 - 1e-7)
+    h2 = -(q * np.log2(q) + (1.0 - q) * np.log2(1.0 - q))
+    bimodal_fork = ((s12 ** 2) * h2).astype(np.float32)
+
+    # Violated-Expectation Ratio: R_t = ReLU(s_t - s_min) / max(H_t, eps_h)
+    violated_exp = (np.maximum(0.0, surprisal - s_min) / np.maximum(entropy, eps_h)).astype(np.float32)
+
+    # Flank-Normalized Window Excess Surprisal (Numba accelerated!)
+    flank_excess = _flank_excess_numba(np.ascontiguousarray(surprisal), int32(flank_w), int32(1), float32(0.5))
+
+    tau_f = np.asarray(torque, dtype=np.float32)
+    tau_norm = (tau_f - float(np.mean(tau_f))) / max(float(np.std(tau_f)), 1e-4)
+    salience = (
+        0.38 * np.minimum(flank_excess, 8.0)
+        + 0.28 * np.minimum(violated_exp, 8.0)
+        + 0.20 * (3.0 * bimodal_fork)
+        + 0.14 * np.clip(tau_norm, -1.0, 4.0)
+    ).astype(np.float32)
+
+    return {
+        "surprisal": surprisal,
+        "entropy": entropy,
+        "flank_excess": flank_excess,
+        "bimodal_fork": bimodal_fork,
+        "violated_exp": violated_exp,
+        "torque": tau_f,
+        "salience": salience,
+    }
+
+
+def compute_byte_subword_salience_v42(ch: Dict[str, np.ndarray], flank_w: int = 24) -> np.ndarray:
+    """Chain-rule 4-byte subword surprisal salience for byte-level models (exact BPE-token analogue)."""
+    surp = ch["surprisal"]
+    T = len(surp)
+    sub_surp = np.zeros(T, dtype=np.float32)
+    for t in range(T):
+        sub_surp[t] = float(surp[t : min(T, t + 4)].sum())
+    e_sub = _flank_excess_numba(sub_surp, int32(flank_w), int32(4), float32(1.0))
+    local_peak = np.zeros(T, dtype=np.float32)
+    for t in range(T):
+        local_peak[t] = float(sub_surp[max(0, t - 3) : t + 1].max())
+    e_peak = _flank_excess_numba(local_peak, int32(flank_w), int32(4), float32(1.0))
+    return (
+        0.45 * np.minimum(e_sub, 8.0)
+        + 0.35 * np.minimum(e_peak, 8.0)
+        + 0.20 * ch["salience"]
+    ).astype(np.float32)
+
+
+def detect_ambient_junk_window_v42(
+    ch: Dict[str, np.ndarray],
+    q25_s_junk_min: float,
+    fbi_junk_max: float,
+    q75_fbi_junk_max: Optional[float] = None,
+    q25_s_hex_min: Optional[float] = None,
+) -> bool:
+    """3-Regime Ambient Noise Gate: sheds high-entropy, low-bimodal-fork cryptographic/base64/UUID junk.
+
+    Handles both high-alphabet junk (base64/UUID: high q25(s_t) & low q95(F_bi)) AND in-context learned
+    16-char hex streams (SHA-256: q25(s_t) approaches ln(16)=2.77 nats while q75(F_bi) collapses to
+    <= (2/16)^2 = 0.016..0.075 vs natural English prose >= 0.16). All thresholds calibrated strictly on prose!
+    """
+    q25_s = float(np.percentile(ch["surprisal"], 25))
+    q95_F = float(np.percentile(ch["bimodal_fork"], 95))
+    hit_main = (
+        (q95_F < fbi_junk_max and q25_s > q25_s_junk_min)
+        or (q95_F < 0.55 * fbi_junk_max)
+        or (q25_s > 1.75 * q25_s_junk_min)
+    )
+    if hit_main:
+        return True
+    if q75_fbi_junk_max is not None and q25_s_hex_min is not None:
+        q75_F = float(np.percentile(ch["bimodal_fork"], 75))
+        if q75_F < q75_fbi_junk_max and q25_s > q25_s_hex_min:
+            return True
+    return False
+
+
+@njit("UniTuple(uint64, 2)(uint32)", inline="always")
+def _bloom_splitmix_u64(stem_u32: uint32):
+    x = uint64(stem_u32) + uint64(0x9E3779B97F4A7C15)
+    x = (x ^ (x >> uint64(30))) * uint64(0xBF58476D1CE4E5B9)
+    x = (x ^ (x >> uint64(27))) * uint64(0x94D049BB133111EB)
+    h1 = x ^ (x >> uint64(31))
+    y = h1 + uint64(0x9E3779B97F4A7C15)
+    y = (y ^ (y >> uint64(30))) * uint64(0xBF58476D1CE4E5B9)
+    y = (y ^ (y >> uint64(27))) * uint64(0x94D049BB133111EB)
+    h2 = (y ^ (y >> uint64(31))) | uint64(1)
+    return h1, h2
+
+
+@njit("int64(uint64[:], uint32[:], int32, uint64)", inline="never")
+def _bloom_add_batch_u32(
+    words_u64: np.ndarray,
+    stems_u32: np.ndarray,
+    k_hashes: int32,
+    bit_mask: uint64,
+) -> int:
+    """Insert batch of nonzero uint32 stems into uint64 bit-array; returns count of newly flipped bits."""
+    added = 0
+    for i in range(stems_u32.shape[0]):
+        st = stems_u32[i]
+        if st == uint32(0):
+            continue
+        h1, h2 = _bloom_splitmix_u64(st)
+        for k in range(k_hashes):
+            pos = (h1 + uint64(k) * h2) & bit_mask
+            w_idx = pos >> uint64(6)
+            b_mask = uint64(1) << (pos & uint64(63))
+            if (words_u64[w_idx] & b_mask) == uint64(0):
+                words_u64[w_idx] |= b_mask
+                added += 1
+    return added
+
+
+@njit("boolean(uint64[:], uint32[:], int32, uint64, boolean)", inline="always")
+def _bloom_might_contain_any_u32(
+    words_u64: np.ndarray,
+    q_stems_u32: np.ndarray,
+    k_hashes: int32,
+    bit_mask: uint64,
+    saturated: bool,
+) -> bool:
+    """O(Q * k) fail-closed whole-symbol Bloom probe (returns True immediately if saturation fuse tripped!)."""
+    if saturated:
+        return True
+    Q = q_stems_u32.shape[0]
+    for i in range(Q):
+        st = q_stems_u32[i]
+        if st == uint32(0):
+            continue
+        h1, h2 = _bloom_splitmix_u64(st)
+        hit = True
+        for k in range(k_hashes):
+            pos = (h1 + uint64(k) * h2) & bit_mask
+            if (words_u64[pos >> uint64(6)] & (uint64(1) << (pos & uint64(63)))) == uint64(0):
+                hit = False
+                break
+        if hit:
+            return True
+    return False
+
+
+class NumbaWholeSymbolEvictionBloom:
+    """Clean-room Numba Whole-Symbol Eviction Bloom Boundary (`k=3` double-hashing + `50%` saturation fuse!)."""
+
+    def __init__(self, n_bits: int = 4096, k_hashes: int = 3, sat_fuse: float = 0.50):
+        assert n_bits >= 64 and (n_bits & (n_bits - 1)) == 0, "n_bits must be a power of 2 >= 64"
+        self.n_bits = int(n_bits)
+        self.bit_mask = uint64(n_bits - 1)
+        self.k_hashes = int32(k_hashes)
+        self.sat_fuse = float(sat_fuse)
+        self.words_u64 = np.zeros(n_bits // 64, dtype=np.uint64)
+        self.bits_set = 0
+        self.n_inserted_stems = 0
+        self.saturated = False
+
+    def add_stems_u32(self, stems_u32: np.ndarray) -> int:
+        arr = np.ascontiguousarray(stems_u32.reshape(-1), dtype=np.uint32)
+        if arr.size == 0:
+            return 0
+        nz = int(np.count_nonzero(arr))
+        added = int(_bloom_add_batch_u32(self.words_u64, arr, self.k_hashes, self.bit_mask))
+        self.bits_set += added
+        self.n_inserted_stems += nz
+        if (self.bits_set / float(self.n_bits)) >= self.sat_fuse:
+            self.saturated = True
+        return added
+
+    def add_record_stems(self, text: str, kb_stem_df: Dict[str, int], max_df: int = 3) -> int:
+        stems = extract_content_stems_v41(text)
+        rare = [st for st in stems if kb_stem_df.get(st, 1) <= max_df] or stems
+        if not rare:
+            return 0
+        arr = np.array([stem_hash_u32(st) for st in rare], dtype=np.uint32)
+        self.add_stems_u32(arr)
+        return len(rare)
+
+    def might_be_evicted_u32(self, q_stems_u32: np.ndarray) -> bool:
+        return bool(_bloom_might_contain_any_u32(
+            self.words_u64, q_stems_u32, self.k_hashes, self.bit_mask, bool(self.saturated)
+        ))
+
+    def might_be_evicted(self, query_text: str, kb_stem_df: Dict[str, int], max_df: int = 3) -> bool:
+        if self.saturated:
+            return True
+        stems = extract_content_stems_v41(query_text)
+        rare_q = [st for st in stems if kb_stem_df.get(st, 0) <= max_df]
+        if not rare_q:
+            return False
+        arr = np.array([stem_hash_u32(st) for st in rare_q], dtype=np.uint32)
+        return self.might_be_evicted_u32(arr)
+
+    @property
+    def fill_ratio(self) -> float:
+        return self.bits_set / float(self.n_bits)
+
+    @property
+    def size_bytes(self) -> int:
+        return int(self.words_u64.nbytes)
+
+
 class NumbaSphericalSimHashDDR5:
     """Production Numba DDR5 256-Bit Packed Binary Spherical SimHash Engine (`32 B/entry` + optional `v4.1` `32 B/entry` rare stems)."""
 

@@ -129,6 +129,7 @@ def _cayley_llg_fwd_kernel(
     h_max: tl.constexpr,
     TORQUE_GATED: tl.constexpr,
     HAS_H_LIN: tl.constexpr,
+    PER_HEAD_EXT: tl.constexpr,
     BLOCK_N: tl.constexpr,
 ):
     pid = tl.program_id(0)
@@ -143,7 +144,10 @@ def _cayley_llg_fwd_kernel(
     sz = tl.load(s_ptr + off3 + 2, mask=mask, other=1.0).to(tl.float32)
 
     # Fuse h_raw = h_nl + h_lin + ext_scale * h_ext
-    ext_s = tl.load(ext_scale_ptr).to(tl.float32)
+    if PER_HEAD_EXT:
+        ext_s = tl.load(ext_scale_ptr + h_idx, mask=mask, other=0.4).to(tl.float32)
+    else:
+        ext_s = tl.load(ext_scale_ptr).to(tl.float32)
     hrx = tl.load(h_nl_ptr + off3 + 0, mask=mask, other=0.0).to(tl.float32) + ext_s * tl.load(h_ext_ptr + off3 + 0, mask=mask, other=0.0).to(tl.float32)
     hry = tl.load(h_nl_ptr + off3 + 1, mask=mask, other=0.0).to(tl.float32) + ext_s * tl.load(h_ext_ptr + off3 + 1, mask=mask, other=0.0).to(tl.float32)
     hrz = tl.load(h_nl_ptr + off3 + 2, mask=mask, other=0.0).to(tl.float32) + ext_s * tl.load(h_ext_ptr + off3 + 2, mask=mask, other=0.0).to(tl.float32)
@@ -231,6 +235,7 @@ def _cayley_llg_bwd_kernel(
     h_max: tl.constexpr,
     TORQUE_GATED: tl.constexpr,
     HAS_H_LIN: tl.constexpr,
+    PER_HEAD_EXT: tl.constexpr,
     BLOCK_N: tl.constexpr,
 ):
     pid = tl.program_id(0)
@@ -244,7 +249,10 @@ def _cayley_llg_bwd_kernel(
     sy = tl.load(s_ptr + off3 + 1, mask=mask, other=0.0).to(tl.float32)
     sz = tl.load(s_ptr + off3 + 2, mask=mask, other=1.0).to(tl.float32)
 
-    ext_s = tl.load(ext_scale_ptr).to(tl.float32)
+    if PER_HEAD_EXT:
+        ext_s = tl.load(ext_scale_ptr + h_idx, mask=mask, other=0.4).to(tl.float32)
+    else:
+        ext_s = tl.load(ext_scale_ptr).to(tl.float32)
     hex_x = tl.load(h_ext_ptr + off3 + 0, mask=mask, other=0.0).to(tl.float32)
     hex_y = tl.load(h_ext_ptr + off3 + 1, mask=mask, other=0.0).to(tl.float32)
     hex_z = tl.load(h_ext_ptr + off3 + 2, mask=mask, other=0.0).to(tl.float32)
@@ -431,11 +439,15 @@ def _cayley_llg_bwd_kernel(
     tl.store(ghe_ptr + off3 + 1, ext_s * ghry, mask=mask)
     tl.store(ghe_ptr + off3 + 2, ext_s * ghrz, mask=mask)
 
-    # Atomic accumulate per-head alpha, gamma, and scalar ext_scale gradients
+    # Atomic accumulate per-head alpha, gamma, and scalar or per-head ext_scale gradients
     tl.atomic_add(ga_ptr + h_idx, tl.where(mask, d_alpha, 0.0), mask=mask)
     tl.atomic_add(gg_ptr + h_idx, tl.where(mask, d_gamma, 0.0), mask=mask)
-    d_ext = tl.sum(tl.where(mask, ghrx * hex_x + ghry * hex_y + ghrz * hex_z, 0.0), axis=0)
-    tl.atomic_add(gext_ptr, d_ext)
+    d_ext_elem = tl.where(mask, ghrx * hex_x + ghry * hex_y + ghrz * hex_z, 0.0)
+    if PER_HEAD_EXT:
+        tl.atomic_add(gext_ptr + h_idx, d_ext_elem, mask=mask)
+    else:
+        d_ext = tl.sum(d_ext_elem, axis=0)
+        tl.atomic_add(gext_ptr, d_ext)
 
 
 class _TritonCayleyLLGFn(torch.autograd.Function):
@@ -446,7 +458,7 @@ class _TritonCayleyLLGFn(torch.autograd.Function):
         h_nl: torch.Tensor,       # [B, T, H, 3] (or [B, T, 3H])
         h_lin: torch.Tensor,      # [B, T, H, 3] (or None)
         h_ext: torch.Tensor,      # [B, T, H, 3]
-        ext_scale: torch.Tensor,  # scalar tensor
+        ext_scale: torch.Tensor,  # scalar tensor OR per-head [H] / [1, 1, H, 1]
         alpha: torch.Tensor,      # [H]
         gamma: torch.Tensor,      # [H]
         dt: float,
@@ -461,7 +473,12 @@ class _TritonCayleyLLGFn(torch.autograd.Function):
         h_ext_c = h_ext.reshape(B, T, H, 3).contiguous()
         alpha_c = alpha.float().contiguous()
         gamma_c = gamma.float().contiguous()
-        ext_s_c = ext_scale.float().contiguous()
+        per_head_ext = ext_scale.numel() == H
+        if not per_head_ext:
+            assert ext_scale.numel() == 1, f"ext_scale must have 1 or H={H} elems, got {ext_scale.shape}"
+            ext_s_c = ext_scale.reshape(()).float().contiguous()
+        else:
+            ext_s_c = ext_scale.reshape(H).float().contiguous()
 
         s_next = torch.empty((B, T, H, 3), device=s.device, dtype=torch.float32)
         h_bnd = torch.empty((B, T, H, 3), device=s.device, dtype=torch.float32)
@@ -476,16 +493,26 @@ class _TritonCayleyLLGFn(torch.autograd.Function):
             dt=float(dt), h_max=float(h_max),
             TORQUE_GATED=bool(torque_gated),
             HAS_H_LIN=bool(has_h_lin),
+            PER_HEAD_EXT=bool(per_head_ext),
             BLOCK_N=BLOCK_N,
         )
         ctx.save_for_backward(s_c, h_nl_c, h_lin_c, h_ext_c, alpha_c, gamma_c, ext_s_c)
-        ctx.meta = (B, T, H, float(dt), float(h_max), bool(torque_gated), bool(has_h_lin), h_nl.shape, h_nl.dtype, h_lin.shape if has_h_lin else None, h_lin.dtype if has_h_lin else None, h_ext.dtype)
+        ctx.meta = (
+            B, T, H, float(dt), float(h_max), bool(torque_gated), bool(has_h_lin), bool(per_head_ext),
+            h_nl.shape, h_nl.dtype,
+            h_lin.shape if has_h_lin else None, h_lin.dtype if has_h_lin else None,
+            h_ext.dtype, ext_scale.shape, ext_scale.dtype,
+        )
         return s_next, h_bnd
 
     @staticmethod
     def backward(ctx, grad_s_next: torch.Tensor, grad_h_bnd: torch.Tensor):
         s_c, h_nl_c, h_lin_c, h_ext_c, alpha_c, gamma_c, ext_s_c = ctx.saved_tensors
-        B, T, H, dt, h_max, torque_gated, has_h_lin, h_nl_shape, h_nl_dtype, h_lin_shape, h_lin_dtype, h_ext_dtype = ctx.meta
+        (
+            B, T, H, dt, h_max, torque_gated, has_h_lin, per_head_ext,
+            h_nl_shape, h_nl_dtype, h_lin_shape, h_lin_dtype,
+            h_ext_dtype, ext_scale_shape, ext_scale_dtype,
+        ) = ctx.meta
 
         gsn = grad_s_next.contiguous() if grad_s_next is not None else torch.zeros_like(s_c, dtype=torch.float32)
         ghb = grad_h_bnd.contiguous() if grad_h_bnd is not None else torch.zeros_like(s_c, dtype=torch.float32)
@@ -495,7 +522,7 @@ class _TritonCayleyLLGFn(torch.autograd.Function):
         ghe = torch.empty((B, T, H, 3), device=s_c.device, dtype=torch.float32)
         ga = torch.zeros((H,), device=s_c.device, dtype=torch.float32)
         gg = torch.zeros((H,), device=s_c.device, dtype=torch.float32)
-        gext = torch.zeros((), device=s_c.device, dtype=torch.float32)
+        gext = torch.zeros((H,) if per_head_ext else (), device=s_c.device, dtype=torch.float32)
 
         N_total = B * T * H
         BLOCK_N = 256
@@ -510,12 +537,13 @@ class _TritonCayleyLLGFn(torch.autograd.Function):
             dt=dt, h_max=h_max,
             TORQUE_GATED=torque_gated,
             HAS_H_LIN=has_h_lin,
+            PER_HEAD_EXT=per_head_ext,
             BLOCK_N=BLOCK_N,
         )
         g_h_nl = ghr.to(h_nl_dtype).reshape(h_nl_shape)
         g_h_lin = ghr.to(h_lin_dtype).reshape(h_lin_shape) if has_h_lin else None
         g_h_ext = ghe.to(h_ext_dtype)
-        return gs.to(s_c.dtype), g_h_nl, g_h_lin, g_h_ext, gext.to(ext_s_c.dtype), ga, gg, None, None, None
+        return gs.to(s_c.dtype), g_h_nl, g_h_lin, g_h_ext, gext.reshape(ext_scale_shape).to(ext_scale_dtype), ga, gg, None, None, None
 
 
 def triton_cayley_llg_tick(
