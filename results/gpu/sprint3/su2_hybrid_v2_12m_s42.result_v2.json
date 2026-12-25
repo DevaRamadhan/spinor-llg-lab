@@ -1,0 +1,130 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint3",
+  "experiment": "exp9_12m_wikitext103_pure_neural",
+  "env": "local_rtx4060",
+  "model": "su2_hybrid_v2",
+  "seed": 42,
+  "params_neural": 11998132,
+  "params_q15_kb": 23433.85,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 4,
+  "steps": 3500,
+  "wall_clock_s": 1606.73,
+  "tokens_per_sec_train": 8922.5,
+  "tokens_per_sec_eval": 25025.6,
+  "peak_vram_mb": 2537.31,
+  "metrics": {
+    "bpb_1x": 1.7094,
+    "bpb_2x": 1.7015,
+    "bpb_4x": 1.7044,
+    "bpb_8x": 1.7229,
+    "factual_bpb_1x": 1.6437,
+    "factual_top1_1x": 64.69,
+    "factual_bpb_4x": 1.6693,
+    "factual_top1_4x": 63.49,
+    "bpb_4x_q15": 1.7044,
+    "bpb_4x_w8a8": 1.705,
+    "bpb_4x_w4a16": 1.747,
+    "bpb_4x_w16a4": 1.7275,
+    "bpb_4x_w4a4": 1.7698,
+    "delta_4x_w4a16": 0.0426,
+    "delta_4x_w16a4": 0.0231,
+    "delta_4x_w4a4": 0.0654,
+    "eval_tok_s_8x": 21288.8
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.0449,
+    "kick_recovery_pct": 23.31,
+    "s_act": 1.732,
+    "probe_r2": null,
+    "s2_norm_err": 4.77e-07,
+    "core_r_norm": 0.5807,
+    "stencil_mode0": {
+      "var_pct": 76.67,
+      "r_eff": 1.823,
+      "vec": [
+        0.0996,
+        -0.4143,
+        0.9047,
+        0.0
+      ]
+    }
+  },
+  "checkpoint_path": "results/gpu/sprint3/su2_hybrid_v2_12m_s42.pt",
+  "extra": {
+    "scale": "12m",
+    "k_stability": {
+      "K2": 2.0122,
+      "K4": 1.6889,
+      "K6": 1.6927,
+      "K8": 1.7419
+    },
+    "module_crest_profile": {
+      "worst_module": "glial.mem_out",
+      "max_module_s_act": 9.788,
+      "median_module_s_act": 2.925,
+      "out_field_or_ff_out_s_act": 2.406,
+      "top5_modules": [
+        {
+          "module": "glial.mem_out",
+          "s_act": 9.788
+        },
+        {
+          "module": "in_fuse",
+          "s_act": 4.388
+        },
+        {
+          "module": "linear_ex",
+          "s_act": 4.388
+        },
+        {
+          "module": "glial.k_proj",
+          "s_act": 2.925
+        },
+        {
+          "module": "glial.v_proj",
+          "s_act": 2.925
+        }
+      ]
+    },
+    "curve": [
+      {
+        "step": 500,
+        "elapsed_s": 237.2,
+        "val_1x_bpb": 2.1708
+      },
+      {
+        "step": 1000,
+        "elapsed_s": 466.8,
+        "val_1x_bpb": 2.0044
+      },
+      {
+        "step": 1500,
+        "elapsed_s": 695.4,
+        "val_1x_bpb": 1.88
+      },
+      {
+        "step": 2000,
+        "elapsed_s": 923.3,
+        "val_1x_bpb": 1.8175
+      },
+      {
+        "step": 2500,
+        "elapsed_s": 1149.0,
+        "val_1x_bpb": 1.7571
+      },
+      {
+        "step": 3000,
+        "elapsed_s": 1377.6,
+        "val_1x_bpb": 1.7133
+      },
+      {
+        "step": 3500,
+        "elapsed_s": 1606.5,
+        "val_1x_bpb": 1.6889
+      }
+    ]
+  }
+}

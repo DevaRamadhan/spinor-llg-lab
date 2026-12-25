@@ -28,8 +28,22 @@ from cloud_lab.baselines_spec import (  # noqa: E402
     SPEC_PRESETS,
     build_fair_model,
 )
+from cloud_lab.exp8_sprint3_upgrades import SpinorLLGUpgradeModel  # noqa: E402
 from gpu_lab.kernels.chunk_delta import chunk_delta_polarizability  # noqa: E402
 from gpu_lab.models_gpu import SpinorLLGGPU  # noqa: E402
+
+
+# Sprint 3 12.00M parameter-parity preset (< 0.12% max spread across all architectures)
+SPRINT3_12M_PRESET = {
+    "alibi_gpt_stacked":     dict(d_model=512, n_heads=8, d_ff=1228, K=4, looped=False, pos_mode="alibi"),
+    "flat_deltanet_stacked": dict(d_model=512, n_heads=8, d_ff=1048, K=4, looped=False),
+    "su2_ewald_v2":          dict(n_heads=256, d_ff=2509, K=4, glial_type="ewald", use_precession=False,
+                                  bounded_exchange=True, analytic_f0=True),
+    "su2_hybrid_v2":         dict(n_heads=256, d_ff=1944, K=4, glial_type="hybrid", use_precession=True,
+                                  torque_gated=True, d_k_delta=16, bounded_exchange=True, analytic_f0=True),
+    "su2_hybrid_baseline":   dict(n_heads=256, d_ff=1944, K=4, glial_type="hybrid", use_precession=True,
+                                  torque_gated=True, d_k_delta=16, bounded_exchange=False, analytic_f0=False),
+}
 
 
 def chunk_delta_spinor_c32(
@@ -73,13 +87,18 @@ def build_gpu_fair_model(
     pool_mode: str = "seq",
     chunk_size: int = 32,
 ) -> nn.Module:
-    """Construct GPU-accelerated model with 100% strict state_dict parity to Cloud `build_fair_model`."""
-    if scale not in SPEC_PRESETS:
-        raise ValueError(f"Unknown scale '{scale}'. Choose from {list(SPEC_PRESETS.keys())}")
-    if model_name not in SPEC_PRESETS[scale]:
-        raise ValueError(f"Unknown model '{model_name}' for scale '{scale}'. Choose from {list(SPEC_PRESETS[scale].keys())}")
+    """Construct GPU-accelerated model with 100% strict state_dict parity to Cloud reference classes."""
+    if scale == "12m":
+        if model_name not in SPRINT3_12M_PRESET:
+            raise ValueError(f"Unknown 12m model '{model_name}'. Choose from {list(SPRINT3_12M_PRESET.keys())}")
+        cfg = dict(SPRINT3_12M_PRESET[model_name])
+    else:
+        if scale not in SPEC_PRESETS:
+            raise ValueError(f"Unknown scale '{scale}'. Choose from {list(SPEC_PRESETS.keys()) + ['12m']}")
+        if model_name not in SPEC_PRESETS[scale]:
+            raise ValueError(f"Unknown model '{model_name}' for scale '{scale}'. Choose from {list(SPEC_PRESETS[scale].keys())}")
+        cfg = dict(SPEC_PRESETS[scale][model_name])
 
-    cfg = dict(SPEC_PRESETS[scale][model_name])
     if model_name.startswith(("alibi_gpt", "nope_gpt", "swa_gpt")):
         return ALiBiNoPETransformerModel(
             vocab_size=vocab_size, num_classes=num_classes, causal=causal, pool_mode=pool_mode, **cfg
@@ -111,9 +130,21 @@ def to_cloud_reference_copy(
     device: torch.device | str = "cpu",
 ) -> nn.Module:
     """Instantiate exact Cloud reference class and verify strict=True state_dict handoff."""
-    ref = build_fair_model(
-        scale, model_name, vocab_size=vocab_size, num_classes=num_classes, causal=causal, pool_mode=pool_mode
-    ).to(device)
+    if scale == "12m":
+        cfg = dict(SPRINT3_12M_PRESET[model_name])
+        if model_name.startswith(("alibi_gpt", "nope_gpt", "swa_gpt")):
+            ref = ALiBiNoPETransformerModel(vocab_size=vocab_size, num_classes=num_classes, causal=causal, pool_mode=pool_mode, **cfg)
+        elif model_name.startswith("flat_deltanet"):
+            ref = FlatGatedDeltaNetModel(vocab_size=vocab_size, num_classes=num_classes, causal=causal, pool_mode=pool_mode, **cfg)
+        elif model_name.startswith("su2_"):
+            ref = SpinorLLGUpgradeModel(vocab_size=vocab_size, num_classes=num_classes, causal=causal, pool_mode=pool_mode, **cfg)
+        else:
+            raise ValueError(model_name)
+        ref = ref.to(device)
+    else:
+        ref = build_fair_model(
+            scale, model_name, vocab_size=vocab_size, num_classes=num_classes, causal=causal, pool_mode=pool_mode
+        ).to(device)
     ref.load_state_dict(gpu_model.state_dict(), strict=True)
     ref.eval()
     return ref

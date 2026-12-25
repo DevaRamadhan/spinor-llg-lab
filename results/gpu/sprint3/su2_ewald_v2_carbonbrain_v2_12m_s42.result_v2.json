@@ -1,0 +1,54 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint3",
+  "experiment": "exp9_carbonbrain_v2_ddr5_loo",
+  "env": "local_rtx4060",
+  "model": "su2_ewald_v2_carbonbrain_v2",
+  "seed": 42,
+  "params_neural": 12001950,
+  "params_q15_kb": 23441.31,
+  "external_ram_mb": 1563.25,
+  "train_seq_len": 256,
+  "K_train": 4,
+  "steps": 400,
+  "wall_clock_s": 66.76,
+  "tokens_per_sec_train": 24542.4,
+  "tokens_per_sec_eval": 53758.7,
+  "peak_vram_mb": 1296.35,
+  "metrics": {
+    "bpb_1x": 1.6142,
+    "bpb_2x": 1.5856,
+    "bpb_4x": 1.6264,
+    "bpb_8x": 1.6534,
+    "unplugged_neural_bpb_1x": 1.7583,
+    "unplugged_neural_bpb_4x": 1.7598,
+    "factual_bpb_4x": 1.4791,
+    "factual_top1_4x": 69.82,
+    "unplugged_factual_top1_4x": 62.25,
+    "bpb_4x_w8a8": 1.626,
+    "bpb_4x_w4a4": 1.6555,
+    "factual_top1_4x_w4a4": 69.08,
+    "delta_4x_w4a4": 0.0291,
+    "mean_hash_gate_w": 0.513,
+    "eval_tok_s_4x_with_ddr5": 52293.3
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1475,
+    "kick_recovery_pct": 48.0,
+    "s_act": 1.732,
+    "probe_r2": null,
+    "s2_norm_err": 4.17e-07,
+    "core_r_norm": 0.4687,
+    "stencil_mode0": {
+      "var_pct": 76.67,
+      "r_eff": 1.823,
+      "vec": [
+        0.0996,
+        -0.4142,
+        0.9047,
+        0.0
+      ]
+    }
+  },
+  "checkpoint_path": "results/gpu/sprint3/su2_ewald_v2_12m_s42.pt"
+}

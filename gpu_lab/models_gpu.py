@@ -44,6 +44,20 @@ from models import (  # noqa: E402
 from gpu_lab.kernels.chunk_delta import chunk_delta_polarizability  # noqa: E402
 from gpu_lab.kernels.ewald_scan import chunk_ewald_conv  # noqa: E402
 from gpu_lab.kernels.gauge_scan import chunk_su2_gauge_sweep  # noqa: E402
+from cloud_lab.s3_spinor_ops import build_analytic_f0_causal_stencil  # noqa: E402
+
+
+class AnalyticF0Conv1dGPU(nn.Module):
+    """0-param analytical English causal shift + finite-difference stencil (exact match to Cloud Exp 8)."""
+
+    def __init__(self, d_model: int):
+        super().__init__()
+        self.d_model = d_model
+        self.register_buffer("kernel", build_analytic_f0_causal_stencil(d_model))
+        self.scale = nn.Parameter(torch.tensor(0.4))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.scale.to(x.dtype) * F.conv1d(x, self.kernel.to(x.dtype), groups=self.d_model)
 
 
 # =============================================================================
@@ -244,6 +258,8 @@ class SpinorLLGGPU(nn.Module):
         d_k_delta: int = 8,
         chunk_size: int = 32,
         ewald_chunk_size: int = 64,
+        bounded_exchange: bool = False,
+        analytic_f0: bool = False,
     ):
         super().__init__()
         self.vocab_size = vocab_size
@@ -259,6 +275,9 @@ class SpinorLLGGPU(nn.Module):
         self.causal = causal
         self.buried_mlp = buried_mlp
         self.pool_mode = pool_mode
+        self.bounded_exchange = bounded_exchange
+        self.analytic_f0 = analytic_f0
+        self.looped = True
 
         self.embed = nn.Embedding(vocab_size, self.d_model)
         nn.init.normal_(self.embed.weight, std=0.5)
@@ -281,6 +300,10 @@ class SpinorLLGGPU(nn.Module):
             self.local_conv = nn.Conv1d(self.d_model, self.d_model, kernel_size=self.k_short, groups=self.d_model, bias=False)
         else:
             raise ValueError(f"Unknown glial_type: {glial_type}")
+
+        if analytic_f0 and self.glial is not None and hasattr(self.glial, "short_conv"):
+            # Upgrade B: replace learned 4-tap short_conv with 0-param analytical delta_{t-1}/nabla_1/nabla_2
+            self.glial.short_conv = AnalyticF0Conv1dGPU(self.d_model)
 
         self.in_fuse = nn.Linear(2 * self.d_model, d_ff * 2, bias=True)
         self.out_field = nn.Linear(d_ff, self.d_model, bias=True)
@@ -335,7 +358,11 @@ class SpinorLLGGPU(nn.Module):
         cat = torch.cat([s.reshape(B, T, 3 * H), a_field.reshape(B, T, 3 * H)], dim=-1)
 
         u, g = self.in_fuse(cat).chunk(2, dim=-1)
-        h_nl = self.out_field(F.silu(g) * u)
+        if self.bounded_exchange:
+            # Upgrade A: bounded hyperbolic exchange in [-1, 1] -> kills out_field S_act outlier spike!
+            h_nl = self.out_field(torch.tanh(g) * torch.tanh(u))
+        else:
+            h_nl = self.out_field(F.silu(g) * u)
         h_lin = self.linear_ex(cat)
         h_raw = (h_nl + h_lin).reshape(B, T, H, 3) + self.ext_scale * h_ext
 

@@ -1,0 +1,125 @@
+{
+  "schema_version": "2.0",
+  "sprint": "sprint3",
+  "experiment": "exp9_12m_wikitext103_pure_neural",
+  "env": "local_rtx4060",
+  "model": "flat_deltanet_stacked",
+  "seed": 42,
+  "params_neural": 12012608,
+  "params_q15_kb": 23462.12,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 4,
+  "steps": 3500,
+  "wall_clock_s": 310.1,
+  "tokens_per_sec_train": 46230.1,
+  "tokens_per_sec_eval": 119953.0,
+  "peak_vram_mb": 850.09,
+  "metrics": {
+    "bpb_1x": 1.6415,
+    "bpb_2x": 1.6428,
+    "bpb_4x": 1.6414,
+    "bpb_8x": 1.6585,
+    "factual_bpb_1x": 1.5892,
+    "factual_top1_1x": 66.86,
+    "factual_bpb_4x": 1.5827,
+    "factual_top1_4x": 65.3,
+    "bpb_4x_q15": 1.6414,
+    "bpb_4x_w8a8": 1.6481,
+    "bpb_4x_w4a16": 1.673,
+    "bpb_4x_w16a4": 3.1516,
+    "bpb_4x_w4a4": 3.272,
+    "delta_4x_w4a16": 0.0316,
+    "delta_4x_w16a4": 1.5102,
+    "delta_4x_w4a4": 1.6306,
+    "eval_tok_s_8x": 74046.5
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": 13.756,
+    "probe_r2": null,
+    "s2_norm_err": 0.0,
+    "core_r_norm": 0.5846,
+    "stencil_mode0": {
+      "var_pct": 29.6,
+      "r_eff": 3.968,
+      "vec": [
+        -0.1122,
+        -0.08,
+        0.9897,
+        0.0389
+      ]
+    }
+  },
+  "checkpoint_path": "results/gpu/sprint3/flat_deltanet_stacked_12m_s42.pt",
+  "extra": {
+    "scale": "12m",
+    "k_stability": null,
+    "module_crest_profile": {
+      "worst_module": "layers.0.ff_out",
+      "max_module_s_act": 77.661,
+      "median_module_s_act": 5.96,
+      "out_field_or_ff_out_s_act": 77.661,
+      "top5_modules": [
+        {
+          "module": "layers.0.ff_out",
+          "s_act": 77.661
+        },
+        {
+          "module": "layers.1.ff_out",
+          "s_act": 68.002
+        },
+        {
+          "module": "layers.3.ff_out",
+          "s_act": 48.201
+        },
+        {
+          "module": "layers.2.ff_out",
+          "s_act": 43.996
+        },
+        {
+          "module": "layers.3.o_proj",
+          "s_act": 39.723
+        }
+      ]
+    },
+    "curve": [
+      {
+        "step": 500,
+        "elapsed_s": 45.5,
+        "val_1x_bpb": 2.0557
+      },
+      {
+        "step": 1000,
+        "elapsed_s": 89.6,
+        "val_1x_bpb": 1.8858
+      },
+      {
+        "step": 1500,
+        "elapsed_s": 133.5,
+        "val_1x_bpb": 1.8069
+      },
+      {
+        "step": 2000,
+        "elapsed_s": 177.3,
+        "val_1x_bpb": 1.7434
+      },
+      {
+        "step": 2500,
+        "elapsed_s": 221.3,
+        "val_1x_bpb": 1.6892
+      },
+      {
+        "step": 3000,
+        "elapsed_s": 265.7,
+        "val_1x_bpb": 1.6475
+      },
+      {
+        "step": 3500,
+        "elapsed_s": 310.0,
+        "val_1x_bpb": 1.6263
+      }
+    ]
+  }
+}

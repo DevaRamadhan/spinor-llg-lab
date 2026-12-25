@@ -128,5 +128,7 @@
 - [x] Sprint 1 (Local PC) — Exp 6A (46K 3-seed $S_3$ + MQAR) & Exp 6B (1.50M WikiText-103 7-model shootout + checkpoints; Gate 1 PASSED on non-Abelian $S_3$ +53.7 pp & zero-cal 4-bit `W4A4` -1.28 to -1.67 bpb, see `results/gpu/exp6a/` & `results/gpu/exp6b/`)
 - [x] Sprint 1 (Cloud CPU) — Formal `LLG <=> Transformer*` Proof, Exp 6C Oscillatory Precession Filter, & Post-Hoc Causal Audit of Local 1.50M Checkpoints (`reports/sprint1_cloud_theory_and_precession.md`, `3be9c1a`)
 - [x] Sprint 2 (Local PC) — Track 2A (2D Gravitational Poisson `16×16→64×64` & 2D Shallow-Water Wave) & Track 2B (8×8 Othello `15.5K` 2×2 Unburying Factorial + `5.5K` SRAM Pair, 200g Paired Matches, 35ms Equal-Wall-Clock Search, 2D SVD & $G_{\text{Dir}}/G_{\text{Neum}}$ Audit; Gate 2 RESOLVED: unburying & `J1-J2`/Green's shift replicated by matched `D4-CNN`, while `SU(2)` uniquely preserves $\lambda_L < 0$ contraction & bounded $S_{\text{act}} = 1.73$)
-- [ ] Sprint 2 (Cloud CPU) — 2D Analytical $D_4$ Basis (`cloud_lab/d4_greens_theory.py`), Toy 2D Poisson Stripping, & Independent 2D SVD Audit of Local Track 2 Checkpoints
-- [ ] Sprint 3 — 10M–15M Scaling + Multi-Tier DDR5 `CarbonBrain v2`
+- [x] Sprint 2 (Cloud CPU) — 2D Analytical $D_4$ Basis (`cloud_lab/d4_greens_theory.py`), Toy 2D Poisson Stripping, & Independent Gate-2 Audit of Local Track 2 (`266e7d2`, `21da52d`)
+- [x] Sprint 3 (Cloud CPU) — Exp 8 Upgrades A (`tanh*tanh`), B (`f0_stripped`), & 4D $S^3$ Negative Result (`reports/sprint3_cloud_s3_and_upgrades.md`, `21da52d`)
+- [x] Sprint 3 (Local PC) — 12.00M WikiText-103 Scaling (`su2_hybrid_v2` W4A4 `1.770` vs `flat_deltanet` `3.272`, `-1.502 bpb`) + `1.53 GiB` Numba DDR5 `CarbonBrain v2` LOO Convex Fusion (`W4A4 = 1.637`, factual `1.464 bpb`) & RTX 4060 Silicon Roofline (`results/gpu/sprint3/`)
+- [ ] Sprint 3 (Cloud CPU) — Final Hostile-Referee Synthesis (`reports/round3_scaling_and_track2.md` + archival PDF) of Local 12M Checkpoints & Full 4-Sprint Record
