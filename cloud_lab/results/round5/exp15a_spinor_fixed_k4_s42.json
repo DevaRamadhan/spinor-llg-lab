@@ -1,0 +1,38 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round5_track5b",
+  "experiment": "exp15a_mixed_algo_torque_act",
+  "env": "cloud_cpu",
+  "model": "spinor_fixed_k4",
+  "seed": 42,
+  "params_neural": 46012,
+  "params_q15_kb": 89.87,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 32,
+  "K_train": 4,
+  "steps": 360,
+  "wall_clock_s": 167.6,
+  "tokens_per_sec_train": 3299.3,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "accuracy",
+    "val_1x": 0.7797,
+    "val_2x": null,
+    "val_4x": null,
+    "val_8x": null,
+    "ood_drop_4x": 0.0,
+    "q15_metric": null,
+    "w8a8_metric": null,
+    "w4a4_metric": 0.7078
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "avg_k": 4.0,
+    "hard_over_easy_k_ratio": 1.0
+  },
+  "checkpoint_path": null
+}

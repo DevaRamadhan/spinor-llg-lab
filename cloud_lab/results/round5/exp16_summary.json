@@ -1,0 +1,358 @@
+{
+  "experiment": "exp16_spherical_simhash_carbonbrain_v4",
+  "encoder_checkpoint": "results/gpu/round4/track4b/carbonbrain_v3_fast_s42.pt",
+  "n_facts": 60,
+  "n_ddr5_entries": 3195,
+  "ddr5_ram_mb": 4.78,
+  "elapsed_s": 104.0,
+  "fp32": {
+    "median_query_ms": 0.627,
+    "p95_query_ms": 0.822,
+    "mean_candidates_checked": 32.0,
+    "cosine_diagnostics": {
+      "verbatim_first_mean_cos": 0.9999,
+      "paraphrase_first_mean_cos": 0.3599,
+      "prose_distractor_mean_cos": 0.1982,
+      "prose_p99_thresh": 0.3123,
+      "tau_prose_mean": 0.9149,
+      "tau_paraphrase_first_mean": 0.7333
+    },
+    "systems": {
+      "pure_neural": {
+        "verbatim_all": {
+          "bpb": 3.4949,
+          "top1_pct": 38.84,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "verbatim_first_byte": {
+          "bpb": 7.4884,
+          "top1_pct": 5.0,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_all": {
+          "bpb": 3.5968,
+          "top1_pct": 38.84,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_first_byte": {
+          "bpb": 7.9493,
+          "top1_pct": 3.33,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "non_factual_prose": {
+          "bpb": 2.1119,
+          "top1_pct": 54.59,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        }
+      },
+      "carbonbrain_v3_exact": {
+        "verbatim_all": {
+          "bpb": 0.961,
+          "top1_pct": 97.55,
+          "mean_w_exact": 0.6472,
+          "mean_w_sem": 0.0
+        },
+        "verbatim_first_byte": {
+          "bpb": 1.3488,
+          "top1_pct": 90.0,
+          "mean_w_exact": 0.6765,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_all": {
+          "bpb": 2.8546,
+          "top1_pct": 59.33,
+          "mean_w_exact": 0.2832,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_first_byte": {
+          "bpb": 7.5124,
+          "top1_pct": 15.0,
+          "mean_w_exact": 0.2542,
+          "mean_w_sem": 0.0
+        },
+        "non_factual_prose": {
+          "bpb": 2.1226,
+          "top1_pct": 54.18,
+          "mean_w_exact": 0.0183,
+          "mean_w_sem": 0.0
+        }
+      },
+      "v4_raw_spinor_only": {
+        "verbatim_all": {
+          "bpb": 0.5763,
+          "top1_pct": 98.78,
+          "mean_w_exact": 0.6853,
+          "mean_w_sem": 0.2536
+        },
+        "verbatim_first_byte": {
+          "bpb": 0.761,
+          "top1_pct": 93.33,
+          "mean_w_exact": 0.7162,
+          "mean_w_sem": 0.2311
+        },
+        "paraphrase_all": {
+          "bpb": 2.7967,
+          "top1_pct": 60.86,
+          "mean_w_exact": 0.2998,
+          "mean_w_sem": 0.0474
+        },
+        "paraphrase_first_byte": {
+          "bpb": 7.5091,
+          "top1_pct": 15.0,
+          "mean_w_exact": 0.2692,
+          "mean_w_sem": 0.0051
+        },
+        "non_factual_prose": {
+          "bpb": 2.1244,
+          "top1_pct": 54.18,
+          "mean_w_exact": 0.0194,
+          "mean_w_sem": 0.0056
+        }
+      },
+      "carbonbrain_v4_static": {
+        "verbatim_all": {
+          "bpb": 0.9554,
+          "top1_pct": 98.47,
+          "mean_w_exact": 0.533,
+          "mean_w_sem": 0.1401
+        },
+        "verbatim_first_byte": {
+          "bpb": 1.2632,
+          "top1_pct": 93.33,
+          "mean_w_exact": 0.5571,
+          "mean_w_sem": 0.1329
+        },
+        "paraphrase_all": {
+          "bpb": 2.0585,
+          "top1_pct": 66.97,
+          "mean_w_exact": 0.2332,
+          "mean_w_sem": 0.23
+        },
+        "paraphrase_first_byte": {
+          "bpb": 4.3028,
+          "top1_pct": 21.67,
+          "mean_w_exact": 0.2093,
+          "mean_w_sem": 0.2372
+        },
+        "non_factual_prose": {
+          "bpb": 2.3875,
+          "top1_pct": 53.65,
+          "mean_w_exact": 0.0151,
+          "mean_w_sem": 0.2955
+        }
+      },
+      "carbonbrain_v4_torque": {
+        "verbatim_all": {
+          "bpb": 0.6984,
+          "top1_pct": 98.78,
+          "mean_w_exact": 0.6853,
+          "mean_w_sem": 0.2592
+        },
+        "verbatim_first_byte": {
+          "bpb": 0.8363,
+          "top1_pct": 93.33,
+          "mean_w_exact": 0.7162,
+          "mean_w_sem": 0.2359
+        },
+        "paraphrase_all": {
+          "bpb": 1.7607,
+          "top1_pct": 74.62,
+          "mean_w_exact": 0.2998,
+          "mean_w_sem": 0.3854
+        },
+        "paraphrase_first_byte": {
+          "bpb": 3.8858,
+          "top1_pct": 40.0,
+          "mean_w_exact": 0.2692,
+          "mean_w_sem": 0.3479
+        },
+        "non_factual_prose": {
+          "bpb": 2.1273,
+          "top1_pct": 54.18,
+          "mean_w_exact": 0.0194,
+          "mean_w_sem": 0.0033
+        }
+      }
+    }
+  },
+  "pc_ptk_w4a4": {
+    "median_query_ms": 0.643,
+    "p95_query_ms": 0.865,
+    "mean_candidates_checked": 32.0,
+    "cosine_diagnostics": {
+      "verbatim_first_mean_cos": 0.9947,
+      "paraphrase_first_mean_cos": 0.3599,
+      "prose_distractor_mean_cos": 0.198,
+      "prose_p99_thresh": 0.3111,
+      "tau_prose_mean": 0.9455,
+      "tau_paraphrase_first_mean": 0.7693
+    },
+    "systems": {
+      "pure_neural": {
+        "verbatim_all": {
+          "bpb": 3.5273,
+          "top1_pct": 38.23,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "verbatim_first_byte": {
+          "bpb": 7.543,
+          "top1_pct": 5.0,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_all": {
+          "bpb": 3.6383,
+          "top1_pct": 37.61,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_first_byte": {
+          "bpb": 8.0218,
+          "top1_pct": 3.33,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        },
+        "non_factual_prose": {
+          "bpb": 2.1225,
+          "top1_pct": 54.65,
+          "mean_w_exact": 0.0,
+          "mean_w_sem": 0.0
+        }
+      },
+      "carbonbrain_v3_exact": {
+        "verbatim_all": {
+          "bpb": 0.9659,
+          "top1_pct": 97.55,
+          "mean_w_exact": 0.6472,
+          "mean_w_sem": 0.0
+        },
+        "verbatim_first_byte": {
+          "bpb": 1.3478,
+          "top1_pct": 90.0,
+          "mean_w_exact": 0.6765,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_all": {
+          "bpb": 2.8811,
+          "top1_pct": 59.33,
+          "mean_w_exact": 0.2832,
+          "mean_w_sem": 0.0
+        },
+        "paraphrase_first_byte": {
+          "bpb": 7.582,
+          "top1_pct": 15.0,
+          "mean_w_exact": 0.2542,
+          "mean_w_sem": 0.0
+        },
+        "non_factual_prose": {
+          "bpb": 2.1332,
+          "top1_pct": 54.24,
+          "mean_w_exact": 0.0183,
+          "mean_w_sem": 0.0
+        }
+      },
+      "v4_raw_spinor_only": {
+        "verbatim_all": {
+          "bpb": 0.5837,
+          "top1_pct": 98.78,
+          "mean_w_exact": 0.6853,
+          "mean_w_sem": 0.2533
+        },
+        "verbatim_first_byte": {
+          "bpb": 0.7647,
+          "top1_pct": 93.33,
+          "mean_w_exact": 0.7162,
+          "mean_w_sem": 0.2313
+        },
+        "paraphrase_all": {
+          "bpb": 2.8301,
+          "top1_pct": 59.63,
+          "mean_w_exact": 0.2998,
+          "mean_w_sem": 0.0395
+        },
+        "paraphrase_first_byte": {
+          "bpb": 7.5799,
+          "top1_pct": 15.0,
+          "mean_w_exact": 0.2692,
+          "mean_w_sem": 0.0045
+        },
+        "non_factual_prose": {
+          "bpb": 2.1246,
+          "top1_pct": 54.18,
+          "mean_w_exact": 0.0194,
+          "mean_w_sem": 0.0056
+        }
+      },
+      "carbonbrain_v4_static": {
+        "verbatim_all": {
+          "bpb": 0.9622,
+          "top1_pct": 98.47,
+          "mean_w_exact": 0.533,
+          "mean_w_sem": 0.1401
+        },
+        "verbatim_first_byte": {
+          "bpb": 1.265,
+          "top1_pct": 93.33,
+          "mean_w_exact": 0.5571,
+          "mean_w_sem": 0.1329
+        },
+        "paraphrase_all": {
+          "bpb": 2.0587,
+          "top1_pct": 68.2,
+          "mean_w_exact": 0.2332,
+          "mean_w_sem": 0.23
+        },
+        "paraphrase_first_byte": {
+          "bpb": 4.3311,
+          "top1_pct": 21.67,
+          "mean_w_exact": 0.2093,
+          "mean_w_sem": 0.2372
+        },
+        "non_factual_prose": {
+          "bpb": 2.4166,
+          "top1_pct": 53.47,
+          "mean_w_exact": 0.0151,
+          "mean_w_sem": 0.2955
+        }
+      },
+      "carbonbrain_v4_torque": {
+        "verbatim_all": {
+          "bpb": 0.7027,
+          "top1_pct": 98.78,
+          "mean_w_exact": 0.6853,
+          "mean_w_sem": 0.2596
+        },
+        "verbatim_first_byte": {
+          "bpb": 0.8385,
+          "top1_pct": 93.33,
+          "mean_w_exact": 0.7162,
+          "mean_w_sem": 0.2367
+        },
+        "paraphrase_all": {
+          "bpb": 1.7796,
+          "top1_pct": 74.31,
+          "mean_w_exact": 0.2998,
+          "mean_w_sem": 0.3882
+        },
+        "paraphrase_first_byte": {
+          "bpb": 3.955,
+          "top1_pct": 40.0,
+          "mean_w_exact": 0.2692,
+          "mean_w_sem": 0.3524
+        },
+        "non_factual_prose": {
+          "bpb": 2.1378,
+          "top1_pct": 54.12,
+          "mean_w_exact": 0.0194,
+          "mean_w_sem": 0.0034
+        }
+      }
+    }
+  }
+}
