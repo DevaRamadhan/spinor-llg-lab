@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round5_track5d_tool",
+  "experiment": "exp17b_live_tool_agent_working_memory",
+  "env": "cloud_cpu",
+  "model": "alibi_gpt_4x1",
+  "seed": 42,
+  "params_neural": 120184,
+  "params_q15_kb": 234.73,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 48,
+  "K_train": 4,
+  "steps": 420,
+  "wall_clock_s": 14.4,
+  "tokens_per_sec_train": 44800.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "live_agent_success_rate",
+    "val_1x": 0.9167,
+    "val_2x": 0.8542,
+    "val_4x": 0.5833,
+    "val_8x": null,
+    "ood_drop_4x": -0.3334,
+    "q15_metric": null,
+    "w8a8_metric": null,
+    "w4a4_metric": 0.7812,
+    "pc_ptk_w4a4_1x": 0.8542,
+    "math_3tool_1x": 0.8,
+    "math_3tool_4x": 0.05
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": 22.98,
+    "probe_r2": null,
+    "s_resid_lower_bound": 5.6,
+    "peak_excess_kurtosis": 55.58,
+    "flops_per_tok_k": 239.1,
+    "effective_reuse": 0.99
+  },
+  "checkpoint_path": null
+}
