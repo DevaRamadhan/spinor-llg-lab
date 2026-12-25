@@ -345,9 +345,16 @@ def run_physics_audit(
     stencil_mode0 = None
     conv_w = None
     if hasattr(core, "glial") and core.glial is not None and hasattr(core.glial, "short_conv"):
-        conv_w = core.glial.short_conv.weight.detach().cpu().float().squeeze(1)
+        sc = core.glial.short_conv
+        raw_w = getattr(sc, "weight", None)
+        if raw_w is None:
+            raw_w = getattr(sc, "kernel", None)
+        if raw_w is not None:
+            conv_w = raw_w.detach().cpu().float().squeeze(1)
     elif hasattr(core, "layers") and len(core.layers) > 0 and hasattr(core.layers[0], "qkv_conv"):
-        conv_w = core.layers[0].qkv_conv.weight.detach().cpu().float().squeeze(1)
+        raw_w = getattr(core.layers[0].qkv_conv, "weight", None)
+        if raw_w is not None:
+            conv_w = raw_w.detach().cpu().float().squeeze(1)
     if conv_w is not None and conv_w.ndim == 2:
         _, S_c, Vh_c = torch.linalg.svd(conv_w, full_matrices=False)
         v0 = Vh_c[0]
