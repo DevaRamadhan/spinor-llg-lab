@@ -1,0 +1,44 @@
+{
+  "su2_unburied_silu": {
+    "params": 23946,
+    "wall_s": 127.7,
+    "e16_k6": 0.0621,
+    "e32_k6": 0.3144,
+    "e64_k6": 0.598,
+    "e16_k16": 0.0794,
+    "e32_k16": 0.348,
+    "pt_w4_32": 0.4425,
+    "pc_ptk_w4_32": 0.3065,
+    "lyap_lambda": -0.1598,
+    "peak_s_act": 32.27,
+    "peak_excess_kurtosis": 55.4
+  },
+  "su2_overdamped_bg": {
+    "params": 23930,
+    "wall_s": 113.9,
+    "e16_k6": 0.0791,
+    "e32_k6": 0.2666,
+    "e64_k6": 0.4881,
+    "e16_k16": 0.1053,
+    "e32_k16": 0.2454,
+    "pt_w4_32": 0.3479,
+    "pc_ptk_w4_32": 0.3297,
+    "lyap_lambda": -0.1616,
+    "peak_s_act": 5.04,
+    "peak_excess_kurtosis": 4.02
+  },
+  "d4cnn_unburied_bg": {
+    "params": 24011,
+    "wall_s": 63.2,
+    "e16_k6": 0.0507,
+    "e32_k6": 0.1308,
+    "e64_k6": 0.2329,
+    "e16_k16": 0.3658,
+    "e32_k16": 0.2036,
+    "pt_w4_32": 0.3545,
+    "pc_ptk_w4_32": 0.2958,
+    "lyap_lambda": 0.0277,
+    "peak_s_act": 5.04,
+    "peak_excess_kurtosis": 4.64
+  }
+}

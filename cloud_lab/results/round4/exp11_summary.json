@@ -1,0 +1,61 @@
+{
+  "mqar_4q": {
+    "ewald_drop_25": {
+      "params": 45956,
+      "acc_1x": 0.9023,
+      "acc_2x": 0.7295,
+      "acc_4x": 0.2956,
+      "w4a4_4x": 0.2656,
+      "learned_lam_range": [
+        0.0029,
+        5.0
+      ],
+      "wall_s": 131.4
+    },
+    "scale_sep_ewald": {
+      "params": 45956,
+      "acc_1x": 0.8965,
+      "acc_2x": 0.8809,
+      "acc_4x": 0.8737,
+      "w4a4_4x": 0.8464,
+      "learned_lam_range": [
+        0.2185,
+        2.3062
+      ],
+      "wall_s": 122.2
+    },
+    "scale_sep_plus_drop20": {
+      "params": 45956,
+      "acc_1x": 0.8955,
+      "acc_2x": 0.876,
+      "acc_4x": 0.8411,
+      "w4a4_4x": 0.8138,
+      "learned_lam_range": [
+        0.2146,
+        2.3476
+      ],
+      "wall_s": 119.9
+    }
+  },
+  "s3_group": {
+    "scale_sep_ewald": {
+      "params": 46058,
+      "acc_1x": 0.998,
+      "acc_2x": 0.9473,
+      "acc_4x": 0.7041,
+      "w4a4_4x": 0.6497,
+      "wall_s": 102.1
+    }
+  },
+  "bytelm_160k": {
+    "scale_sep_ewald": {
+      "params": 160126,
+      "bpb_1x": 3.128,
+      "bpb_2x": 3.0629,
+      "bpb_4x": 3.0499,
+      "pt_w4a4_1x": 3.1492,
+      "pc_ptk_w4a4_1x": 3.1347,
+      "wall_s": 248.3
+    }
+  }
+}
