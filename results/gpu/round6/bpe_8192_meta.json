@@ -1,0 +1,33 @@
+{
+  "vocab_size": 8192,
+  "special_tokens": {
+    "<|pad|>": 0,
+    "<|bos|>": 1,
+    "<|eos|>": 2,
+    "<CALL_SEARCH>": 3,
+    "</CALL_SEARCH>": 4,
+    "<CALL_CALC>": 5,
+    "</CALL_CALC>": 6,
+    "<RES>": 7,
+    "</RES>": 8,
+    "<ERR_EMPTY>": 9,
+    "<ANS>": 10,
+    "</ANS>": 11,
+    "<END>": 12,
+    "<Q>": 13,
+    "</Q>": 14,
+    "<STEP>": 15
+  },
+  "train_bytes": 539295549,
+  "train_tokens": 134749410,
+  "train_bytes_per_tok": 4.002211,
+  "val_bytes": 1144248,
+  "val_tokens": 281368,
+  "val_bytes_per_tok": 4.066731,
+  "val_roundtrip_exact": true,
+  "train_s": 20.58,
+  "encode_s": 258.63,
+  "tokenizer_sha256": "881aead3abc4f6c00b19ba15dcaedf4876657c6adaaa40baa1138c92b0bb2075",
+  "train_ids_sha256": "1d3987826ba80fe10e400702cad5b0679aaa97b45810cd1d8dd18c0097e3c542",
+  "val_ids_sha256": "051ac82cc683a0e50cbace139b5c97ea227db248fe00972c03d06027c2014124"
+}

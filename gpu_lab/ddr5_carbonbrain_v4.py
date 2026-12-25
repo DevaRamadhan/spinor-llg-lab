@@ -18,6 +18,7 @@ Emits Schema v2.0 receipts & full scaling benchmark JSON to `results/gpu/round5/
 """
 
 from __future__ import annotations
+import argparse
 import json
 import math
 import os
@@ -365,6 +366,7 @@ def evaluate_model_with_carbonbrain_v4(
     model: nn.Module,
     val_bytes: np.ndarray,
     device: torch.device,
+    cos_quantile: float = 99.5,
 ) -> Dict[str, Any]:
     """Run full Gate 5C evaluation (BF16 + Real SM 8.9 PC/PTk-W4A4!) using Numba DDR5 CarbonBrain v4."""
     d_model = model.d_model
@@ -444,7 +446,7 @@ def evaluate_model_with_carbonbrain_v4(
 
         prose_cos_valid = np.array([r["c_sm"] for r in prose_r if r["sh_cnt"] >= 8])
         tau_prose = float(np.mean([r["tau"] for r in prose_r]))
-        cos_thresh = float(np.percentile(prose_cos_valid, 99))
+        cos_thresh = float(np.percentile(prose_cos_valid, cos_quantile))
 
         def _score(sys_name: str, recs: List[Dict[str, Any]], first_only: bool = False) -> Dict[str, float]:
             sub = [r for r in recs if (r["is_first"] if first_only else True)]
@@ -484,7 +486,8 @@ def evaluate_model_with_carbonbrain_v4(
                 "prose": _score(sn, prose_r),
             }
         out_s["median_query_ms"] = round(float(np.median(lats)), 4)
-        out_s["cos_thresh_p99"] = round(cos_thresh, 4)
+        out_s["cos_quantile"] = float(cos_quantile)
+        out_s["cos_thresh"] = round(cos_thresh, 4)
         return out_s
 
     res_bf16 = _run_eval(model)
@@ -593,20 +596,26 @@ def bench_million_scale_ddr5(d_key: int = 1248) -> Dict[str, Any]:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cos-quantile", type=float, default=99.5)
+    parser.add_argument("--skip-million", action="store_true")
+    parser.add_argument("--out-json", type=str, default="")
+    args = parser.parse_args()
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     out_dir = os.path.join(_REPO_ROOT, "results", "gpu", "round5", "carbonbrain_v4")
     os.makedirs(out_dir, exist_ok=True)
     val_bytes = np.fromfile(os.path.join(_REPO_ROOT, "data", "wikitext103", "val.bin"), dtype=np.uint8)
 
-    results: Dict[str, Any] = {"models": {}, "million_scale_ddr5": {}}
+    results: Dict[str, Any] = {"cos_quantile": args.cos_quantile, "models": {}, "million_scale_ddr5": {}}
 
-    # 1. Evaluate Track 4B `carbonbrain_v3_fast` + Round 5 `trotter_4x1_28m` (if checkpoint exists)
+    # 1. Evaluate Track 4B `carbonbrain_v3_fast` + Round 5 `trotter_4x1_28m` & `trotter_6x1_28m`
     ckpts = [
         ("carbonbrain_v3_fast", os.path.join(_REPO_ROOT, "results", "gpu", "round4", "track4b", "carbonbrain_v3_fast_s42.pt"), lambda: build_28m_model("carbonbrain_v3_fast", use_triton=True)),
         ("trotter_4x1_28m", os.path.join(_REPO_ROOT, "results", "gpu", "round5", "trotter_28m", "trotter_4x1_28m_s42.pt"), lambda: build_trotter_28m("trotter_4x1_28m", use_triton=True)),
         ("trotter_6x1_28m", os.path.join(_REPO_ROOT, "results", "gpu", "round5", "trotter_28m", "trotter_6x1_28m_s42.pt"), lambda: build_trotter_28m("trotter_6x1_28m", use_triton=True)),
     ]
-    print("=== CarbonBrain v4 Numba DDR5 Evaluation (BF16 + Real SM 8.9 PC/PTk-W4A4) ===", flush=True)
+    print(f"=== CarbonBrain v4 Numba DDR5 Evaluation (cos_quantile=p{args.cos_quantile}, BF16 + Real SM 8.9 PC/PTk-W4A4) ===", flush=True)
     for name, path, builder in ckpts:
         if not os.path.exists(path):
             print(f"  [SKIP] {name}: checkpoint {path} not found yet", flush=True)
@@ -615,14 +624,18 @@ def main():
         sd = torch.load(path, map_location=device, weights_only=True)["state_dict"]
         m.load_state_dict({k: v.float() for k, v in sd.items()}, strict=True)
         m.eval()
-        results["models"][name] = evaluate_model_with_carbonbrain_v4(name, m, val_bytes, device)
+        results["models"][name] = evaluate_model_with_carbonbrain_v4(
+            name, m, val_bytes, device, cos_quantile=args.cos_quantile
+        )
         del m
         torch.cuda.empty_cache()
 
     # 2. Million-Scale DDR5 Benchmark (10K -> 1,000,000 entries!)
-    results["million_scale_ddr5"] = bench_million_scale_ddr5(d_key=864 + 384)
+    if not args.skip_million:
+        results["million_scale_ddr5"] = bench_million_scale_ddr5(d_key=864 + 384)
 
-    out_path = os.path.join(out_dir, "carbonbrain_v4_numba_ddr5_bench.json")
+    out_path = args.out_json if args.out_json else os.path.join(out_dir, "carbonbrain_v4_numba_ddr5_bench.json")
+    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
     print(f"\nSaved CarbonBrain v4 results -> {out_path}", flush=True)
