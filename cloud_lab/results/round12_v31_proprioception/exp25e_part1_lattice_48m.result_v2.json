@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_phase12_0b",
+  "experiment": "exp25e_part1_lattice_48m_v3",
+  "env": "cloud_cpu",
+  "model": "trotter_spinor_v3_48m_dual_d4_h32_q3",
+  "seed": 42,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 160,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 70.9,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "fp32_k1_wiki_bpb": 1.4163,
+    "r11_pt4_dh32_wiki_bpb": 1.5446,
+    "dual_d4wa_dh32_wiki_bpb": 1.4719,
+    "dual_d4wa_dh32_code_bpb": 0.6257,
+    "h32_lm3_3p25b_wiki_bpb": 1.4487,
+    "h32_lm3_3p25b_code_bpb": 0.6129,
+    "h32_lm3_3p25b_tied_mb": 18.79
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1516,
+    "kick_recovery_pct": null,
+    "s_act": 6.469,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "dual_d4wa_vs_r11_err_cut_pct": {
+      "wiki_r6_a2a": 56.7,
+      "english_stem": 70.1,
+      "python_code": 64.7,
+      "symbolic_math": 55.7
+    },
+    "d4_u16_roundtrip_max_err": 0.0,
+    "h32_q3_13B_roundtrip_max_err": 0.0
+  }
+}

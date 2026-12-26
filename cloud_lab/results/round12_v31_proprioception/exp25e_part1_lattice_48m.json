@@ -1,0 +1,352 @@
+{
+  "experiment": "exp25e_part1_softspace_lattice_codecs_on_real_48m_v3",
+  "checkpoint": "trotter_4x1_v3_bpe_48m_base_s42.pt (47,996,126 params, 91.62 MB FP16)",
+  "codec_unit_checks": {
+    "dual_shell_d4_4b": {
+      "b0_qkv_proj": {
+        "u16_roundtrip_max_err": 0.0,
+        "even_parity_ok_pct": 100.0,
+        "fine_shell_pct": 99.3,
+        "mse_uniform_pt4": 0.0002143,
+        "mse_dual_d4": 0.0001148,
+        "mse_reduction_x": 1.87,
+        "cos_uniform_pt4": 0.98591,
+        "cos_dual_d4": 0.99239
+      },
+      "readout_dh32": {
+        "u16_roundtrip_max_err": 0.0,
+        "even_parity_ok_pct": 100.0,
+        "fine_shell_pct": 97.1,
+        "mse_uniform_pt4": 0.000476,
+        "mse_dual_d4": 0.0002021,
+        "mse_reduction_x": 2.36,
+        "cos_uniform_pt4": 0.98016,
+        "cos_dual_d4": 0.99136
+      }
+    },
+    "h32_q3_lloyd_max_3p25b": {
+      "bitplane_13B_roundtrip_max_err": 0.0,
+      "all_35_matrices_cos_min": 0.98345,
+      "all_35_matrices_cos_mean": 0.98362,
+      "all_35_matrices_cos_max": 0.98394,
+      "vs_g32_uniform_q3_cos_mean": 0.98125,
+      "vs_pc_dual_d4_4b_cos_mean": 0.99477
+    }
+  },
+  "multidomain_48m_results": {
+    "FP32_K1": {
+      "desc": "FP16/FP32 Reference (K=1)",
+      "metrics": {
+        "wiki_r6_a2a": 1.4163,
+        "wiki_r6_ppl": 52.81,
+        "english_stem": 1.5122,
+        "python_code": 0.5781,
+        "symbolic_math": 1.1172
+      },
+      "footprint": {
+        "eff_bits_per_weight": 16.0,
+        "weights_mb": 91.5,
+        "total_tied_model_mb": 91.55,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 2.7
+    },
+    "FP32_K2": {
+      "desc": "FP16/FP32 Reference (K=2)",
+      "metrics": {
+        "wiki_r6_a2a": 1.4042,
+        "wiki_r6_ppl": 51.05,
+        "english_stem": 1.5005,
+        "python_code": 0.5699,
+        "symbolic_math": 1.1032
+      },
+      "footprint": {
+        "eff_bits_per_weight": 16.0,
+        "weights_mb": 91.5,
+        "total_tied_model_mb": 91.55,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.1
+    },
+    "Full_PT_U4_A4_DH32": {
+      "desc": "R11 Champion: 1-scalar PT Uniform W4 + PT-A4 + DoubleHad32",
+      "metrics": {
+        "wiki_r6_a2a": 1.5446,
+        "wiki_r6_ppl": 75.64,
+        "english_stem": 1.6121,
+        "python_code": 0.7131,
+        "symbolic_math": 1.2301
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 4.0,
+        "weights_mb": 22.84,
+        "total_tied_model_mb": 23.02,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.5
+    },
+    "Full_PT_DualD4W_PTA4_DH32": {
+      "desc": "Gem #1a: 1-scalar PT Dual-Shell D4 W4 + PT-A4 + DoubleHad32",
+      "metrics": {
+        "wiki_r6_a2a": 1.472,
+        "wiki_r6_ppl": 61.73,
+        "english_stem": 1.5458,
+        "python_code": 0.637,
+        "symbolic_math": 1.1818
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 4.0,
+        "weights_mb": 22.84,
+        "total_tied_model_mb": 23.02,
+        "mean_d4_fine_shell_pct": 99.2
+      },
+      "eval_s": 6.2
+    },
+    "Full_PT_DualD4W_DualD4A_DH32": {
+      "desc": "Gem #1a Full: 1-scalar PT Dual-Shell D4 on BOTH W & A + DoubleHad32",
+      "metrics": {
+        "wiki_r6_a2a": 1.4719,
+        "wiki_r6_ppl": 61.71,
+        "english_stem": 1.5421,
+        "python_code": 0.6257,
+        "symbolic_math": 1.1672
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 4.0,
+        "weights_mb": 22.84,
+        "total_tied_model_mb": 23.02,
+        "mean_d4_fine_shell_pct": 99.2
+      },
+      "eval_s": 7.6
+    },
+    "Full_PT_H32_DualD4W_PTA4_DH32": {
+      "desc": "Gem #1a+H32: H32-rotated 1-scalar PT Dual-Shell D4 W4 + H32 PT-A4 + DH32",
+      "metrics": {
+        "wiki_r6_a2a": 1.4864,
+        "wiki_r6_ppl": 64.27,
+        "english_stem": 1.5606,
+        "python_code": 0.6659,
+        "symbolic_math": 1.1872
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 4.01,
+        "weights_mb": 22.9,
+        "total_tied_model_mb": 23.08,
+        "mean_d4_fine_shell_pct": 98.8
+      },
+      "eval_s": 5.9
+    },
+    "Wonly_PC_Uniform_W4": {
+      "desc": "Weight-only 4.00 b/w Per-Channel Uniform INT4",
+      "metrics": {
+        "wiki_r6_a2a": 1.4441,
+        "wiki_r6_ppl": 57.09,
+        "english_stem": 1.541,
+        "python_code": 0.6031,
+        "symbolic_math": 1.1773
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 4.015,
+        "weights_mb": 22.93,
+        "total_tied_model_mb": 23.11,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.5
+    },
+    "Wonly_PC_DualD4_W4": {
+      "desc": "Gem #1a Weight-only 4.00 b/w Per-Channel Dual-Shell D4",
+      "metrics": {
+        "wiki_r6_a2a": 1.4242,
+        "wiki_r6_ppl": 53.99,
+        "english_stem": 1.5181,
+        "python_code": 0.5863,
+        "symbolic_math": 1.1209
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 4.015,
+        "weights_mb": 22.93,
+        "total_tied_model_mb": 23.11,
+        "mean_d4_fine_shell_pct": 87.0
+      },
+      "eval_s": 5.1
+    },
+    "Wonly_G32_Uniform_Q3": {
+      "desc": "Ablation 3.25 b/w Group-32 Uniform 3-bit + E5M3 (NO H32, NO Lloyd-Max)",
+      "metrics": {
+        "wiki_r6_a2a": 1.442,
+        "wiki_r6_ppl": 56.75,
+        "english_stem": 1.5179,
+        "python_code": 0.598,
+        "symbolic_math": 1.1438
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.4
+    },
+    "Wonly_G32_H32_Uniform_Q3": {
+      "desc": "Ablation 3.25 b/w H32 + Group-32 Uniform 3-bit + E5M3",
+      "metrics": {
+        "wiki_r6_a2a": 1.4376,
+        "wiki_r6_ppl": 56.06,
+        "english_stem": 1.549,
+        "python_code": 0.5952,
+        "symbolic_math": 1.1496
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.2
+    },
+    "Wonly_G32_H32_LloydMax_Q3_K1": {
+      "desc": "Gem #1b Exact Kimi P1: 3.25 b/w H32 + Lloyd-Max Q3 + E5M3 (K=1)",
+      "metrics": {
+        "wiki_r6_a2a": 1.4434,
+        "wiki_r6_ppl": 56.98,
+        "english_stem": 1.523,
+        "python_code": 0.6066,
+        "symbolic_math": 1.1488
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.4
+    },
+    "Wonly_G32_H32_LloydMax_Q3_K2": {
+      "desc": "Gem #1b Exact Kimi P1: 3.25 b/w H32 + Lloyd-Max Q3 + E5M3 (K=2)",
+      "metrics": {
+        "wiki_r6_a2a": 1.422,
+        "wiki_r6_ppl": 53.66,
+        "english_stem": 1.5086,
+        "python_code": 0.5905,
+        "symbolic_math": 1.1153
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.3
+    },
+    "Wonly_G32_H32_LloydMax_Q3_SHARED_EMB": {
+      "desc": "Gem #1b True 18.7 MB All-Tied: 3.25 b/w H32+Q3 incl. Embed Lookup (K=1)",
+      "metrics": {
+        "wiki_r6_a2a": 1.4487,
+        "wiki_r6_ppl": 57.83,
+        "english_stem": 1.5282,
+        "python_code": 0.6129,
+        "symbolic_math": 1.154
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 3.7
+    },
+    "W_G32_H32_Q3_A_PTk_INT8": {
+      "desc": "3.25 b/w H32+Q3 (All-Tied 18.7 MB) + Per-Token INT8 Activations",
+      "metrics": {
+        "wiki_r6_a2a": 1.4483,
+        "wiki_r6_ppl": 57.76,
+        "english_stem": 1.5285,
+        "python_code": 0.6131,
+        "symbolic_math": 1.1541
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 4.8
+    },
+    "W_G32_H32_Q3_A_PTk_INT4_DH32": {
+      "desc": "3.25 b/w H32+Q3 (All-Tied 18.7 MB) + Per-Token INT4 Activations + DH32",
+      "metrics": {
+        "wiki_r6_a2a": 1.4454,
+        "wiki_r6_ppl": 57.3,
+        "english_stem": 1.5582,
+        "python_code": 0.6404,
+        "symbolic_math": 1.1472
+      },
+      "footprint": {
+        "linear_weight_params": 47900160,
+        "scalar_other_params": 95966,
+        "eff_bits_per_weight": 3.258,
+        "weights_mb": 18.61,
+        "total_tied_model_mb": 18.79,
+        "mean_d4_fine_shell_pct": null
+      },
+      "eval_s": 4.4
+    }
+  },
+  "headline_comparisons": {
+    "dual_d4w_vs_r11_pt4_dh32_err_cut_pct": {
+      "wiki_r6_a2a": 56.6,
+      "english_stem": 66.4,
+      "python_code": 56.4,
+      "symbolic_math": 42.8
+    },
+    "dual_d4wa_vs_r11_pt4_dh32_err_cut_pct": {
+      "wiki_r6_a2a": 56.7,
+      "english_stem": 70.1,
+      "python_code": 64.7,
+      "symbolic_math": 55.7
+    },
+    "h32_dual_d4w_vs_r11_pt4_dh32_err_cut_pct": {
+      "wiki_r6_a2a": 45.4,
+      "english_stem": 51.6,
+      "python_code": 35.0,
+      "symbolic_math": 38.0
+    },
+    "h32_lm3_k1_drift_vs_fp32": {
+      "wiki_r6_a2a": 0.0271,
+      "english_stem": 0.0108,
+      "python_code": 0.0285,
+      "symbolic_math": 0.0316
+    },
+    "h32_lm3_shared_emb_drift_vs_fp32": {
+      "wiki_r6_a2a": 0.0324,
+      "english_stem": 0.016,
+      "python_code": 0.0348,
+      "symbolic_math": 0.0368
+    }
+  },
+  "wall_s": 70.9
+}

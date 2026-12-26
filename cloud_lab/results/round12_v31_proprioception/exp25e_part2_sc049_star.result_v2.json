@@ -1,0 +1,76 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_phase12_0b",
+  "experiment": "exp25e_part2_sc049_spinor_star",
+  "env": "cloud_cpu",
+  "model": "trotter_spinor_v31_toy_sc049",
+  "seed": 2541,
+  "params_neural": 497761,
+  "params_q15_kb": 972.19,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 144,
+  "K_train": 2,
+  "steps": 120,
+  "wall_clock_s": 581.4,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "arm0_narrow_adamw_regB4x": 6.2,
+    "arm0_narrow_adamw_math1x": 0.0,
+    "arm1_narrow_sc049_regB4x": 50.0,
+    "arm1_narrow_sc049_math1x": 50.0,
+    "arm2_diverse_adamw_regB4x": 68.8,
+    "arm2_diverse_adamw_math1x": 50.0,
+    "arm3_diverse_sc049_regB4x": 75.0,
+    "arm3_diverse_sc049_math1x": 25.0,
+    "arm3_diverse_sc049_prose_bpb": 2.922
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1049,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "arm0_r2": {
+      "regB_1x_k1": 62.5,
+      "regA_oov_1x_k1": 87.5,
+      "regB_4x_k1": 6.2,
+      "regA_oov_4x_k1": 0.0,
+      "math_1x_k1": 0.0,
+      "prose_k1_bpb": 2.8814,
+      "lyap_per_layer": -0.1326
+    },
+    "arm1_narrow_sc049_r2": {
+      "regB_1x_k1": 81.2,
+      "regA_oov_1x_k1": 75.0,
+      "regB_4x_k1": 50.0,
+      "regA_oov_4x_k1": 25.0,
+      "math_1x_k1": 50.0,
+      "prose_k1_bpb": 2.9369,
+      "lyap_per_layer": -0.1144
+    },
+    "arm2_diverse_adamw_r2": {
+      "regB_1x_k1": 81.2,
+      "regA_oov_1x_k1": 43.8,
+      "regB_4x_k1": 68.8,
+      "regA_oov_4x_k1": 56.2,
+      "math_1x_k1": 50.0,
+      "prose_k1_bpb": 2.859,
+      "lyap_per_layer": -0.1259
+    },
+    "arm3_diverse_sc049_r2": {
+      "regB_1x_k1": 75.0,
+      "regA_oov_1x_k1": 68.8,
+      "regB_4x_k1": 75.0,
+      "regA_oov_4x_k1": 62.5,
+      "math_1x_k1": 25.0,
+      "prose_k1_bpb": 2.922,
+      "lyap_per_layer": -0.1049
+    },
+    "sc049_mgs2_orth_err": 3.75e-08,
+    "sc049_max_cum_2d_interf": 1.39e-07
+  }
+}
