@@ -62,6 +62,12 @@ try:
 except Exception:
     _HAS_TRITON = False
 
+try:
+    from gpu_lab.kernels.triton_wy_prefill import triton_wy_cluster_delta_prefill
+    _HAS_WY_PREFILL = True
+except Exception:
+    _HAS_WY_PREFILL = False
+
 
 class TrotterGlialFieldV2GPU(nn.Module):
     """Triton-accelerated `TrotterGlialFieldV2` (`g=16` `64x48` + Geodesic Copy Path, 100% strict Cloud parity)."""
@@ -218,7 +224,10 @@ class TrotterGlialFieldV2GPU(nn.Module):
             gamma = torch.sigmoid(gates[..., Nc:])
             with torch.amp.autocast(device_type=s.device.type, enabled=False):
                 if use_tri and dk <= 64:
-                    mem = triton_cluster_delta_scan(q, k, v, beta, gamma)
+                    if (not torch.is_grad_enabled()) and T >= 64 and _HAS_WY_PREFILL:
+                        mem = triton_wy_cluster_delta_prefill(q, k, v, beta, gamma, chunk_size=32, input_precision="ieee")
+                    else:
+                        mem = triton_cluster_delta_scan(q, k, v, beta, gamma)
                 else:
                     mem = chunk_delta_polarizability(q, k, v, beta, gamma, chunk_size=32, variant="spinor_exact")
             mem_gated = (mem.reshape(B, T, self.n_delta_spinors * 3) * og).to(short.dtype)
@@ -479,9 +488,9 @@ def build_bpe_32m_v2_model(
     target_params: int = 32_000_000,
     use_triton: bool = True,
 ) -> TiedTrotterSpinorV2GPU:
-    """Build exact 32.00M `trotter_4x1_v2_bpe_32m` (<0.05% param spread vs Track 6A models)."""
+    """Build exact 32.00M `trotter_4x1_v2_bpe_32m` (R7) or `trotter_4x1_v21_bpe_32m` (R8 RG multi-scale)."""
+    splits = [(64, 224, 0), (64, 224, 0), (48, 192, 48), (64, 224, 0)]
     if name == "trotter_4x1_v2_bpe_32m":
-        splits = [(64, 224, 0), (64, 224, 0), (48, 192, 48), (64, 224, 0)]
         return _solve_dff(
             lambda dff: TiedTrotterSpinorV2GPU(
                 vocab_size=vocab_size,
@@ -504,7 +513,34 @@ def build_bpe_32m_v2_model(
             lo=128,
             hi=2800,
         )
-    raise ValueError(f"Unknown Round 7 v2 model: {name}")
+    if name == "trotter_4x1_v21_bpe_32m":
+        return _solve_dff(
+            lambda dff: TiedTrotterSpinorV2GPU(
+                vocab_size=vocab_size,
+                n_heads=288,
+                d_ff=dff,
+                layer_splits=splits,
+                K_per_layer=1,
+                cluster_g=16,
+                d_k=64,
+                cluster_schedule=[(16, 64)] * 4,
+                lam_min=0.002,
+                dt=0.55,
+                h_max=4.0,
+                spatial_bound=2.0,
+                use_tau_out=True,
+                v2_copy=True,
+                rg_gamma_init=True,
+                gamma_hl_range=(16.0, 4096.0),
+                beta_bias_range=(-0.5, -2.0),
+                embed_init_std=0.010,
+                use_triton=use_triton,
+            ),
+            target_params,
+            lo=128,
+            hi=2800,
+        )
+    raise ValueError(f"Unknown Round 7/8 v2/v2.1 model: {name}")
 
 
 def make_optimizer_v2(model: nn.Module, lr: float, weight_decay: float = 0.01) -> torch.optim.Optimizer:
