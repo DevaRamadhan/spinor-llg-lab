@@ -1,0 +1,47 @@
+{
+  "wsp_algo_head_norms": {
+    "rotor_0_5_fro_norm": 11.9455,
+    "nonrotor_6_1055_fro_norm": 5.1251,
+    "rotor_0_5_absmax": 4.1914,
+    "nonrotor_6_1055_absmax": 0.2347
+  },
+  "wsp_bf16_after_zeroing_nonrotor_6_1055": {
+    "id_H1_4_K5": 100.0,
+    "overthink_K32": 100.0,
+    "ood_2x_H8_K10": 100.0,
+    "ood_3x_H12_K14": 100.0,
+    "sm89_pt4_overthink_K32": 100.0,
+    "sm89_pt4_ood_2x_H8": 100.0,
+    "sm89_pt4_ood_3x_H12": 100.0,
+    "autohalt_H4": {
+      "acc": 100.0,
+      "avg_k": 6.0
+    },
+    "autohalt_H8": {
+      "acc": 100.0,
+      "avg_k": 10.0
+    },
+    "autohalt_H12": {
+      "acc": 100.0,
+      "avg_k": 14.0
+    },
+    "sm89_pt4_autohalt_H12": {
+      "acc": 100.0,
+      "avg_k": 14.0
+    }
+  },
+  "lyap_bf16_vs_ext_sp_cap": {
+    "ext_sp_le_1.00": 0.0155,
+    "ext_sp_le_0.90": 0.0161,
+    "ext_sp_le_0.85": 0.0156,
+    "ext_sp_le_0.80": 0.0152,
+    "ext_sp_le_0.75": 0.0153,
+    "ext_sp_le_0.70": 0.0159,
+    "ext_sp_le_0.65": 0.0162
+  },
+  "lyap_bf16_vs_v_id_skip_cap": {
+    "v_id_le_1.455": 0.0155,
+    "v_id_le_1.350": 0.0164,
+    "v_id_le_1.250": 0.0127
+  }
+}

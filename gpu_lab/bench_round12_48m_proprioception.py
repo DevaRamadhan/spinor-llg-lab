@@ -76,6 +76,7 @@ def forward_proprioceptive_gpu(
     tokens: torch.Tensor,
     K_max: int = 8,
     halt_eps: Optional[float] = None,
+    rel_halt_eps: Optional[float] = None,
     rho_brake: float = 1.05,
     min_k: int = 1,
     compute_readout_metrics: bool = False,
@@ -87,9 +88,12 @@ def forward_proprioceptive_gpu(
       - `tau_max[k]` : max-head geodesic chord norm across `H=352` heads
       - `rho[k]`     : local empirical contraction ratio `tau_mean[k] / (tau_mean[k-1] + 1e-6)`
       - Optional readout entropy `H(p_k)` and Jensen-Shannon divergence `JS(p_k, p_{k-1})`
-    Per-token halting rule (when `halt_eps` is not None):
+    Per-token halting rule (when `rel_halt_eps` or `halt_eps` is not None):
       - `osc_brake = (k >= 2) & (k >= min_k) & (rho_k > rho_brake)` -> freezes at safer previous state `s` (`k-1`)!
-      - `conv_halt = (k >= min_k) & (tau_m <= halt_eps)`            -> freezes at converged state `s_next` (`k`)!
+      - Universal scale-invariant relative halt (`rel_halt_eps=0.62`):
+        `conv_halt = (k >= 2) & (k >= min_k) & ((tau_m / (tau1 + 1e-6)) <= rel_halt_eps)` -> freezes at `s_next` (`k`)!
+      - Absolute halt (`halt_eps=0.36`):
+        `conv_halt = (k >= min_k) & (tau_m <= halt_eps)` -> freezes at `s_next` (`k`)!
     """
     B, T = tokens.shape
     h_emb = model.embed(tokens).reshape(B, T, model.n_heads, 3)
@@ -106,6 +110,7 @@ def forward_proprioceptive_gpu(
     top_blk = model.blocks[-1]
     tau_scale = model.tau_out.clamp(0.25, 10.0)
 
+    use_halt = (rel_halt_eps is not None) or (halt_eps is not None)
     halted = torch.zeros((B, T), dtype=torch.bool, device=tokens.device)
     k_used = torch.full((B, T), int(K_max), dtype=torch.long, device=tokens.device)
     s_final = s.clone()
@@ -119,6 +124,7 @@ def forward_proprioceptive_gpu(
 
     p_prev: Optional[torch.Tensor] = None
     prev_tau: Optional[torch.Tensor] = None
+    tau1_ref: Optional[torch.Tensor] = None
 
     for k in range(1, int(K_max) + 1):
         s_next, _ = model._step_block(top_blk, s, s_before_top)
@@ -127,6 +133,8 @@ def forward_proprioceptive_gpu(
             tau_m = d_head.mean(dim=-1)                          # [B, T]
             tau_x = d_head.max(dim=-1).values                    # [B, T]
             rho_k = torch.ones_like(tau_m) if prev_tau is None else (tau_m / (prev_tau + 1e-6))
+            if tau1_ref is None:
+                tau1_ref = tau_m
 
         tau_mean_hist.append(tau_m)
         tau_max_hist.append(tau_x)
@@ -149,9 +157,12 @@ def forward_proprioceptive_gpu(
                 js_hist.append(0.5 * (kl1 + kl2).clamp(min=0.0))
             p_prev = p_k
 
-        if halt_eps is not None:
+        if use_halt:
             osc_brake = (k >= 2) & (k >= min_k) & (rho_k > float(rho_brake))
-            conv_halt = (k >= min_k) & (tau_m <= float(halt_eps))
+            if rel_halt_eps is not None:
+                conv_halt = (k >= 2) & (k >= min_k) & ((tau_m / (tau1_ref + 1e-6)) <= float(rel_halt_eps))
+            else:
+                conv_halt = (k >= min_k) & (tau_m <= float(halt_eps))
             newly_osc = osc_brake & (~halted)
             newly_conv = conv_halt & (~halted) & (~newly_osc)
 
@@ -171,7 +182,7 @@ def forward_proprioceptive_gpu(
         prev_tau = tau_m
         s = s_next
 
-    if halt_eps is not None and (~halted).any():
+    if use_halt and (~halted).any():
         s_final = torch.where((~halted)[:, :, None, None], s, s_final)
 
     pre = tau_scale * s_final.reshape(B, T, model.d_model)
