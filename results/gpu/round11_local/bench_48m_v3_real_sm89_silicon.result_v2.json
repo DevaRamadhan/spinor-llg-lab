@@ -1,0 +1,50 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round11_local",
+  "experiment": "round11_48m_v3_sm89_silicon_bench",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "trotter_4x1_v3_bpe_48m_base",
+  "seed": 42,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 2,
+  "steps": 12500,
+  "wall_clock_s": 29.7,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 89915.4,
+  "peak_vram_mb": 522.0,
+  "metrics": {
+    "bf16_seq_B1x2048_tok_s": 50817.3,
+    "bf16_wy_ieee_B1x2048_tok_s": 77148.2,
+    "bf16_wy_tf32_B1x2048_tok_s": 89915.4,
+    "bf16_wy_tf32_B2x1024_tok_s": 94763.4,
+    "t5e_pc4_wy_ieee_B1x2048_tok_s": 80032.3,
+    "t5e_pt4_wy_ieee_B1x2048_tok_s": 69738.1,
+    "full_pt4_dh32_wy_ieee_B1x2048_tok_s": 79633.9,
+    "full_pt4_dh32_wy_tf32_B2x1024_tok_s": 94552.5,
+    "wy_ieee_vs_seq_max_diff": 1.38e-05,
+    "double_had32_fp32_logit_diff": 1.14e-05,
+    "real_48m_wiki_r6_bf16_k1": 1.4164,
+    "real_48m_wiki_r6_bf16_k2": 1.404,
+    "real_48m_code_bf16_k1": 0.5781,
+    "real_48m_code_bf16_k2": 0.5696,
+    "real_48m_code_full_pt4_id": 1.1907,
+    "real_48m_code_full_pt4_dh32": 0.6984,
+    "real_48m_code_dh32_error_cut_pct": 80.4,
+    "real_48m_wiki_r6_full_pt4_id": 1.6495,
+    "real_48m_wiki_r6_full_pt4_dh32": 1.5513
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": "/mnt/c/Users/IMBA PC/Project/Physics/Spinor-LLG-Lab/results/gpu/round11_local/trotter_4x1_v3_bpe_48m_base_s42.pt",
+  "extra": {
+    "weights_source": "colab_a100_checkpoint_strict_true",
+    "summary_json": "results/gpu/round11_local/bench_48m_v3_real_sm89_silicon.json"
+  }
+}

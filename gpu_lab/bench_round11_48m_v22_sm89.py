@@ -328,20 +328,39 @@ class TiedTrotterSpinorV22GPU(TiedTrotterSpinorV2GPU):
             s_next, h_loc = blk._cayley_overdamped_ref(s_half, h_nl + blk.ext_loc * s_half, blk.raw_alpha_loc)
         return s_next, h_loc
 
-    def forward(self, tokens: torch.Tensor, K: Optional[int] = None, return_state: bool = False) -> Dict[str, torch.Tensor]:
+    def forward(
+        self,
+        tokens: torch.Tensor,
+        K: Optional[int] = None,
+        return_state: bool = False,
+        K_top: int = 1,
+    ) -> Dict[str, torch.Tensor]:
         B, T = tokens.shape
+        kt = max(1, int(K_top))
         h_emb = self.embed(tokens).reshape(B, T, self.n_heads, 3)
         with torch.amp.autocast(device_type=tokens.device.type, enabled=False):
             s0 = normalize_s2(h_emb.float())
             s = s0
+            fp_delta_last = torch.tensor(0.0, device=s.device, dtype=torch.float32)
         h_last = h_emb.float()
+        n_layers = len(self.blocks)
         for idx, blk in enumerate(self.blocks):
             h_anc = s0 if idx == 0 else s
-            s, h_last = self._step_block(blk, s, h_anc)
+            if idx < n_layers - 1:
+                s, h_last = self._step_block(blk, s, h_anc)
+            else:
+                s_prev_tick = s
+                for k_i in range(1, kt + 1):
+                    s_next, h_last = self._step_block(blk, s_prev_tick, h_anc)
+                    if k_i >= 2:
+                        with torch.amp.autocast(device_type=tokens.device.type, enabled=False):
+                            fp_delta_last = (s_next.float() - s_prev_tick.float()).norm(dim=-1).mean()
+                    s_prev_tick = s_next
+                s = s_prev_tick
         s_flat = s.reshape(B, T, self.d_model)
         pre = self.tau_out.clamp(0.25, 10.0) * s_flat
         logits = self.readout(pre)
-        res: Dict[str, torch.Tensor] = {"logits": logits}
+        res: Dict[str, torch.Tensor] = {"logits": logits, "fp_delta_last": fp_delta_last}
         if return_state:
             res["state"] = s
             res["pre_readout"] = pre
@@ -444,21 +463,59 @@ def bench_throughput_sm89(
 
 
 @torch.no_grad()
+def eval_wiki_exp23a_gpu(
+    model: nn.Module,
+    tok: PureByteLevelBPE,
+    device: torch.device,
+    K_top: int = 1,
+    seq_len: int = 160,
+    use_bf16: bool = True,
+) -> Dict[str, float]:
+    """Exact Exp 23A / Phase 11.2 apples-to-apples WIKI_BLOCKS_R6 second-half `seq_len=160` BPB & PPL on GPU."""
+    model.eval()
+    xs, ys = [], []
+    tb, tt = 0, 0
+    for txt in WIKI_BLOCKS_R6:
+        ids = tok.encode_ids(txt)
+        xs.append(ids[:seq_len])
+        ys.append(ids[1 : seq_len + 1])
+        tb += len(tok.decode_ids(ids[seq_len // 2 + 1 : seq_len + 1]).encode("utf-8"))
+        tt += seq_len // 2
+    x_eval = torch.tensor(xs, dtype=torch.long, device=device)
+    y_eval = torch.tensor(ys, dtype=torch.long, device=device)
+    bpt = tb / float(tt)
+    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
+        out = model(x_eval, K_top=K_top, return_state=True) if isinstance(model, TiedTrotterSpinorV22GPU) else model(x_eval, return_state=True)
+    lg = out["logits"].float()
+    half = seq_len // 2
+    nll = float(F.cross_entropy(lg[:, half:].reshape(-1, lg.size(-1)), y_eval[:, half:].reshape(-1)).item())
+    bpb = nll / (bpt * math.log(2.0))
+    norm_drift = float((out["state"].norm(dim=-1) - 1.0).abs().max().item())
+    fp_d = float(out["fp_delta_last"].item()) if "fp_delta_last" in out else 0.0
+    return {
+        "bpb": round(bpb, 4),
+        "ppl": round(math.exp(nll), 2),
+        "fp_delta_last": round(fp_d, 4),
+        "norm_drift": float(f"{norm_drift:.2e}"),
+    }
+
+
+@torch.no_grad()
 def eval_multidomain_bpb_gpu(
     model: nn.Module,
     tok: PureByteLevelBPE,
     device: torch.device,
     max_len: int = 160,
     use_bf16: bool = True,
+    K_top: int = 1,
 ) -> Dict[str, float]:
     model.eval()
     domains = {
-        "wiki_r6": WIKI_BLOCKS_R6[:3],
         "english_stem": ENGLISH_STEM_BLOCKS,
         "python_code": PYTHON_CODE_BLOCKS,
         "symbolic_math": MATH_BLOCKS,
     }
-    out = {}
+    out = {"wiki_r6_a2a": eval_wiki_exp23a_gpu(model, tok, device, K_top=K_top, seq_len=max_len, use_bf16=use_bf16)["bpb"]}
     for dn, txts in domains.items():
         tot_nll, tot_bytes = 0.0, 0
         for txt in txts:
@@ -468,7 +525,7 @@ def eval_multidomain_bpb_gpu(
             x = torch.tensor([ids[:-1]], dtype=torch.long, device=device)
             y = torch.tensor([ids[1:]], dtype=torch.long, device=device)
             with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_bf16):
-                logits = model(x)["logits"].float()
+                logits = (model(x, K_top=K_top) if isinstance(model, TiedTrotterSpinorV22GPU) else model(x))["logits"].float()
             tot_nll += float(F.cross_entropy(logits.reshape(-1, logits.size(-1)), y.reshape(-1), reduction="sum").item())
             tot_bytes += max(1, len(tok.decode_ids(ids[1:]).encode("utf-8")))
         out[dn] = round((tot_nll / math.log(2.0)) / float(tot_bytes), 4)
@@ -477,7 +534,8 @@ def eval_multidomain_bpb_gpu(
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--ckpt", type=str, default="", help="Path to downloaded trotter_4x1_v22_bpe_48m_s42.pt")
+    ap.add_argument("--ckpt", type=str, default="", help="Path to downloaded trotter_4x1_v3_bpe_48m_base_s42.pt (or v2.2)")
+    ap.add_argument("--agent-ckpt", type=str, default="", help="Optional path to trotter_4x1_v3_bpe_48m_agent_s42.pt")
     ap.add_argument("--out-dir", type=str, default="")
     args = ap.parse_args()
 
@@ -491,6 +549,7 @@ def main():
     ckpt_path = args.ckpt
     if not ckpt_path:
         for cand in [
+            os.path.join(_REPO_ROOT, "results", "gpu", "round11_local", "trotter_4x1_v3_bpe_48m_base_s42.pt"),
             os.path.join(_REPO_ROOT, "results", "gpu", "round8", "track8c", "trotter_4x1_v22_bpe_48m_s42.pt"),
             os.path.join(_REPO_ROOT, "results", "gpu", "round11_local", "trotter_4x1_v22_bpe_48m_s42.pt"),
         ]:
@@ -597,9 +656,15 @@ def main():
             "BF16_WY_ieee_fusedDM", "T5E_PC_PTk_W4_WY_ieee", "T5E_PT_W4_WY_ieee",
             "Full_PT_W4_Identity_WY_ieee", "Full_PT_W4_DoubleHad32_WY_ieee", "Full_PC_PTk_W4_DoubleHad32_WY_ieee",
         ):
-            bpb_row = eval_multidomain_bpb_gpu(mod, tok, device, max_len=160, use_bf16=True)
+            bpb_row = eval_multidomain_bpb_gpu(mod, tok, device, max_len=160, use_bf16=True, K_top=1)
             bpb_48m_table[label] = bpb_row
-            bpb_str = f" | WikiR6={bpb_row['wiki_r6']:.4f} Code={bpb_row['python_code']:.4f} Math={bpb_row['symbolic_math']:.4f}"
+            bpb_str = (
+                f" | WikiR6={bpb_row['wiki_r6_a2a']:.4f} STEM={bpb_row['english_stem']:.4f} "
+                f"Code={bpb_row['python_code']:.4f} Math={bpb_row['symbolic_math']:.4f}"
+            )
+            if label in ("BF16_WY_ieee_fusedDM", "Full_PT_W4_DoubleHad32_WY_ieee"):
+                bpb_k2 = eval_multidomain_bpb_gpu(mod, tok, device, max_len=160, use_bf16=True, K_top=2)
+                bpb_48m_table[f"{label}_K2"] = bpb_k2
 
         print(
             f"    {label:36s} | B1x2048: {b1['tok_per_s']:8.1f} tok/s ({b1['peak_vram_mb']:6.1f} MB) | "
@@ -609,6 +674,58 @@ def main():
         if kind == "sm89":
             del mod
             torch.cuda.empty_cache()
+
+    # 2b. Real-Weight `K_top = 1, 2, 4, 8` Test-Time Compute & Optional `agent_s42.pt` SM 8.9 Check!
+    ktop_48m_base: Dict[str, Any] = {}
+    agent_48m_check: Dict[str, Any] = {"available": False}
+    if is_real_48m and tok is not None:
+        m48.set_exec_mode("wy_ieee", fuse_dm=True)
+        for kt in (1, 2, 4, 8):
+            ktop_48m_base[f"K{kt}"] = eval_wiki_exp23a_gpu(m48, tok, device, K_top=kt, seq_len=160, use_bf16=True)
+        print(
+            f"  [Real 48M Base K_top Sweep (BF16 SM 8.9)] "
+            + " | ".join(f"{k}={v['bpb']:.4f} (PPL {v['ppl']:.1f})" for k, v in ktop_48m_base.items()),
+            flush=True,
+        )
+        if "Full_PT_W4_Identity_WY_ieee" in bpb_48m_table and "Full_PT_W4_DoubleHad32_WY_ieee" in bpb_48m_table:
+            bf = bpb_48m_table["BF16_WY_ieee_fusedDM"]
+            id4 = bpb_48m_table["Full_PT_W4_Identity_WY_ieee"]
+            dh4 = bpb_48m_table["Full_PT_W4_DoubleHad32_WY_ieee"]
+            cuts = {
+                dn: round(100.0 * (1.0 - (dh4[dn] - bf[dn]) / max(id4[dn] - bf[dn], 1e-6)), 1)
+                for dn in bf
+            }
+            bpb_48m_table["DoubleHad32_Full_PT4_error_cut_pct"] = cuts
+            print(f"  [Real SM 8.9 DoubleHad32 Full-PT4 Error Cut %] {cuts}", flush=True)
+
+    if args.agent_ckpt and os.path.exists(args.agent_ckpt) and tok is not None:
+        m_ag, ag_src, _ = build_48m_v22_gpu(args.agent_ckpt)
+        ag_params, _ = count_params(m_ag)
+        m_ag = m_ag.to(device).eval().set_exec_mode("wy_ieee", fuse_dm=True)
+        ag_ktop = {f"K{kt}": eval_wiki_exp23a_gpu(m_ag, tok, device, K_top=kt, seq_len=160, use_bf16=True) for kt in (1, 2, 4)}
+        m_ag_pt4_dh = convert_v22_to_sm89_mode(m_ag, "int4_pt", "same", use_double_had32_readout=True).to(device).set_exec_mode("wy_ieee", fuse_dm=True)
+        ag_b1 = bench_throughput_sm89(m_ag_pt4_dh, 1, 2048, device)
+        ag_b2 = bench_throughput_sm89(m_ag_pt4_dh, 2, 1024, device)
+        ag_pt4_wiki = eval_wiki_exp23a_gpu(m_ag_pt4_dh, tok, device, K_top=1, seq_len=160, use_bf16=True)
+        agent_48m_check = {
+            "available": True,
+            "checkpoint_path": args.agent_ckpt,
+            "weights_source": ag_src,
+            "params_exact": int(ag_params),
+            "tau_out": round(float(m_ag.tau_out.item()), 4),
+            "wiki_r6_bf16_by_ktop": ag_ktop,
+            "wiki_r6_sm89_full_pt4_dh32_k1": ag_pt4_wiki,
+            "sm89_full_pt4_dh32_B1x2048": ag_b1,
+            "sm89_full_pt4_dh32_B2x1024": ag_b2,
+        }
+        print(
+            f"  [Real 48M Agent SM 8.9 Check] strict=True params={ag_params:,} tau_out={agent_48m_check['tau_out']} | "
+            f"WikiR6 BF16 K1/K2/K4={ag_ktop['K1']['bpb']:.4f}/{ag_ktop['K2']['bpb']:.4f}/{ag_ktop['K4']['bpb']:.4f} | "
+            f"Full-PT4+Had32 K1={ag_pt4_wiki['bpb']:.4f} @ {ag_b1['tok_per_s']:.1f} tok/s ({ag_b1['peak_vram_mb']:.1f} MB)",
+            flush=True,
+        )
+        del m_ag_pt4_dh, m_ag
+        torch.cuda.empty_cache()
 
     # 3. Real-Weight SM 8.9 `SM89DoubleHad32IntLinear` Verification on Local `32.00M v2.1` Checkpoint!
     #    (Confirms our real SM 8.9 hardware DoubleHad32 kernel reproduces Cloud Exp 23A's real-weight W4 gain!)
@@ -641,16 +758,16 @@ def main():
         }
         print(
             f"  [Real-Weight 32M v2.1 SM 8.9 DoubleHad32 Proof (WikiR6)]\n"
-            f"    BF16={real_32m_sm89_had['BF16']['wiki_r6']:.4f} | "
-            f"SM89 Full-PC4 Id={real_32m_sm89_had['SM89_Full_PC_PTk_W4_Identity']['wiki_r6']:.4f} -> Had32={real_32m_sm89_had['SM89_Full_PC_PTk_W4_DoubleHad32']['wiki_r6']:.4f} | "
-            f"SM89 Full-PT4 Id={real_32m_sm89_had['SM89_Full_PT_W4_Identity']['wiki_r6']:.4f} -> Had32={real_32m_sm89_had['SM89_Full_PT_W4_DoubleHad32']['wiki_r6']:.4f} | "
+            f"    BF16={real_32m_sm89_had['BF16']['wiki_r6_a2a']:.4f} | "
+            f"SM89 Full-PC4 Id={real_32m_sm89_had['SM89_Full_PC_PTk_W4_Identity']['wiki_r6_a2a']:.4f} -> Had32={real_32m_sm89_had['SM89_Full_PC_PTk_W4_DoubleHad32']['wiki_r6_a2a']:.4f} | "
+            f"SM89 Full-PT4 Id={real_32m_sm89_had['SM89_Full_PT_W4_Identity']['wiki_r6_a2a']:.4f} -> Had32={real_32m_sm89_had['SM89_Full_PT_W4_DoubleHad32']['wiki_r6_a2a']:.4f} | "
             f"B1x2048 tok/s: Id={real_32m_sm89_had['B1x2048_Full_PT_W4_Identity']['tok_per_s']} vs Had32={real_32m_sm89_had['B1x2048_Full_PT_W4_DoubleHad32']['tok_per_s']}",
             flush=True,
         )
 
     wall_s = round(time.perf_counter() - t0, 1)
     summary = {
-        "experiment": "round11_48m_v22_sm89_silicon_bench",
+        "experiment": "round11_48m_v3_sm89_silicon_bench" if is_real_48m else "round11_48m_v22_sm89_silicon_bench",
         "hardware": f"{torch.cuda.get_device_name(0)} (SM 8.9)",
         "params_exact": int(n_params),
         "d_model": int(m48.d_model),
@@ -659,23 +776,26 @@ def main():
         "parity_48m_v22": parity_48m,
         "silicon_throughput_vram_48m": silicon_table,
         "multidomain_bpb_48m_sm89": bpb_48m_table if is_real_48m else "awaiting_colab_48m_pt_download",
+        "ktop_sweep_48m_base_sm89": ktop_48m_base,
+        "agent_48m_v3_sm89_check": agent_48m_check,
         "real_32m_v21_sm89_double_had32_proof": real_32m_sm89_had,
         "wall_s": wall_s,
     }
-    out_json = os.path.join(out_dir, "bench_48m_v22_sm89_silicon.json")
+    out_name = "bench_48m_v3_real_sm89_silicon.json" if is_real_48m else "bench_48m_v22_sm89_silicon.json"
+    out_json = os.path.join(out_dir, out_name)
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
     rec = make_receipt_v2(
         sprint="round11_local",
-        experiment="round11_48m_v22_sm89_silicon_bench",
+        experiment=summary["experiment"],
         env="local_pc_rtx4060_sm89_wsl2",
-        model="trotter_4x1_v22_bpe_48m",
+        model="trotter_4x1_v3_bpe_48m_base" if is_real_48m else "trotter_4x1_v22_bpe_48m",
         seed=42,
         params_neural=int(n_params),
         train_seq_len=1024,
-        K_train=1,
-        steps=3000 if is_real_48m else 0,
+        K_train=2 if is_real_48m else 1,
+        steps=12500 if is_real_48m else 0,
         wall_clock_s=wall_s,
         tokens_per_sec_train=0.0,
         tokens_per_sec_eval=silicon_table["BF16_WY_tf32_fusedDM"]["B1x2048"]["tok_per_s"],
@@ -691,18 +811,26 @@ def main():
             "full_pt4_dh32_wy_tf32_B2x1024_tok_s": silicon_table["Full_PT_W4_DoubleHad32_WY_tf32"]["B2x1024"]["tok_per_s"],
             "wy_ieee_vs_seq_max_diff": parity_48m["wy_ieee_fused_dm_vs_seq_max_diff"],
             "double_had32_fp32_logit_diff": parity_48m["double_had32_fp32_logit_invariance_diff"],
-            **({"real_48m_wiki_r6_bf16": bpb_48m_table["BF16_WY_ieee_fusedDM"]["wiki_r6"],
-                "real_48m_wiki_r6_full_pt4_id": bpb_48m_table["Full_PT_W4_Identity_WY_ieee"]["wiki_r6"],
-                "real_48m_wiki_r6_full_pt4_dh32": bpb_48m_table["Full_PT_W4_DoubleHad32_WY_ieee"]["wiki_r6"]}
-               if is_real_48m and bpb_48m_table else {}),
+            **({
+                "real_48m_wiki_r6_bf16_k1": bpb_48m_table["BF16_WY_ieee_fusedDM"]["wiki_r6_a2a"],
+                "real_48m_wiki_r6_bf16_k2": bpb_48m_table["BF16_WY_ieee_fusedDM_K2"]["wiki_r6_a2a"],
+                "real_48m_code_bf16_k1": bpb_48m_table["BF16_WY_ieee_fusedDM"]["python_code"],
+                "real_48m_code_bf16_k2": bpb_48m_table["BF16_WY_ieee_fusedDM_K2"]["python_code"],
+                "real_48m_code_full_pt4_id": bpb_48m_table["Full_PT_W4_Identity_WY_ieee"]["python_code"],
+                "real_48m_code_full_pt4_dh32": bpb_48m_table["Full_PT_W4_DoubleHad32_WY_ieee"]["python_code"],
+                "real_48m_code_dh32_error_cut_pct": bpb_48m_table["DoubleHad32_Full_PT4_error_cut_pct"]["python_code"],
+                "real_48m_wiki_r6_full_pt4_id": bpb_48m_table["Full_PT_W4_Identity_WY_ieee"]["wiki_r6_a2a"],
+                "real_48m_wiki_r6_full_pt4_dh32": bpb_48m_table["Full_PT_W4_DoubleHad32_WY_ieee"]["wiki_r6_a2a"],
+            } if is_real_48m and bpb_48m_table else {}),
         },
         checkpoint_path=ckpt_path if is_real_48m else None,
         extra={
             "weights_source": weights_source,
-            "summary_json": "results/gpu/round11_local/bench_48m_v22_sm89_silicon.json",
+            "summary_json": f"results/gpu/round11_local/{out_name}",
         },
     )
-    rp = os.path.join(out_dir, "bench_48m_v22_sm89_silicon.result_v2.json")
+    rp_name = "bench_48m_v3_real_sm89_silicon.result_v2.json" if is_real_48m else "bench_48m_v22_sm89_silicon.result_v2.json"
+    rp = os.path.join(out_dir, rp_name)
     save_receipt_v2(rec, rp)
     ok, errs = validate_receipt_v2(rp)
     assert ok and not errs, f"Receipt validation failed: {errs}"

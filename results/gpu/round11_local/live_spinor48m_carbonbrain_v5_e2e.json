@@ -1,0 +1,420 @@
+{
+  "experiment": "round11_live_spinor48m_carbonbrain_v5_e2e",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9) + Ryzen 7600X / 32 GB DDR5",
+  "agent_precision": "full_pt4_dh32",
+  "peak_vram_mb": 374.4,
+  "ddr5_ram_1m_docs": {
+    "sem_132B_1M_mib": 125.89,
+    "sem_coarse_mib": 0.133,
+    "csr_500k_mib": 11.44,
+    "bloom_1MiB_plus_fg_mib": 1.008,
+    "total_ddr5_mib": 138.47,
+    "pct_of_32gb_ddr5": 0.423
+  },
+  "live_closed_loop_1m_ddr5": {
+    "RegB_ID": {
+      "overall_acc_pct": 100.0,
+      "by_family": {
+        "lookup_1tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "chain_2tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "math_3tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "retry_4tool": {
+          "acc_pct": 100.0,
+          "n": 4,
+          "verified_branch_pct": 100.0
+        },
+        "evicted_escalate": {
+          "acc_pct": 100.0,
+          "n": 4,
+          "verified_branch_pct": 100.0
+        }
+      },
+      "routes_exercised": {
+        "ACTIVE_EXACT_CSR": 32,
+        "OOKB_EMPTY": 4,
+        "EVICTED_BLOOM": 4,
+        "COLD_DISK_HIT": 4
+      },
+      "median_gpu_ms": 660.67,
+      "median_ddr5_ms": 0.0621,
+      "sample_traces": [
+        {
+          "regime": "RegB_ID",
+          "family": "lookup_1tool",
+          "ok": true,
+          "expected": "100",
+          "prompt": "<Q> Find the metric of Billboard-482. </Q>",
+          "answer": "100",
+          "routes": [
+            "ACTIVE_EXACT_CSR"
+          ],
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Billboard-482",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0382,
+              "payload": "Record: Billboard-482 metric is 100."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "100"
+            }
+          ],
+          "final_tokens": 111,
+          "gpu_ms": 414.87,
+          "ddr5_ms": 0.0382,
+          "wall_ms": 416.68
+        },
+        {
+          "regime": "RegB_ID",
+          "family": "chain_2tool",
+          "ok": true,
+          "expected": "892",
+          "prompt": "<Q> Follow the link from Television-402 and find its metric. </Q>",
+          "answer": "892",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Television-402",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0661,
+              "payload": "Record: Television-402 links to Americans-615."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Americans-615",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0364,
+              "payload": "Record: Americans-615 metric is 892."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "892"
+            }
+          ],
+          "final_tokens": 198,
+          "gpu_ms": 442.86,
+          "ddr5_ms": 0.1025,
+          "wall_ms": 445.17
+        },
+        {
+          "regime": "RegB_ID",
+          "family": "math_3tool",
+          "ok": true,
+          "expected": "922",
+          "prompt": "<Q> Add the metrics of Withd-129 and Styles-264. </Q>",
+          "answer": "922",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Withd-129",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.028,
+              "payload": "Record: Withd-129 metric is 202."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Styles-264",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0354,
+              "payload": "Record: Styles-264 metric is 720."
+            },
+            {
+              "tool": "CALL_CALC",
+              "expr": "202 + 720",
+              "result": 922
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "922"
+            }
+          ],
+          "final_tokens": 215,
+          "gpu_ms": 671.34,
+          "ddr5_ms": 0.0635,
+          "wall_ms": 674.41
+        }
+      ]
+    },
+    "RegA_OOV": {
+      "overall_acc_pct": 90.0,
+      "by_family": {
+        "lookup_1tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "chain_2tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "math_3tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "retry_4tool": {
+          "acc_pct": 75.0,
+          "n": 4,
+          "verified_branch_pct": 75.0
+        },
+        "evicted_escalate": {
+          "acc_pct": 75.0,
+          "n": 4,
+          "verified_branch_pct": 75.0
+        }
+      },
+      "routes_exercised": {
+        "ACTIVE_EXACT_CSR": 26,
+        "ACTIVE_SEMANTIC_132B": 5,
+        "OOKB_EMPTY": 8,
+        "EVICTED_BLOOM": 4,
+        "COLD_MISS": 1,
+        "COLD_DISK_HIT": 3
+      },
+      "median_gpu_ms": 550.99,
+      "median_ddr5_ms": 0.0607,
+      "sample_traces": [
+        {
+          "regime": "RegA_OOV",
+          "family": "lookup_1tool",
+          "ok": true,
+          "expected": "151",
+          "prompt": "<Q> Find the metric of Match-678. </Q>",
+          "answer": "151",
+          "routes": [
+            "ACTIVE_EXACT_CSR"
+          ],
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Match-678",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.024,
+              "payload": "Record: Match-678 metric is 151."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "151"
+            }
+          ],
+          "final_tokens": 106,
+          "gpu_ms": 250.85,
+          "ddr5_ms": 0.024,
+          "wall_ms": 251.94
+        },
+        {
+          "regime": "RegA_OOV",
+          "family": "chain_2tool",
+          "ok": true,
+          "expected": "316",
+          "prompt": "<Q> Follow the link from Simpsons-951 and find its metric. </Q>",
+          "answer": "316",
+          "routes": [
+            "ACTIVE_SEMANTIC_132B",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Billboard-951",
+              "route": "ACTIVE_SEMANTIC_132B",
+              "score": 0.6231,
+              "ddr5_ms": 0.252,
+              "payload": "Record: Simpsons-951 links to Firm-773."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Firm-773",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0317,
+              "payload": "Record: Firm-773 metric is 316."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "316"
+            }
+          ],
+          "final_tokens": 215,
+          "gpu_ms": 625.2,
+          "ddr5_ms": 0.2836,
+          "wall_ms": 664.46
+        },
+        {
+          "regime": "RegA_OOV",
+          "family": "math_3tool",
+          "ok": true,
+          "expected": "948",
+          "prompt": "<Q> Add the metrics of Stages-176 and Captain-693. </Q>",
+          "answer": "948",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_SEMANTIC_132B"
+          ],
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Stages-176",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0235,
+              "payload": "Record: Stages-176 metric is 164."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Super-693",
+              "route": "ACTIVE_SEMANTIC_132B",
+              "score": 0.5189,
+              "ddr5_ms": 0.2522,
+              "payload": "Record: Captain-693 metric is 784."
+            },
+            {
+              "tool": "CALL_CALC",
+              "expr": "164 + 784",
+              "result": 948
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "948"
+            }
+          ],
+          "final_tokens": 196,
+          "gpu_ms": 450.86,
+          "ddr5_ms": 0.2757,
+          "wall_ms": 464.03
+        }
+      ]
+    }
+  },
+  "path2_live_semantic_132B_paraphrase": {
+    "n_cases": 8,
+    "routed_via_132B_swar_pct": 87.5,
+    "closed_loop_e2e_acc_pct": 50.0,
+    "median_1m_132B_ddr5_ms": 0.2455,
+    "traces": [
+      {
+        "query": "stellar hydrogen fusion",
+        "expected": "412",
+        "got": "412",
+        "ok": true,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.2292
+      },
+      {
+        "query": "moon ocean tides",
+        "expected": "685",
+        "got": null,
+        "ok": false,
+        "routes": [],
+        "ddr5_ms": 0.0
+      },
+      {
+        "query": "superconducting quantum superposition",
+        "expected": "273",
+        "got": "273",
+        "ok": true,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.251
+      },
+      {
+        "query": "brain axon glial insulation",
+        "expected": "519",
+        "got": "347",
+        "ok": false,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.2479
+      },
+      {
+        "query": "volcanic plate subduction",
+        "expected": "834",
+        "got": "519",
+        "ok": false,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.2421
+      },
+      {
+        "query": "biochemical protein catalyst",
+        "expected": "347",
+        "got": "347",
+        "ok": true,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.2431
+      },
+      {
+        "query": "optical glass refraction",
+        "expected": "921",
+        "got": "834",
+        "ok": false,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.2738
+      },
+      {
+        "query": "constant time hash dictionary",
+        "expected": "168",
+        "got": "168",
+        "ok": true,
+        "routes": [
+          "ACTIVE_SEMANTIC_132B"
+        ],
+        "ddr5_ms": 0.2527
+      }
+    ]
+  },
+  "exp24f_gpu_24topics_parity": {
+    "raw_fp32_4224B": {
+      "top1_pct": 45.8,
+      "top3_pct": 83.3,
+      "mrr": 0.6546
+    },
+    "raw_1bit_132B_fwht": {
+      "top1_pct": 50.0,
+      "top3_pct": 75.0,
+      "mrr": 0.658
+    },
+    "ookb_auroc_132B": 0.875
+  },
+  "memory_telemetry": {
+    "queries": 90,
+    "exact_csr_hits": 58,
+    "semantic_132b_hits": 12,
+    "evicted_bloom_escalations": 8,
+    "cold_disk_hits": 7,
+    "ookb_empty": 12
+  },
+  "wall_s": 32.6
+}

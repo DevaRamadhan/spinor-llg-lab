@@ -1,0 +1,41 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round11_local",
+  "experiment": "round11_live_spinor48m_carbonbrain_v5_e2e",
+  "env": "local_pc_rtx4060_sm89_ryzen7600x_32gb",
+  "model": "spinor48m_v3_full_pt4_dh32_plus_cbv5_1m",
+  "seed": 11480,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 138.47,
+  "train_seq_len": 1024,
+  "K_train": 2,
+  "steps": 1200,
+  "wall_clock_s": 32.6,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 374.4,
+  "metrics": {
+    "regB_live_1m_overall_acc_pct": 100.0,
+    "regB_evicted_branch_pct": 100.0,
+    "regB_ookb_retry_branch_pct": 100.0,
+    "regA_oov_live_1m_overall_acc_pct": 90.0,
+    "path2_semantic_132B_routed_pct": 87.5,
+    "path2_semantic_132B_e2e_acc_pct": 50.0,
+    "path2_semantic_1m_ddr5_ms": 0.2455,
+    "exp24f_gpu_132B_top1_pct": 50.0,
+    "exp24f_gpu_132B_top3_pct": 75.0,
+    "exp24f_gpu_132B_ookb_auroc": 0.875,
+    "med_ddr5_ms_regB": 0.0621
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round11_local/live_spinor48m_carbonbrain_v5_e2e.json"
+  }
+}
