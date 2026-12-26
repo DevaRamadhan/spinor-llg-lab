@@ -1,0 +1,64 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round9_preflight_cirno_v22",
+  "experiment": "exp23b_v22_surgical_cirno_showdown",
+  "env": "cloud_cpu_4core",
+  "model": "m1_v21_wsd_swa_guard",
+  "seed": 42,
+  "params_neural": 495889,
+  "params_q15_kb": 968.53,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 56,
+  "K_train": 1,
+  "steps": 420,
+  "wall_clock_s": 254.1,
+  "tokens_per_sec_train": 729.9,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "regB_1x_2x_4x_and_regA_oov_v22_surgical",
+    "val_1x": 1.0,
+    "val_2x": 0.9688,
+    "val_4x": 0.6875,
+    "val_8x": null,
+    "ood_drop_4x": 0.3125,
+    "q15_metric": null,
+    "w8a8_metric": null,
+    "w4a4_metric": 0.6562,
+    "regB_2x_nonmarkov_math": 0.875,
+    "regA_oov_1x_fp32": 0.9062,
+    "regA_oov_4x_fp32": 0.5938,
+    "regA_oov_1x_full_pt_w4": 0.9375,
+    "prose_pre_fp32_bpb": 2.99,
+    "prose_retention_bpb": 2.9556
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "config": {
+      "signed_mobius": false,
+      "dm_chiral": false,
+      "sel_kron_pre": false,
+      "wsd_swa": true,
+      "guard": true
+    },
+    "flops_per_tok_k": 982.4,
+    "peak_s_act": 9.06,
+    "peak_kappa4": 7.56,
+    "so3_kick": {
+      "sphere_norm_drift": 4.768e-07,
+      "kick_ratios_by_layer": [
+        0.7399,
+        0.6399,
+        0.5635,
+        0.4954
+      ],
+      "kick_final_ratio": 0.4954,
+      "lyap_per_layer": -0.1756
+    },
+    "extra_physics": {}
+  },
+  "checkpoint_path": null
+}

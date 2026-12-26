@@ -1,0 +1,87 @@
+{
+  "experiment": "exp23c_slop_filter_and_carbonbrain_v5",
+  "slop_filter": {
+    "clean_domains": {
+      "wiki_stem": {
+        "kept": 10,
+        "total": 10,
+        "false_reject_pct": 0.0
+      },
+      "python_code": {
+        "kept": 10,
+        "total": 10,
+        "false_reject_pct": 0.0
+      },
+      "json_payloads": {
+        "kept": 10,
+        "total": 10,
+        "false_reject_pct": 0.0
+      },
+      "symbolic_math": {
+        "kept": 10,
+        "total": 10,
+        "false_reject_pct": 0.0
+      },
+      "tool_agent": {
+        "kept": 10,
+        "total": 10,
+        "false_reject_pct": 0.0
+      }
+    },
+    "slop_domains": {
+      "ai_refusal_slop": {
+        "purged": 10,
+        "total": 10,
+        "purge_pct": 100.0
+      },
+      "preachy_filler": {
+        "purged": 10,
+        "total": 10,
+        "purge_pct": 100.0
+      },
+      "web_seo_boilerplate": {
+        "purged": 10,
+        "total": 10,
+        "purge_pct": 100.0
+      },
+      "repetition_loops": {
+        "purged": 10,
+        "total": 10,
+        "purge_pct": 100.0
+      },
+      "opaque_hex_dumps": {
+        "purged": 10,
+        "total": 10,
+        "purge_pct": 100.0
+      }
+    },
+    "overall_clean_false_reject_pct": 0.0,
+    "overall_slop_purge_pct": 100.0
+  },
+  "dyadic_binary_merge_pinsker": {
+    "n_blocks": 53,
+    "popcount_buckets": 4,
+    "n_rem_buckets_after_sub": 3,
+    "exact_token_coverage": true,
+    "jensen_z_hat_le_z": true,
+    "kl_identity_err_fp64": 2.78e-17,
+    "actual_l2_err": 0.03153,
+    "pinsker_upper_bound": 0.6599,
+    "pinsker_holds": true
+  },
+  "carbonbrain_v5_simhash": {
+    "n_paraphrase_pairs": 16,
+    "bytes_per_passage_1bit": 108,
+    "compression_vs_fp32": 32.0,
+    "ram_100k_passages_mb": 10.3,
+    "lexical_4char_stem_top1": 0.3125,
+    "spinor_fp32_cosine_top1": 0.3125,
+    "spinor_fp32_cosine_top3": 0.625,
+    "simhash_1bit_axis_top1": 0.3125,
+    "simhash_1bit_axis_top3": 0.5625,
+    "simhash_1bit_hadamard_top1": 0.25,
+    "simhash_1bit_hadamard_top3": 0.5625,
+    "scan_100k_1bit_numpy_median_ms": 46.17
+  },
+  "wall_s": 40.9
+}

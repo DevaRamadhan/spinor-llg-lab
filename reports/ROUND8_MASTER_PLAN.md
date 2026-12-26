@@ -49,15 +49,14 @@ Round 7 (`48aac2c` → `3982d7c` → `c82d0c9`) achieved a decisive milestone on
    - Evaluate BOTH **Regime A (Zero-Shot OOV `575` unseen words)** AND **Regime B (`2.06M` entities)** across `1× / 2× / 4× OOD` (`BF16`, `T5E-PT-W4`, `T5E-PC-W4`, `Full-PT-W4`) + live `<ERR_EVICTED>` vs `<ERR_EMPTY>` discrimination!
    - Cloud runs independent pure-PyTorch CPU `strict=True` hostile audit (Phase 8.2), verifying Block 0–2 `γ^{500}` cluster survival and `4×` `v1` slot accuracy!
 
-3. **Phase 8.3 — Track 8C (`48.0M` Mixed FineWeb-Edu + Code + Math, `T_train = 1,024` — Gated on Owner Approval!):**
-   - **Gate 8B Prerequisite Status: PASSED (`eb2a3ef` audited `strict=True` in [`reports/round8_phase82_audit_and_cirno_synthesis.md`](file:///home/antigravity/DevaRamadhan/spinor-llg-lab/reports/round8_phase82_audit_and_cirno_synthesis.md))!**
-   - Only after the owner approves the `~200–300 MB` dataset download and `~1.5–2 hr` RTX 4060 training run:
-     - **Architecture Budget (`ea8602e` + `eb2a3ef` verified):** `v21_48m_4x1` (**`~47.99M` params**, `H=352, d=1056, d_ff=1309`, **`91.57 MB` dedup FP16** `< 100 MB` GitHub single-file audit cap, `5,598 MB` VRAM at `B_micro=8 × T=1,024` with `grad_accum=2`), keeping **FULL `(16, 16, 16, 16)` capacity accelerated by Phase 8.1b `WY C=32` Triton Prefill** (which already hit `110.2k tok/s = 2.66×` > ALiBi at `32M`, eliminating any need to shrink lower-layer `g=16`!) — or `(8, 8, 16, 16)` if VRAM/state margin prefers.
-     - **Adopted Clean-Room Cirno Upgrades (`Exp 22` Verified):**
-       1. **WSD LR Schedule (`5%` warmup → `75%` plateau → `20%` `1 - sqrt(q)` cooling quench)** for multi-domain pretraining.
-       2. **Clean-Room Refusal-Slop / Zero-MI Boilerplate Corpus Filtering** on the `~200–300 MB` **FineWeb-Edu + Python/JSON Code + GSM/Symbolic Math** mix (plus live `CarbonBrain v4.3` with the 1-line `_bg_hit` OR-fix + Python/Calc Sandbox!).
-       3. **Optional Pretraining-Only Selective Kronecker-Polar (`min(m, n) >= 64` body matrices ONLY; NEVER `gate_proj`, `o_gate`, `embed`, 1D scalars, or Stage-2 agent FT — gated on a 2-min sanity check!)** to capture `-42–61%` `S_act`/`κ₄` outlier reduction without under-training `β_t` gates.
-       4. **`Cayley–Möbius (ω > 0) + S_0` DEFERRED to Round 9** (needs signed zero-capable `ω` + copy-head decoupling first so it doesn't hurt Zero-Shot OOV copy).
+3. **Phase 8.3 — Track 8C (`48.0M` `TrotterSpinor v2.2` Solo Run: Mixed FineWeb-Edu + Code + Math, `T_train = 1,024`, ~1.5 hr RTX 4060):**
+   - **Prerequisites PASSED:** Gate 8B (`eb2a3ef` → `cb8b7ad`) AND Cloud Pre-Flight Theory Sprint `Exp 23A/B/C` ([`reports/round9_preflight_v22_and_track8c_lock.md`](file:///home/antigravity/DevaRamadhan/spinor-llg-lab/reports/round9_preflight_v22_and_track8c_lock.md))!
+   - **Locked Solo Scope (`~1.5 hr` GPU, `~250 MB` corpus download):** Run `48.0M` **solo first** (skip matched `48M` flat baseline upfront to conserve Local PC quota; `32M` matched dominance over `ALiBi-GPT` & `Flat-DeltaNet` is already proven).
+   - **Locked `TrotterSpinor v2.2` Spec (`Exp 23B` `m3` Champion):**
+     - `4×1` blocks, **`~47.99M` params** (`H=352, d=1056 = 33×32, d_ff=1309`, **`91.57 MB` dedup FP16** `< 100 MB` GitHub cap, `~5.6 GB` VRAM at `B_micro=8 × T=1,024, grad_accum=2`), FULL `(16,16,16,16)` + `WY C=32` Triton Prefill (or `(8,8,16,16)` if VRAM exceeds `6.5 GB`).
+     - **Dzyaloshinskii–Moriya (DM) Chiral Coupling (`+1,408` scalars = `0.003%` params, `0` extra matmuls):** `a_sp += (0.8 * tanh(dm_scale)) * cross3(s, s_prev)` (zero-init, zero-WD).
+     - **100% AdamW (NO Kronecker-Polar — falsified by `Exp 23B` `4×` collapse!)** + **WSD (`5%` warmup → `75%` plateau → `20%` `1 - sqrt(q)` quench)** + **SWA Tail Weight Averaging** (final `20%` quench) + **Stage-2 Contraction Guard (`v_id_skip, alpha_sp_res <= 1.25`)**.
+     - **Clean-Room Refusal-Slop Filter (`filter_track8c_doc`, `0%` clean false reject / `100%` slop purge)** on the `~250 MB` FineWeb-Edu (55%) + Python/JSON Code (25%) + GSM/Symbolic Math (20%) corpus + 1-line `_bg_hit` Bloom OR-fix + **Zero-Shot `double_hadamard_32` / `block_hadamard_32` readout rotation** (`d = 1056 = 33 × 32`) evaluated post-hoc!
 
 ---
 
