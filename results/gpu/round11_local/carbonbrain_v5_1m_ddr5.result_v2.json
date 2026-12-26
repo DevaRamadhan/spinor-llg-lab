@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round11_local",
+  "experiment": "round11_carbonbrain_v5_1m_ddr5",
+  "env": "local_pc_ryzen7600x_32gb_ddr5",
+  "model": "carbonbrain_v5_132B_numba_ddr5",
+  "seed": 1102,
+  "params_neural": 0,
+  "params_q15_kb": 0.0,
+  "external_ram_mb": 138.59,
+  "train_seq_len": 1056,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 6.59,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 10493.2,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "ram_1m_132B_mib": 125.89,
+    "scan_1m_132B_dyadic16_median_ms": 0.0953,
+    "scan_1m_32B_dyadic16_median_ms": 0.0343,
+    "scan_1m_132B_exact_median_ms": 2.738,
+    "scan_1m_32B_exact_median_ms": 0.183,
+    "needle_132B_top1_pct": 100.0,
+    "pinsker_bounds_hold": 1.0,
+    "pinsker_tightness_ratio": 0.0513,
+    "evicted_main_acc_pct": 100.0,
+    "evicted_bg_orfix_acc_pct": 100.0,
+    "e2e_4class_median_ms": 0.0308,
+    "e2e_4class_p95_ms": 0.11
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "hardware": "Ryzen 7600X + 32 GB DDR5 (Numba JIT SWAR)",
+    "target_sub_0p5ms_passed": true,
+    "target_sub_0p2ms_32B_passed": true,
+    "summary_json": "results/gpu/round11_local/carbonbrain_v5_1m_ddr5_bench.json"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round11_local",
+  "experiment": "exp24d_wsp_2of32_1p54m_scale",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "m_1p5m_wsp_hybrid_2of32",
+  "seed": 242,
+  "params_neural": 1530385,
+  "params_q15_kb": 2989.03,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 10,
+  "K_train": 6,
+  "steps": 260,
+  "wall_clock_s": 26.8,
+  "tokens_per_sec_train": 3104.5,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 485.3,
+  "metrics": {
+    "id_K4_fp32": 98.8,
+    "ot_K32_fp32": 100.0,
+    "ood_H12_fp32": 100.0,
+    "ot_K32_pt_w4": 100.0,
+    "ood_H12_pt_w4": 100.0,
+    "halt_H4_loops": 5.0,
+    "halt_H12_loops": 13.0,
+    "sphere_norm_err": 1.19e-07
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round11_local/exp24d_trotter_v3_rapid_gate.json"
+  }
+}

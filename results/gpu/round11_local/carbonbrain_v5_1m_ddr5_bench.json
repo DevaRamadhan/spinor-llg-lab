@@ -1,0 +1,145 @@
+{
+  "experiment": "round11_carbonbrain_v5_1m_ddr5_bench",
+  "hardware": "Ryzen 7600X + 32 GB DDR5 (Numba JIT SWAR)",
+  "n_docs": 1000000,
+  "fwht_double_hadamard_32_parity": {
+    "d1056": {
+      "max_abs_diff_vs_dense_U": 2.03e-06,
+      "single_query_fwht_median_ms": 0.0799
+    },
+    "d864": {
+      "max_abs_diff_vs_dense_U": 2.86e-06,
+      "single_query_fwht_median_ms": 0.0733
+    },
+    "d256": {
+      "max_abs_diff_vs_dense_U": 1.67e-06,
+      "single_query_fwht_median_ms": 0.0382
+    }
+  },
+  "ram_1m_132B_mib": 125.89,
+  "ram_1m_32B_mib": 30.52,
+  "exhaustive_1m_swar": {
+    "scan_132B_median_ms": 2.738,
+    "scan_132B_p95_ms": 3.156,
+    "scan_132B_throughput_docs_per_s": 365230095,
+    "scan_32B_median_ms": 0.183,
+    "scan_32B_p95_ms": 0.73,
+    "scan_32B_throughput_docs_per_s": 5464480874,
+    "speedup_32B_vs_cloud_numpy_131p76ms": 720.0
+  },
+  "dyadic_2level_1m_swar": {
+    "top_c_8": {
+      "docs_scanned_pct": 0.78,
+      "scan_132B_median_ms": 0.059,
+      "scan_132B_p95_ms": 0.1048,
+      "scan_132B_needle_top1_pct": 100.0,
+      "scan_132B_needle_top8_pct": 100.0,
+      "scan_32B_median_ms": 0.0216,
+      "scan_32B_p95_ms": 0.0411,
+      "scan_32B_needle_top1_pct": 100.0,
+      "scan_32B_needle_top8_pct": 100.0
+    },
+    "top_c_16": {
+      "docs_scanned_pct": 1.56,
+      "scan_132B_median_ms": 0.0953,
+      "scan_132B_p95_ms": 0.1091,
+      "scan_132B_needle_top1_pct": 100.0,
+      "scan_132B_needle_top8_pct": 100.0,
+      "scan_32B_median_ms": 0.0343,
+      "scan_32B_p95_ms": 0.0393,
+      "scan_32B_needle_top1_pct": 100.0,
+      "scan_32B_needle_top8_pct": 100.0
+    },
+    "top_c_32": {
+      "docs_scanned_pct": 3.12,
+      "scan_132B_median_ms": 0.182,
+      "scan_132B_p95_ms": 0.2098,
+      "scan_132B_needle_top1_pct": 100.0,
+      "scan_132B_needle_top8_pct": 100.0,
+      "scan_32B_median_ms": 0.0647,
+      "scan_32B_p95_ms": 0.0816,
+      "scan_32B_needle_top1_pct": 100.0,
+      "scan_32B_needle_top8_pct": 100.0
+    }
+  },
+  "dyadic_pinsker_certification": {
+    "n_clusters": 1023,
+    "n_docs_exact_check": 16368,
+    "n_dyadic_buckets": 10,
+    "n_queries": 32,
+    "beta": 14.0,
+    "all_jensen_hold": true,
+    "all_pinsker_bounds_hold": true,
+    "mean_l2_err": 0.02099,
+    "mean_pinsker_bound": 0.40416,
+    "mean_tightness_l2_over_bound": 0.0513,
+    "mean_top16_mass_frac": 0.9675
+  },
+  "unified_v5_v43_1m_fusion": {
+    "n_docs_semantic_table": 1000000,
+    "n_active_csr_docs": 500000,
+    "n_evicted_bloom_docs": 500000,
+    "bloom_main_fill_ratio": 0.1637,
+    "bloom_main_saturated": false,
+    "bloom_bg_fill_ratio": 0.0556,
+    "bg_hit_or_fix_verified": true,
+    "paraphrase_bloom_fp_failclosed_count": 1,
+    "paraphrase_bloom_fp_expected_rate_pct": 0.456,
+    "csr_build_s": 0.079,
+    "bloom_build_s": 0.005,
+    "ram_mib": {
+      "sem_132B_fine_mib": 125.89,
+      "sem_132B_coarse_mib": 0.133,
+      "v43_rare_stem_csr_mib": 11.44,
+      "v43_eviction_bloom_mib": 1.125,
+      "total_unified_ddr5_mib": 138.59,
+      "pct_of_32gb_ddr5": 0.423
+    },
+    "e2e_4class_median_ms": 0.0308,
+    "e2e_4class_p95_ms": 0.11,
+    "by_class": {
+      "active_exact_csr": {
+        "acc_pct": 100.0,
+        "median_ms": 0.0043,
+        "p95_ms": 0.0083
+      },
+      "evicted_bloom_main": {
+        "acc_pct": 100.0,
+        "median_ms": 0.0025,
+        "p95_ms": 0.0042
+      },
+      "evicted_bloom_bg_or_fix": {
+        "acc_pct": 100.0,
+        "median_ms": 0.0024,
+        "p95_ms": 0.0027
+      },
+      "active_semantic_paraphrase": {
+        "acc_pct": 98.4,
+        "median_ms": 0.097,
+        "p95_ms": 0.1113
+      },
+      "true_ookb_empty": {
+        "acc_pct": 100.0,
+        "median_ms": 0.0958,
+        "p95_ms": 0.1248
+      }
+    }
+  },
+  "real_32m_topic_parity": {
+    "available": true,
+    "checkpoint": "results/gpu/round8/track8a/trotter_4x1_v21_bpe_32m_s42.pt",
+    "max_1bit_sim_diff_fwht_vs_dense": 0.0,
+    "raw_32m_l3_fp32": {
+      "top1_pct": 29.2,
+      "top3_pct": 37.5,
+      "mrr": 0.4241
+    },
+    "raw_32m_l3_1bit_108B_fwht": {
+      "top1_pct": 20.8,
+      "top3_pct": 41.7,
+      "mrr": 0.3744
+    },
+    "raw_32m_l3_ookb_auroc": 0.6979
+  },
+  "wall_s": 6.59
+}

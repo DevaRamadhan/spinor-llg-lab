@@ -1,0 +1,41 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round11_local",
+  "experiment": "round11_48m_v22_sm89_silicon_bench",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "trotter_4x1_v22_bpe_48m",
+  "seed": 42,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 29.6,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 85874.7,
+  "peak_vram_mb": 522.0,
+  "metrics": {
+    "bf16_seq_B1x2048_tok_s": 51727.8,
+    "bf16_wy_ieee_B1x2048_tok_s": 85989.0,
+    "bf16_wy_tf32_B1x2048_tok_s": 85874.7,
+    "bf16_wy_tf32_B2x1024_tok_s": 94732.0,
+    "t5e_pc4_wy_ieee_B1x2048_tok_s": 92150.8,
+    "t5e_pt4_wy_ieee_B1x2048_tok_s": 86658.1,
+    "full_pt4_dh32_wy_ieee_B1x2048_tok_s": 87035.3,
+    "full_pt4_dh32_wy_tf32_B2x1024_tok_s": 94055.5,
+    "wy_ieee_vs_seq_max_diff": 1.91e-06,
+    "double_had32_fp32_logit_diff": 7.63e-06
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "weights_source": "synthetic_init_awaiting_colab_ckpt",
+    "summary_json": "results/gpu/round11_local/bench_48m_v22_sm89_silicon.json"
+  }
+}

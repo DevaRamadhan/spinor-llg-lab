@@ -1,0 +1,185 @@
+{
+  "experiment": "round11_48m_v22_sm89_silicon_bench",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "params_exact": 47996126,
+  "d_model": 1056,
+  "weights_source": "synthetic_init_awaiting_colab_ckpt",
+  "checkpoint_path": null,
+  "parity_48m_v22": {
+    "strict_true_cloud_cpu_load": true,
+    "gpu_seq_vs_cloud_cpu_max_diff": 3.81e-06,
+    "wy_ieee_fused_dm_vs_seq_max_diff": 1.91e-06,
+    "wy_tf32_fused_dm_vs_seq_max_diff": 0.0003,
+    "sphere_norm_drift": 6.56e-07,
+    "fast_gpu_had32_vs_dense_U_diff": 1.91e-06,
+    "double_had32_fp32_logit_invariance_diff": 7.63e-06
+  },
+  "silicon_throughput_vram_48m": {
+    "BF16_seq_eagerDM": {
+      "B1x2048": {
+        "ms_per_fwd": 39.592,
+        "tok_per_s": 51727.8,
+        "peak_vram_mb": 499.1
+      },
+      "B2x1024": {
+        "ms_per_fwd": 30.671,
+        "tok_per_s": 66772.9,
+        "peak_vram_mb": 499.1
+      }
+    },
+    "BF16_WY_ieee_fusedDM": {
+      "B1x2048": {
+        "ms_per_fwd": 23.817,
+        "tok_per_s": 85989.0,
+        "peak_vram_mb": 522.0
+      },
+      "B2x1024": {
+        "ms_per_fwd": 23.045,
+        "tok_per_s": 88868.4,
+        "peak_vram_mb": 522.1
+      }
+    },
+    "BF16_WY_tf32_fusedDM": {
+      "B1x2048": {
+        "ms_per_fwd": 23.849,
+        "tok_per_s": 85874.7,
+        "peak_vram_mb": 522.0
+      },
+      "B2x1024": {
+        "ms_per_fwd": 21.619,
+        "tok_per_s": 94732.0,
+        "peak_vram_mb": 522.1
+      }
+    },
+    "T5E_PC_PTk_W4_WY_ieee": {
+      "B1x2048": {
+        "ms_per_fwd": 22.224,
+        "tok_per_s": 92150.8,
+        "peak_vram_mb": 520.2
+      },
+      "B2x1024": {
+        "ms_per_fwd": 21.473,
+        "tok_per_s": 95376.9,
+        "peak_vram_mb": 520.2
+      }
+    },
+    "T5E_PC_PTk_W4_WY_tf32": {
+      "B1x2048": {
+        "ms_per_fwd": 20.878,
+        "tok_per_s": 98092.5,
+        "peak_vram_mb": 520.1
+      },
+      "B2x1024": {
+        "ms_per_fwd": 20.028,
+        "tok_per_s": 102254.8,
+        "peak_vram_mb": 520.1
+      }
+    },
+    "T5E_PT_W4_WY_ieee": {
+      "B1x2048": {
+        "ms_per_fwd": 23.633,
+        "tok_per_s": 86658.1,
+        "peak_vram_mb": 520.0
+      },
+      "B2x1024": {
+        "ms_per_fwd": 23.207,
+        "tok_per_s": 88250.7,
+        "peak_vram_mb": 520.0
+      }
+    },
+    "Full_PT_W4_Identity_WY_ieee": {
+      "B1x2048": {
+        "ms_per_fwd": 23.443,
+        "tok_per_s": 87361.7,
+        "peak_vram_mb": 512.6
+      },
+      "B2x1024": {
+        "ms_per_fwd": 22.479,
+        "tok_per_s": 91108.4,
+        "peak_vram_mb": 512.7
+      }
+    },
+    "Full_PT_W4_DoubleHad32_WY_ieee": {
+      "B1x2048": {
+        "ms_per_fwd": 23.531,
+        "tok_per_s": 87035.3,
+        "peak_vram_mb": 512.7
+      },
+      "B2x1024": {
+        "ms_per_fwd": 22.909,
+        "tok_per_s": 89396.3,
+        "peak_vram_mb": 512.7
+      }
+    },
+    "Full_PT_W4_DoubleHad32_WY_tf32": {
+      "B1x2048": {
+        "ms_per_fwd": 22.319,
+        "tok_per_s": 91761.0,
+        "peak_vram_mb": 512.7
+      },
+      "B2x1024": {
+        "ms_per_fwd": 21.774,
+        "tok_per_s": 94055.5,
+        "peak_vram_mb": 512.7
+      }
+    },
+    "Full_PC_PTk_W4_DoubleHad32_WY_ieee": {
+      "B1x2048": {
+        "ms_per_fwd": 22.669,
+        "tok_per_s": 90344.4,
+        "peak_vram_mb": 512.8
+      },
+      "B2x1024": {
+        "ms_per_fwd": 21.438,
+        "tok_per_s": 95530.9,
+        "peak_vram_mb": 512.8
+      }
+    }
+  },
+  "multidomain_bpb_48m_sm89": "awaiting_colab_48m_pt_download",
+  "real_32m_v21_sm89_double_had32_proof": {
+    "available": true,
+    "checkpoint": "results/gpu/round8/track8a/trotter_4x1_v21_bpe_32m_s42.pt",
+    "BF16": {
+      "wiki_r6": 1.7404,
+      "english_stem": 2.0797,
+      "python_code": 8.6319,
+      "symbolic_math": 3.2671
+    },
+    "SM89_Full_PT_W4_Identity": {
+      "wiki_r6": 1.79,
+      "english_stem": 2.1361,
+      "python_code": 8.8382,
+      "symbolic_math": 3.3453
+    },
+    "SM89_Full_PT_W4_DoubleHad32": {
+      "wiki_r6": 1.7952,
+      "english_stem": 2.1362,
+      "python_code": 8.6779,
+      "symbolic_math": 3.3249
+    },
+    "SM89_Full_PC_PTk_W4_Identity": {
+      "wiki_r6": 1.7576,
+      "english_stem": 2.0947,
+      "python_code": 8.5345,
+      "symbolic_math": 3.2733
+    },
+    "SM89_Full_PC_PTk_W4_DoubleHad32": {
+      "wiki_r6": 1.7496,
+      "english_stem": 2.0966,
+      "python_code": 8.4919,
+      "symbolic_math": 3.2794
+    },
+    "B1x2048_Full_PT_W4_Identity": {
+      "ms_per_fwd": 18.948,
+      "tok_per_s": 108082.9,
+      "peak_vram_mb": 758.2
+    },
+    "B1x2048_Full_PT_W4_DoubleHad32": {
+      "ms_per_fwd": 19.42,
+      "tok_per_s": 105457.2,
+      "peak_vram_mb": 758.2
+    }
+  },
+  "wall_s": 29.6
+}
