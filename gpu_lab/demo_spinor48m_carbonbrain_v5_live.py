@@ -78,6 +78,8 @@ from gpu_lab.bench_round11_48m_v22_sm89 import (  # noqa: E402
     convert_v22_to_sm89_mode,
 )
 from gpu_lab.bench_round12_48m_proprioception import forward_proprioceptive_gpu  # noqa: E402
+from gpu_lab.bench_round13_track13d_dual_d4_silicon import compute_multidomain_lyap_telemetry  # noqa: E402
+from gpu_lab.kernels.triton_dual_d4_gemv import convert_v22_to_dual_d4  # noqa: E402
 from gpu_lab.train_round12_48m_v31_local import compute_lyap_bf16, eval_agent_batched_gpu  # noqa: E402
 from gpu_lab.train_round12_48m_v31b_local import apply_selfdiag_5rules  # noqa: E402
 from gpu_lab.ddr5_carbonbrain_v4 import (  # noqa: E402
@@ -480,9 +482,14 @@ class LiveSpinor48MCarbonBrainV5System:
         m_ag = m_ag.to(device).eval().set_exec_mode("wy_ieee", fuse_dm=True)
         self.is_v31_ckpt = ("v31" in self.agent_ckpt_name.lower()) or ("backbone_state_dict" in str(meta_a))
         self.v_id_skip_cap = 1.50 if self.is_v31_ckpt else 1.25
+        # Phase 12.2 Catch #2 Fix: exact dynamic parameter accounting (`48,041,055` for v3.1b/v3.1c, `47,996,126` for v3!)
+        n_bb_ag, _ = count_params(m_ag)
+        n_wsp_ag = sum(int(v.numel()) for k, v in meta_a.get("wsp_state_dict", {}).items() if k != "eq_axes") if isinstance(meta_a, dict) else 0
+        self.total_params_neural = int(n_bb_ag + n_wsp_ag)
 
-        # Audit Catch #1 Fix: compute true smooth `lyap_bf16` BEFORE INT4 quantization (eliminates 14-19x INT4 step-noise!)
-        self.lyap_bf16 = compute_lyap_bf16(m_ag, self.tok_pure, device, eps=0.05)
+        # Audit Catch #1 + Phase 12.2 Catch #1 Fix: smooth BF16 `lyap` across ALL 4 Wiki blocks + STEM/Math/Code!
+        self.lyap_multidomain = compute_multidomain_lyap_telemetry(m_ag, self.tok_pure, device, T_slice=64)
+        self.lyap_bf16 = self.lyap_multidomain["wiki_b0_eps005"]
 
         # Rule #5 (`QUANT_FLOOR_ERASURE`) honest pre-check on 15 deterministic RegB 1x episodes (BF16 vs SM89 PT4+DH32)
         train_pref_d, _ = self.tok.build_disjoint_pools()
@@ -509,7 +516,20 @@ class LiveSpinor48MCarbonBrainV5System:
             self.post_kurt_E = round(float(z_rot.pow(4).mean().item()) - 3.0, 4)
             del W_raw, W_rot, rot
 
-        if precision == "full_pt4_dh32":
+        self.dual_d4_footprint: Optional[Dict[str, Any]] = None
+        if precision == "dual_d4_l2":
+            m_d4, fp_aud = convert_v22_to_dual_d4(m_ag, per_channel=False, quant_act=False, use_double_had32_readout=True)
+            self.agent_model = m_d4.to(device).eval().set_exec_mode("wy_ieee", fuse_dm=True)
+            self.dual_d4_footprint = fp_aud
+            del m_ag
+            self.diag_pt4_k1_acc = eval_agent_batched_gpu(self.agent_model, self.tok, eps_diag, _FALLBACK_PROSE_SENTS, 1, 1, device, K_max=1, seed=12406)["acc_pct"]
+        elif precision == "dual_d4_w4a4":
+            m_d4, fp_aud = convert_v22_to_dual_d4(m_ag, per_channel=False, quant_act=True, use_double_had32_readout=True)
+            self.agent_model = m_d4.to(device).eval().set_exec_mode("wy_ieee", fuse_dm=True)
+            self.dual_d4_footprint = fp_aud
+            del m_ag
+            self.diag_pt4_k1_acc = eval_agent_batched_gpu(self.agent_model, self.tok, eps_diag, _FALLBACK_PROSE_SENTS, 1, 1, device, K_max=1, seed=12406)["acc_pct"]
+        elif precision == "full_pt4_dh32":
             self.agent_model = convert_v22_to_sm89_mode(m_ag, "int4_pt", "same", use_double_had32_readout=True).to(device).set_exec_mode("wy_ieee", fuse_dm=True)
             del m_ag
             self.diag_pt4_k1_acc = eval_agent_batched_gpu(self.agent_model, self.tok, eps_diag, _FALLBACK_PROSE_SENTS, 1, 1, device, K_max=1, seed=12406)["acc_pct"]
@@ -720,13 +740,14 @@ class LiveSpinor48MCarbonBrainV5System:
             "S_E_readout": self.raw_S_E,
             "kurtosis_E": self.raw_kurt_E,
         }
+        has_dh32 = self.precision in ("full_pt4_dh32", "dual_d4_l2", "dual_d4_w4a4")
         vitals_live_runtime = {
             **vitals_raw,
             "oov_acc": float(measured_oov_acc),
             "fp_delta_k8": 0.0 if (measured_k8_autohalt_acc >= measured_k1_acc - 10.0) else fp_delta_k8,
             "k8_acc": float(measured_k8_autohalt_acc),
-            "S_E_readout": self.post_S_E if self.precision == "full_pt4_dh32" else self.raw_S_E,
-            "kurtosis_E": self.post_kurt_E if self.precision == "full_pt4_dh32" else self.raw_kurt_E,
+            "S_E_readout": self.post_S_E if has_dh32 else self.raw_S_E,
+            "kurtosis_E": self.post_kurt_E if has_dh32 else self.raw_kurt_E,
         }
 
         diag_raw = apply_selfdiag_5rules(vitals_raw, bf16_k1_acc=bf16_acc, pt4_k1_acc=pt4_acc)
@@ -737,6 +758,7 @@ class LiveSpinor48MCarbonBrainV5System:
             "physics_scalars": phys,
             "lyap_per_layer": self.lyap_bf16,
             "lyap_bf16": self.lyap_bf16,
+            "lyap_multidomain_bf16": self.lyap_multidomain,
             "lyap_int4_step_noise": lyap_int4_noise,
             "diag_bf16_k1_acc": bf16_acc,
             "diag_pt4_k1_acc": pt4_acc,
@@ -1144,14 +1166,13 @@ def run_verified_live_benchmark(sys_eng: LiveSpinor48MCarbonBrainV5System, out_d
         measured_k8_fixed_acc=0.0,
         measured_k8_autohalt_acc=live_results["RegB_ID"]["overall_acc_pct"],
         measured_bf16_k1_acc=sys_eng.diag_bf16_k1_acc,
-        measured_pt4_k1_acc=(live_results["RegB_ID"]["overall_acc_pct"] if sys_eng.precision == "full_pt4_dh32" else sys_eng.diag_pt4_k1_acc),
+        measured_pt4_k1_acc=(live_results["RegB_ID"]["overall_acc_pct"] if sys_eng.precision != "bf16" else sys_eng.diag_pt4_k1_acc),
     )
     print(
         f"  [Spinor-SelfDiag 5-Rule Live Telemetry ({selfdiag['telemetry_ms']} ms)] "
-        f"lyap_bf16={selfdiag['lyap_bf16']:+.4f} (int4_step_noise={selfdiag['lyap_int4_step_noise']:+.4f}) | "
-        f"BF16_K1={selfdiag['diag_bf16_k1_acc']:.1f}% vs PT4_K1={selfdiag['diag_pt4_k1_acc']:.1f}% | "
-        f"ext_sp_max={selfdiag['physics_scalars']['ext_sp_max_global']:.3f} | "
-        f"v_id_skip_max={selfdiag['physics_scalars']['v_id_skip_max_global']:.3f} | fp_delta_k8={selfdiag['fp_delta_k8']:.4f} | "
+        f"lyap_B0={selfdiag['lyap_bf16']:+.4f} | 4blk={selfdiag['lyap_multidomain_bf16']['wiki_4blk_pooled_eps005']:+.4f} "
+        f"(eps025={selfdiag['lyap_multidomain_bf16']['wiki_4blk_pooled_eps025']:+.4f}) | code={selfdiag['lyap_multidomain_bf16']['python_code_eps005']:+.4f} | "
+        f"BF16_K1={selfdiag['diag_bf16_k1_acc']:.1f}% vs Quant_K1={selfdiag['diag_pt4_k1_acc']:.1f}% | "
         f"S_E={selfdiag['readout_raw_vs_doublehad32']['raw_S_E']}->{selfdiag['readout_raw_vs_doublehad32']['post_had32_S_E']} | "
         f"Defects(raw->live_runtime)={selfdiag['diagnosis_raw_unpatched']['n_defects_found']}/5->{selfdiag['diagnosis_live_runtime']['n_defects_found']}/5",
         flush=True,
@@ -1199,10 +1220,12 @@ def run_verified_live_benchmark(sys_eng: LiveSpinor48MCarbonBrainV5System, out_d
 
     file_stem = f"live_spinor48m_{tag}_carbonbrain_v51_e2e" if tag else "live_spinor48m_carbonbrain_v51_e2e"
     summary = {
-        "experiment": f"round12_{file_stem}",
+        "experiment": f"round13_{file_stem}" if "round13" in out_dir else f"round12_{file_stem}",
         "hardware": f"{torch.cuda.get_device_name(0)} (SM 8.9) + Ryzen 7600X / 32 GB DDR5",
         "agent_ckpt": sys_eng.agent_ckpt_name,
+        "params_neural": sys_eng.total_params_neural,
         "agent_precision": sys_eng.precision,
+        "dual_d4_footprint": sys_eng.dual_d4_footprint,
         "autohalt_cfg": {
             "rel_halt_eps": sys_eng.rel_halt_eps,
             "halt_eps": sys_eng.halt_eps,
@@ -1224,16 +1247,18 @@ def run_verified_live_benchmark(sys_eng: LiveSpinor48MCarbonBrainV5System, out_d
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
+    rel_summary = os.path.relpath(out_json, _REPO_ROOT).replace("\\", "/")
+    is_r13 = "round13" in out_dir
     rec = make_receipt_v2(
-        sprint="round12_phase12_1b" if tag else "round12_local",
-        experiment=f"round12_{file_stem}",
+        sprint="round13_phase13_0_track13d" if is_r13 else ("round12_phase12_1b" if tag else "round12_local"),
+        experiment=f"round13_{file_stem}" if is_r13 else f"round12_{file_stem}",
         env="local_pc_rtx4060_sm89_ryzen7600x_32gb",
-        model=f"spinor48m_{tag or 'v3'}_full_pt4_dh32_rel062_cbv51_1m",
+        model=f"spinor48m_{tag or 'v3'}_{sys_eng.precision}_rel062_cbv51_1m",
         seed=11480,
-        params_neural=48049455 if sys_eng.is_v31_ckpt else 47996126,
+        params_neural=sys_eng.total_params_neural,
         train_seq_len=512 if sys_eng.is_v31_ckpt else 1024,
         K_train=2,
-        steps=1200,
+        steps=1680 if "v31c" in sys_eng.agent_ckpt_name else 1200,
         wall_clock_s=wall_s,
         tokens_per_sec_train=0.0,
         peak_vram_mb=peak_vram_mb,
@@ -1250,7 +1275,10 @@ def run_verified_live_benchmark(sys_eng: LiveSpinor48MCarbonBrainV5System, out_d
             "path2b_year_prose_direct_top1_pct": path2b_year["direct_top1_exact_pct"],
             "path2b_year_prose_e2e_132B_pct": path2b_year["e2e_routed_132B_pct"],
             "path2b_year_prose_e2e_acc_pct": path2b_year["e2e_closed_loop_acc_pct"],
-            "selfdiag_lyap_bf16": selfdiag["lyap_bf16"],
+            "selfdiag_lyap_bf16_b0": selfdiag["lyap_bf16"],
+            "selfdiag_lyap_bf16_wiki4blk_eps005": selfdiag["lyap_multidomain_bf16"]["wiki_4blk_pooled_eps005"],
+            "selfdiag_lyap_bf16_wiki4blk_eps025": selfdiag["lyap_multidomain_bf16"]["wiki_4blk_pooled_eps025"],
+            "selfdiag_lyap_bf16_python_code_eps005": selfdiag["lyap_multidomain_bf16"]["python_code_eps005"],
             "selfdiag_lyap_int4_step_noise": selfdiag["lyap_int4_step_noise"],
             "selfdiag_bf16_k1_acc": selfdiag["diag_bf16_k1_acc"],
             "selfdiag_pt4_k1_acc": selfdiag["diag_pt4_k1_acc"],
@@ -1267,7 +1295,7 @@ def run_verified_live_benchmark(sys_eng: LiveSpinor48MCarbonBrainV5System, out_d
             "exp24f_gpu_132B_ookb_auroc": exp24f_gpu["ookb_auroc_132B"],
             "med_ddr5_ms_regB": live_results["RegB_ID"]["median_ddr5_ms"],
         },
-        extra={"summary_json": f"results/gpu/round12_local/{file_stem}.json"},
+        extra={"summary_json": rel_summary},
     )
     rp = os.path.join(out_dir, f"{file_stem}.result_v2.json")
     save_receipt_v2(rec, rp)
@@ -1326,6 +1354,7 @@ def run_interactive_cli(sys_eng: LiveSpinor48MCarbonBrainV5System) -> None:
             print(json.dumps({
                 "status": "ALL_GREEN (0/5 defects)" if n_rem == 0 else f"{n_rem}/5 defects remaining",
                 "lyap_bf16": sd["lyap_bf16"],
+                "lyap_multidomain_bf16": sd["lyap_multidomain_bf16"],
                 "lyap_int4_step_noise": sd["lyap_int4_step_noise"],
                 "diag_bf16_vs_pt4_k1_acc": {"bf16": sd["diag_bf16_k1_acc"], "pt4": sd["diag_pt4_k1_acc"]},
                 "ext_sp_max": sd["physics_scalars"]["ext_sp_max_global"],
@@ -1417,7 +1446,7 @@ def main():
     ap.add_argument("--rel-halt-eps", type=float, default=0.62, help="Universal scale-invariant relative torque halt (tau_k/tau_1 <= 0.62, k>=2)")
     ap.add_argument("--halt-eps", type=float, default=None, help="Optional absolute torque halt override (e.g. 0.36); disables rel-halt-eps when set")
     ap.add_argument("--rho-brake", type=float, default=1.05)
-    ap.add_argument("--precision", type=str, default="full_pt4_dh32", choices=["full_pt4_dh32", "t5e_pc4", "bf16"])
+    ap.add_argument("--precision", type=str, default="dual_d4_l2", choices=["dual_d4_l2", "dual_d4_w4a4", "full_pt4_dh32", "t5e_pc4", "bf16"])
     ap.add_argument("--n-bg-docs", type=int, default=1_000_000)
     ap.add_argument("--bench", action="store_true", help="Run verified 4-path + Path 2b + SelfDiag + Exp 24F live benchmark")
     ap.add_argument("--interactive", action="store_true", help="Launch live interactive CLI")
