@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_phase12_1a_audit",
+  "experiment": "audit_phase12_1a_b297a28_cpu",
+  "env": "cloud_cpu",
+  "model": "trotter_4x1_v3_48m_rel_autohalt_audit",
+  "seed": 42,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 160,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 36.1,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "all_3_local_receipts_valid": 1.0,
+    "cpu_48m_k8_fixed_bpb": 1.9237,
+    "cpu_48m_k8_eps036_bpb": 1.4052,
+    "cpu_48m_k8_rel52_bpb": 1.4125,
+    "cpu_48m_k8_rel56_bpb": 1.4079,
+    "cpu_496k_k8_rel56_bpb": 2.8758,
+    "gpu_cpu_autohalt_bpb_diff": 0.0002
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0262,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "local_pc_live_diag_pt4_eps005": 0.4888,
+    "cloud_cpu_fp32_eps005": 0.0262,
+    "cloud_cpu_fp32_eps025": -0.0055,
+    "cloud_cpu_full_pt4_dh32_eps005": 0.3626,
+    "cloud_cpu_full_pt4_dh32_eps025": 0.0795,
+    "kick_ratios_fp32_e005": [
+      0.9722,
+      0.9963,
+      1.0193,
+      1.1104
+    ],
+    "kick_ratios_pt4_e005": [
+      1.7272,
+      2.3554,
+      3.1999,
+      4.264
+    ]
+  }
+}
