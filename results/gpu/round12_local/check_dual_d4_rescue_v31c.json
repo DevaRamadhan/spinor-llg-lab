@@ -1,0 +1,39 @@
+{
+  "experiment": "dual_shell_d4_rescue_check_trotter_4x1_v31c_bpe_48m_agent_wsp_s42.pt",
+  "ckpt": "trotter_4x1_v31c_bpe_48m_agent_wsp_s42.pt",
+  "n_episodes": 30,
+  "results": {
+    "bf16_ref": 96.7,
+    "bf16_ref_oov": 96.7,
+    "uniform_full_pt4_dh32": 83.3,
+    "uniform_full_pt4_dh32_oov": 86.7,
+    "t5e_pc4_bf16_ro": 93.3,
+    "t5e_pc4_bf16_ro_oov": 93.3,
+    "dual_d4_pt_w_only_bf16_ro": {
+      "regB_1x_acc_pct": 93.3,
+      "inner_fine_shell_pct": 99.21,
+      "regA_oov_1x_acc_pct": 93.3
+    },
+    "dual_d4_pt_w_only_plus_d4_dh32_ro": {
+      "regB_1x_acc_pct": 93.3,
+      "inner_fine_shell_pct": 99.23,
+      "regA_oov_1x_acc_pct": 93.3
+    },
+    "dual_d4_pt_wa_plus_d4_dh32_ro": {
+      "regB_1x_acc_pct": 96.7,
+      "inner_fine_shell_pct": 99.23,
+      "regA_oov_1x_acc_pct": 93.3
+    },
+    "dual_d4_pc_w_only_bf16_ro": {
+      "regB_1x_acc_pct": 96.7,
+      "inner_fine_shell_pct": 86.81,
+      "regA_oov_1x_acc_pct": 96.7
+    },
+    "dual_d4_pc_w_plus_d4_dh32_ro": {
+      "regB_1x_acc_pct": 96.7,
+      "inner_fine_shell_pct": 86.76,
+      "regA_oov_1x_acc_pct": 93.3
+    }
+  },
+  "wall_s": 63.6
+}

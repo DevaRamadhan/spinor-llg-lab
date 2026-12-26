@@ -1,0 +1,799 @@
+{
+  "experiment": "round12_live_spinor48m_v31c_pt4_carbonbrain_v51_e2e",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9) + Ryzen 7600X / 32 GB DDR5",
+  "agent_ckpt": "trotter_4x1_v31c_bpe_48m_agent_wsp_s42.pt",
+  "agent_precision": "full_pt4_dh32",
+  "autohalt_cfg": {
+    "rel_halt_eps": 0.62,
+    "halt_eps": null,
+    "rho_brake": 1.05,
+    "probe_loaded": true,
+    "probe_file": "proprioception_probe_48m_v31c.json"
+  },
+  "peak_vram_mb": 374.0,
+  "ddr5_ram_1m_docs": {
+    "sem_132B_1M_mib": 125.89,
+    "sem_coarse_mib": 0.133,
+    "csr_500k_mib": 11.44,
+    "bloom_1MiB_plus_fg_mib": 1.008,
+    "total_ddr5_mib": 138.47,
+    "pct_of_32gb_ddr5": 0.423
+  },
+  "live_closed_loop_1m_ddr5": {
+    "RegB_ID": {
+      "overall_acc_pct": 85.0,
+      "by_family": {
+        "lookup_1tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "chain_2tool": {
+          "acc_pct": 75.0,
+          "n": 4
+        },
+        "math_3tool": {
+          "acc_pct": 75.0,
+          "n": 4
+        },
+        "retry_4tool": {
+          "acc_pct": 100.0,
+          "n": 4,
+          "verified_branch_pct": 100.0
+        },
+        "evicted_escalate": {
+          "acc_pct": 75.0,
+          "n": 4,
+          "verified_branch_pct": 75.0
+        }
+      },
+      "routes_exercised": {
+        "ACTIVE_EXACT_CSR": 29,
+        "OOKB_EMPTY": 9,
+        "ACTIVE_SEMANTIC_132B": 1,
+        "EVICTED_BLOOM": 3,
+        "COLD_DISK_HIT": 3
+      },
+      "mean_tau1": 0.7477,
+      "mean_confidence_correct": 0.9093,
+      "mean_confidence_wrong": 0.8753,
+      "median_gpu_ms": 918.14,
+      "median_ddr5_ms": 0.0705,
+      "sample_traces": [
+        {
+          "regime": "RegB_ID",
+          "family": "lookup_1tool",
+          "ok": true,
+          "expected": "100",
+          "prompt": "<Q> Find the metric of Billboard-482. </Q>",
+          "answer": "100",
+          "routes": [
+            "ACTIVE_EXACT_CSR"
+          ],
+          "vitals": {
+            "tau1": 0.7119,
+            "avg_K": 1.0,
+            "entropy": 0.8509,
+            "confidence": 0.8458,
+            "min_tok_confidence": 0.426,
+            "route": [
+              "ACTIVE_EXACT_CSR"
+            ]
+          },
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Billboard-482",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.054,
+              "payload": "Record: Billboard-482 metric is 100."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "100"
+            }
+          ],
+          "final_tokens": 111,
+          "gpu_ms": 336.69,
+          "ddr5_ms": 0.054,
+          "wall_ms": 338.51
+        },
+        {
+          "regime": "RegB_ID",
+          "family": "chain_2tool",
+          "ok": true,
+          "expected": "892",
+          "prompt": "<Q> Follow the link from Television-402 and find its metric. </Q>",
+          "answer": "892",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "vitals": {
+            "tau1": 0.7255,
+            "avg_K": 1.0,
+            "entropy": 0.5576,
+            "confidence": 0.8836,
+            "min_tok_confidence": 0.2383,
+            "route": [
+              "ACTIVE_EXACT_CSR",
+              "ACTIVE_EXACT_CSR"
+            ]
+          },
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Television-402",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0426,
+              "payload": "Record: Television-402 links to Americans-615."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Americans-615",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0311,
+              "payload": "Record: Americans-615 metric is 892."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "892"
+            }
+          ],
+          "final_tokens": 198,
+          "gpu_ms": 614.84,
+          "ddr5_ms": 0.0737,
+          "wall_ms": 617.14
+        },
+        {
+          "regime": "RegB_ID",
+          "family": "math_3tool",
+          "ok": true,
+          "expected": "246",
+          "prompt": "<Q> Subtract the metrics of Contest-812 and Withd-129. </Q>",
+          "answer": "246",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "vitals": {
+            "tau1": 0.7586,
+            "avg_K": 1.0,
+            "entropy": 0.2341,
+            "confidence": 0.9266,
+            "min_tok_confidence": 0.7719,
+            "route": [
+              "ACTIVE_EXACT_CSR",
+              "ACTIVE_EXACT_CSR"
+            ]
+          },
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Contest-812",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0286,
+              "payload": "Record: Contest-812 metric is 492."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Withd-129",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0318,
+              "payload": "Record: Withd-129 metric is 246."
+            },
+            {
+              "tool": "CALL_CALC",
+              "expr": "492 - 246",
+              "result": 246
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "246"
+            }
+          ],
+          "final_tokens": 228,
+          "gpu_ms": 949.66,
+          "ddr5_ms": 0.0603,
+          "wall_ms": 952.86
+        }
+      ]
+    },
+    "RegA_OOV": {
+      "overall_acc_pct": 100.0,
+      "by_family": {
+        "lookup_1tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "chain_2tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "math_3tool": {
+          "acc_pct": 100.0,
+          "n": 4
+        },
+        "retry_4tool": {
+          "acc_pct": 100.0,
+          "n": 4,
+          "verified_branch_pct": 100.0
+        },
+        "evicted_escalate": {
+          "acc_pct": 100.0,
+          "n": 4,
+          "verified_branch_pct": 100.0
+        }
+      },
+      "routes_exercised": {
+        "ACTIVE_SEMANTIC_132B": 1,
+        "ACTIVE_EXACT_CSR": 33,
+        "OOKB_EMPTY": 4,
+        "EVICTED_BLOOM": 4,
+        "COLD_DISK_HIT": 4
+      },
+      "mean_tau1": 0.747,
+      "mean_confidence_correct": 0.9072,
+      "mean_confidence_wrong": null,
+      "median_gpu_ms": 858.63,
+      "median_ddr5_ms": 0.0617,
+      "sample_traces": [
+        {
+          "regime": "RegA_OOV",
+          "family": "lookup_1tool",
+          "ok": true,
+          "expected": "865",
+          "prompt": "<Q> Find the metric of Fund-735. </Q>",
+          "answer": "865",
+          "routes": [
+            "ACTIVE_SEMANTIC_132B"
+          ],
+          "vitals": {
+            "tau1": 0.7393,
+            "avg_K": 1.0,
+            "entropy": 0.7955,
+            "confidence": 0.8563,
+            "min_tok_confidence": 0.1629,
+            "route": [
+              "ACTIVE_SEMANTIC_132B"
+            ]
+          },
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Find the metric of Fund-735",
+              "route": "ACTIVE_SEMANTIC_132B",
+              "score": 0.4659,
+              "ddr5_ms": 0.2688,
+              "payload": "Record: Fund-735 metric is 865."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "865"
+            }
+          ],
+          "final_tokens": 105,
+          "gpu_ms": 834.56,
+          "ddr5_ms": 0.2688,
+          "wall_ms": 856.52
+        },
+        {
+          "regime": "RegA_OOV",
+          "family": "chain_2tool",
+          "ok": true,
+          "expected": "219",
+          "prompt": "<Q> Follow the link from Merch-656 and find its metric. </Q>",
+          "answer": "219",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "vitals": {
+            "tau1": 0.7276,
+            "avg_K": 1.0,
+            "entropy": 0.4752,
+            "confidence": 0.8929,
+            "min_tok_confidence": 0.5195,
+            "route": [
+              "ACTIVE_EXACT_CSR",
+              "ACTIVE_EXACT_CSR"
+            ]
+          },
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Merch-656",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0268,
+              "payload": "Record: Merch-656 links to Pacific-602."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Pacific-602",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0302,
+              "payload": "Record: Pacific-602 metric is 219."
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "219"
+            }
+          ],
+          "final_tokens": 194,
+          "gpu_ms": 628.59,
+          "ddr5_ms": 0.057,
+          "wall_ms": 630.8
+        },
+        {
+          "regime": "RegA_OOV",
+          "family": "math_3tool",
+          "ok": true,
+          "expected": "492",
+          "prompt": "<Q> Subtract the metrics of Arms-920 and Machine-984. </Q>",
+          "answer": "492",
+          "routes": [
+            "ACTIVE_EXACT_CSR",
+            "ACTIVE_EXACT_CSR"
+          ],
+          "vitals": {
+            "tau1": 0.7609,
+            "avg_K": 1.0,
+            "entropy": 0.2243,
+            "confidence": 0.9267,
+            "min_tok_confidence": 0.791,
+            "route": [
+              "ACTIVE_EXACT_CSR",
+              "ACTIVE_EXACT_CSR"
+            ]
+          },
+          "trace": [
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Arms-920",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.0299,
+              "payload": "Record: Arms-920 metric is 660."
+            },
+            {
+              "tool": "CALL_SEARCH",
+              "query": "Machine-984",
+              "route": "ACTIVE_EXACT_CSR",
+              "score": 1.0,
+              "ddr5_ms": 0.031,
+              "payload": "Record: Machine-984 metric is 168."
+            },
+            {
+              "tool": "CALL_CALC",
+              "expr": "660 - 168",
+              "result": 492
+            },
+            {
+              "tool": "FINAL_ANS",
+              "answer": "492"
+            }
+          ],
+          "final_tokens": 205,
+          "gpu_ms": 1049.29,
+          "ddr5_ms": 0.0609,
+          "wall_ms": 1052.52
+        }
+      ]
+    }
+  },
+  "path2_live_semantic_132B_paraphrase": {
+    "n_cases": 8,
+    "routed_via_132B_swar_pct": 100.0,
+    "closed_loop_e2e_acc_pct": 100.0,
+    "median_1m_132B_ddr5_ms": 0.2761,
+    "traces": [
+      {
+        "query": "stellar hydrogen fusion",
+        "expected": "412",
+        "got": "412",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7269,
+          "avg_K": 2.0,
+          "entropy": 0.511,
+          "confidence": 0.8986,
+          "min_tok_confidence": 0.0724,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.4278
+      },
+      {
+        "query": "moon ocean tides",
+        "expected": "685",
+        "got": "685",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7469,
+          "avg_K": 2.0,
+          "entropy": 0.7038,
+          "confidence": 0.9121,
+          "min_tok_confidence": 0.5216,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.2625
+      },
+      {
+        "query": "superconducting quantum superposition",
+        "expected": "273",
+        "got": "273",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7472,
+          "avg_K": 2.0,
+          "entropy": 1.1167,
+          "confidence": 0.8778,
+          "min_tok_confidence": 0.5,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.2951
+      },
+      {
+        "query": "brain axon glial insulation",
+        "expected": "519",
+        "got": "519",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7486,
+          "avg_K": 2.0,
+          "entropy": 0.9432,
+          "confidence": 0.8658,
+          "min_tok_confidence": 0.1489,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.2624
+      },
+      {
+        "query": "volcanic plate subduction",
+        "expected": "834",
+        "got": "834",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7443,
+          "avg_K": 2.0,
+          "entropy": 0.8716,
+          "confidence": 0.8638,
+          "min_tok_confidence": 0.4071,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.2588
+      },
+      {
+        "query": "biochemical protein catalyst",
+        "expected": "347",
+        "got": "347",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.74,
+          "avg_K": 2.0,
+          "entropy": 0.8984,
+          "confidence": 0.8832,
+          "min_tok_confidence": 0.1389,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.2648
+      },
+      {
+        "query": "optical glass refraction",
+        "expected": "921",
+        "got": "921",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7433,
+          "avg_K": 2.0,
+          "entropy": 0.7456,
+          "confidence": 0.8666,
+          "min_tok_confidence": 0.0267,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.2874
+      },
+      {
+        "query": "constant time hash dictionary",
+        "expected": "168",
+        "got": "168",
+        "ok": true,
+        "vitals": {
+          "tau1": 0.7312,
+          "avg_K": 2.0,
+          "entropy": 0.9746,
+          "confidence": 0.8389,
+          "min_tok_confidence": 0.2548,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        },
+        "ddr5_ms": 0.5246
+      }
+    ]
+  },
+  "path2b_natural_prose_year_numeric": {
+    "n_cases": 4,
+    "old_v5_regex_blocked_pct": 100.0,
+    "direct_routed_132B_pct": 100.0,
+    "direct_top1_exact_pct": 100.0,
+    "e2e_routed_132B_pct": 75.0,
+    "e2e_closed_loop_acc_pct": 75.0,
+    "traces": [
+      {
+        "query": "1969 lunar landing",
+        "old_v5_regex_blocked": true,
+        "direct_route": "ACTIVE_SEMANTIC_132B",
+        "direct_hit": true,
+        "direct_score": 0.2348,
+        "direct_ddr5_ms": 0.2711,
+        "e2e_expected": "384",
+        "e2e_got": "384",
+        "e2e_ok": true,
+        "vitals": {
+          "tau1": 0.7295,
+          "avg_K": 2.036,
+          "entropy": 2.8975,
+          "confidence": 0.5693,
+          "min_tok_confidence": 0.0863,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        }
+      },
+      {
+        "query": "1905 special relativity",
+        "old_v5_regex_blocked": true,
+        "direct_route": "ACTIVE_SEMANTIC_132B",
+        "direct_hit": true,
+        "direct_score": 0.2462,
+        "direct_ddr5_ms": 0.2845,
+        "e2e_expected": "299",
+        "e2e_got": "299",
+        "e2e_ok": true,
+        "vitals": {
+          "tau1": 0.7329,
+          "avg_K": 2.0,
+          "entropy": 1.3658,
+          "confidence": 0.7882,
+          "min_tok_confidence": 0.1371,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        }
+      },
+      {
+        "query": "206 bones human skeleton",
+        "old_v5_regex_blocked": true,
+        "direct_route": "ACTIVE_SEMANTIC_132B",
+        "direct_hit": true,
+        "direct_score": 0.4299,
+        "direct_ddr5_ms": 0.2526,
+        "e2e_expected": "206",
+        "e2e_got": "<END>",
+        "e2e_ok": false,
+        "vitals": {
+          "tau1": 0.5787,
+          "avg_K": 2.0,
+          "entropy": 4.1719,
+          "confidence": 0.0459,
+          "min_tok_confidence": 0.0459,
+          "route": []
+        }
+      },
+      {
+        "query": "300000 km/s light speed",
+        "old_v5_regex_blocked": true,
+        "direct_route": "ACTIVE_SEMANTIC_132B",
+        "direct_hit": true,
+        "direct_score": 0.4091,
+        "direct_ddr5_ms": 0.2397,
+        "e2e_expected": "742",
+        "e2e_got": "742",
+        "e2e_ok": true,
+        "vitals": {
+          "tau1": 0.7435,
+          "avg_K": 2.0,
+          "entropy": 0.8208,
+          "confidence": 0.8918,
+          "min_tok_confidence": 0.5408,
+          "route": [
+            "ACTIVE_SEMANTIC_132B"
+          ]
+        }
+      }
+    ]
+  },
+  "spinor_selfdiag": {
+    "telemetry_ms": 189.2,
+    "physics_scalars": {
+      "tau_out": 1.1621,
+      "ext_sp_min_global": -0.5,
+      "ext_sp_max_global": 1.0,
+      "v_id_skip_max_global": 1.4258,
+      "dm_b0_active_pct": 38.6,
+      "dm_top_active_pct": 4.0,
+      "blocks": [
+        {
+          "block": 0,
+          "ext_sp_min": -0.1541,
+          "ext_sp_max": 1.0,
+          "v_id_skip": 1.4209,
+          "alpha_sp_res": 0.6235,
+          "dm_active_pct": 38.6
+        },
+        {
+          "block": 1,
+          "ext_sp_min": -0.3335,
+          "ext_sp_max": 0.9966,
+          "v_id_skip": 1.3398,
+          "alpha_sp_res": 0.7749,
+          "dm_active_pct": 27.0
+        },
+        {
+          "block": 2,
+          "ext_sp_min": -0.5,
+          "ext_sp_max": 0.9995,
+          "v_id_skip": 1.2939,
+          "alpha_sp_res": 1.2393,
+          "dm_active_pct": 21.6
+        },
+        {
+          "block": 3,
+          "ext_sp_min": -0.4917,
+          "ext_sp_max": 0.5239,
+          "v_id_skip": 1.4258,
+          "alpha_sp_res": 1.25,
+          "dm_active_pct": 4.0
+        }
+      ]
+    },
+    "lyap_per_layer": -0.0042,
+    "lyap_bf16": -0.0042,
+    "lyap_int4_step_noise": 0.3128,
+    "diag_bf16_k1_acc": 100.0,
+    "diag_pt4_k1_acc": 85.0,
+    "fp_delta_k2": 0.3082,
+    "fp_delta_k8": 0.1715,
+    "autohalt_wiki_avg_k": 2.02,
+    "readout_raw_vs_doublehad32": {
+      "raw_S_E": 14.3101,
+      "post_had32_S_E": 6.6298,
+      "raw_kurtosis_E": 4.441,
+      "post_had32_kurtosis_E": 0.451
+    },
+    "diagnosis_raw_unpatched": {
+      "vitals_input": {
+        "lyap_per_layer": -0.0042,
+        "ext_sp_max": 1.0,
+        "v_id_skip_max": 1.4258,
+        "v_id_skip_cap": 1.5,
+        "oov_acc": 100.0,
+        "fp_delta_k8": 0.1715,
+        "k1_acc": 85.0,
+        "k8_acc": 0.0,
+        "S_E_readout": 14.3101,
+        "kurtosis_E": 4.441
+      },
+      "triggered_rules": [
+        {
+          "rule_id": "LATE_LOOP_OVERTHINK",
+          "rationale": "Preserve loop_start=0.75 (protects 4x OOD DeltaNet!) and solve K=8 overthinking via test-time Torque Auto-Halt + rho_brake=1.05.",
+          "patch": {
+            "loop_start_frac": 0.75,
+            "enable_torque_autohalt": true,
+            "rho_brake": 1.05,
+            "rel_halt_eps": 0.62
+          }
+        },
+        {
+          "rule_id": "READOUT_OUTLIER_SPIKE",
+          "rationale": "Apply zero-shot orthogonal Double-Hadamard-32 rotation U in O(d) to halve S_E at 0.37% overhead.",
+          "patch": {
+            "enable_double_hadamard_32": true
+          }
+        },
+        {
+          "rule_id": "QUANT_FLOOR_ERASURE",
+          "severity": "critical",
+          "symptom": "pt4_k1_acc=85.0% < bf16_k1_acc=100.0% - 10.0% (gap=15.0 pts; Null-Space Quantization-Floor erasure)",
+          "patch": {
+            "stage2a_base_sc049": false,
+            "clear_pt4_lsb_floor": true
+          }
+        }
+      ],
+      "proposed_patch": {
+        "loop_start_frac": 0.75,
+        "enable_torque_autohalt": true,
+        "rho_brake": 1.05,
+        "enable_double_hadamard_32": true,
+        "rel_halt_eps": 0.62,
+        "stage2a_base_sc049": false,
+        "clear_pt4_lsb_floor": true
+      },
+      "n_defects_found": 3,
+      "n_rules_checked": 5,
+      "bf16_k1_acc": 100.0,
+      "pt4_k1_acc": 85.0,
+      "pt4_vs_bf16_gap_pts": 15.0,
+      "all_green": false
+    },
+    "diagnosis_live_runtime": {
+      "vitals_input": {
+        "lyap_per_layer": -0.0042,
+        "ext_sp_max": 1.0,
+        "v_id_skip_max": 1.4258,
+        "v_id_skip_cap": 1.5,
+        "oov_acc": 100.0,
+        "fp_delta_k8": 0.0,
+        "k1_acc": 85.0,
+        "k8_acc": 85.0,
+        "S_E_readout": 6.6298,
+        "kurtosis_E": 0.451
+      },
+      "triggered_rules": [
+        {
+          "rule_id": "QUANT_FLOOR_ERASURE",
+          "severity": "critical",
+          "symptom": "pt4_k1_acc=85.0% < bf16_k1_acc=100.0% - 10.0% (gap=15.0 pts; Null-Space Quantization-Floor erasure)",
+          "patch": {
+            "stage2a_base_sc049": false,
+            "clear_pt4_lsb_floor": true
+          }
+        }
+      ],
+      "proposed_patch": {
+        "stage2a_base_sc049": false,
+        "clear_pt4_lsb_floor": true
+      },
+      "n_defects_found": 1,
+      "n_rules_checked": 5,
+      "bf16_k1_acc": 100.0,
+      "pt4_k1_acc": 85.0,
+      "pt4_vs_bf16_gap_pts": 15.0,
+      "all_green": false
+    }
+  },
+  "exp24f_gpu_24topics_parity": {
+    "raw_fp32_4224B": {
+      "top1_pct": 45.8,
+      "top3_pct": 83.3,
+      "mrr": 0.6546
+    },
+    "raw_1bit_132B_fwht": {
+      "top1_pct": 50.0,
+      "top3_pct": 75.0,
+      "mrr": 0.658
+    },
+    "ookb_auroc_132B": 0.875
+  },
+  "memory_telemetry": {
+    "queries": 99,
+    "exact_csr_hits": 62,
+    "semantic_132b_hits": 17,
+    "evicted_bloom_escalations": 7,
+    "cold_disk_hits": 7,
+    "ookb_empty": 13
+  },
+  "wall_s": 46.9
+}

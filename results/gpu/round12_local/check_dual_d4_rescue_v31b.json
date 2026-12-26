@@ -1,0 +1,29 @@
+{
+  "experiment": "dual_shell_d4_rescue_check_on_v31b",
+  "n_episodes": 15,
+  "results": {
+    "bf16_ref": 86.7,
+    "uniform_full_pt4_dh32": 6.7,
+    "dual_d4_pt_w_only_bf16_ro": {
+      "regB_1x_acc_pct": 93.3,
+      "inner_fine_shell_pct": 99.2
+    },
+    "dual_d4_pt_w_only_plus_d4_dh32_ro": {
+      "regB_1x_acc_pct": 93.3,
+      "inner_fine_shell_pct": 99.22
+    },
+    "dual_d4_pt_wa_plus_d4_dh32_ro": {
+      "regB_1x_acc_pct": 60.0,
+      "inner_fine_shell_pct": 99.22
+    },
+    "dual_d4_pc_w_only_bf16_ro": {
+      "regB_1x_acc_pct": 93.3,
+      "inner_fine_shell_pct": 86.73
+    },
+    "dual_d4_pc_w_plus_d4_dh32_ro": {
+      "regB_1x_acc_pct": 93.3,
+      "inner_fine_shell_pct": 86.71
+    }
+  },
+  "wall_s": 22.1
+}

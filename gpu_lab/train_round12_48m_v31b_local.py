@@ -257,9 +257,11 @@ def differentiable_lyap_hinge_gpu(
     target_lyap: float = -0.04,
     eps: float = 0.05,
     seed: int = 2026,
+    linear_plus_quad: bool = False,
 ) -> Tuple[torch.Tensor, float]:
     """Exact GPU port of Cloud's `verify_v31b_lyap_hinge_and_wsp.differentiable_lyap_hinge`:
     Active ONLY when `lyap_est > target_lyap`; keeps Layer-0 magnetic anchor `h_anc = s0` unperturbed!
+    When `linear_plus_quad=True`, uses `ReLU(d) + 5*ReLU(d)^2` so gradient stays strong down to `target_lyap`.
     """
     B, T = tokens.shape
     with torch.amp.autocast("cuda", dtype=torch.bfloat16):
@@ -277,7 +279,8 @@ def differentiable_lyap_hinge_gpu(
         with torch.amp.autocast("cuda", enabled=False):
             dL = (s_b.float() - s_a.float()).norm(dim=-1).mean().clamp_min(1e-6)
             lyap_est = torch.log(dL / d0) / float(len(model.blocks))
-            hinge = F.relu(lyap_est - float(target_lyap)).pow(2)
+            excess = F.relu(lyap_est - float(target_lyap))
+            hinge = (excess + 5.0 * excess.pow(2)) if linear_plus_quad else excess.pow(2)
     return hinge, float(lyap_est.detach().item())
 
 
@@ -430,6 +433,79 @@ def eval_wsp_v31b_suite(
     }
 
 
+def apply_selfdiag_5rules(
+    vitals: Dict[str, Any],
+    bf16_k1_acc: float,
+    pt4_k1_acc: float,
+) -> Dict[str, Any]:
+    """Honest 5-rule `Spinor-SelfDiag` (`Cloud d4a5385` upgrade):
+      - Rules 1..4: `diagnose_vitals(vitals)` (with `halt_eps` upgraded to universal `rel_halt_eps=0.62`).
+      - Rule #5 (`QUANT_FLOOR_ERASURE`): triggers whenever `pt4_k1_acc < bf16_k1_acc - 10.0` so
+        Null-Space Quantization-Floor collapses can NEVER pass as `ALL GREEN`!
+    """
+    dg = diagnose_vitals(vitals)
+    if "halt_eps" in dg["proposed_patch"]:
+        dg["proposed_patch"].pop("halt_eps", None)
+        dg["proposed_patch"]["rel_halt_eps"] = 0.62
+    for r in dg["triggered_rules"]:
+        if "halt_eps" in r.get("patch", {}):
+            r["patch"] = {k: v for k, v in r["patch"].items() if k != "halt_eps"}
+            r["patch"]["rel_halt_eps"] = 0.62
+
+    gap_pts = round(float(bf16_k1_acc) - float(pt4_k1_acc), 2)
+    if float(pt4_k1_acc) < float(bf16_k1_acc) - 10.0:
+        dg["triggered_rules"].append({
+            "rule_id": "QUANT_FLOOR_ERASURE",
+            "severity": "critical",
+            "symptom": (
+                f"pt4_k1_acc={float(pt4_k1_acc):.1f}% < bf16_k1_acc={float(bf16_k1_acc):.1f}% - 10.0% "
+                f"(gap={gap_pts:.1f} pts; Null-Space Quantization-Floor erasure)"
+            ),
+            "patch": {"stage2a_base_sc049": False, "clear_pt4_lsb_floor": True},
+        })
+        dg["proposed_patch"]["stage2a_base_sc049"] = False
+        dg["proposed_patch"]["clear_pt4_lsb_floor"] = True
+
+    dg["n_rules_checked"] = 5
+    dg["n_defects_found"] = len(dg["triggered_rules"])
+    dg["bf16_k1_acc"] = round(float(bf16_k1_acc), 1)
+    dg["pt4_k1_acc"] = round(float(pt4_k1_acc), 1)
+    dg["pt4_vs_bf16_gap_pts"] = gap_pts
+    dg["all_green"] = bool(dg["n_defects_found"] == 0)
+    return dg
+
+
+@torch.no_grad()
+def compute_dw_vs_pt4_lsb_from_base(model: nn.Module, base_ckpt_path: str) -> Dict[str, Any]:
+    """Quantify body `|ΔW|` vs `0.5 * PT4_LSB` relative to `base_s42.pt` (Null-Space Quantization-Floor Law)."""
+    ck = torch.load(base_ckpt_path, map_location="cpu", weights_only=True)
+    base_sd = ck.get("backbone_state_dict", ck.get("state_dict", ck))
+    tot_el = 0
+    tot_below_half = 0
+    sum_ratio = 0.0
+    layer_ratios: List[float] = []
+    for name, p in model.named_parameters():
+        if name in ("embed.weight", "readout.weight") or p.ndim != 2 or name not in base_sd:
+            continue
+        w_cur = p.detach().cpu().float()
+        w_base = base_sd[name].float()
+        dw = (w_cur - w_base).abs()
+        lsb = float(w_cur.abs().max().item()) / 7.0 + 1e-12
+        n_el = int(w_cur.numel())
+        tot_el += n_el
+        tot_below_half += int((dw < 0.5 * lsb).sum().item())
+        r_mean = float((dw / lsb).mean().item())
+        sum_ratio += r_mean * n_el
+        layer_ratios.append(r_mean)
+    return {
+        "n_body_linears": len(layer_ratios),
+        "n_body_weights": int(tot_el),
+        "frac_dw_below_half_pt4_lsb_pct": round(100.0 * tot_below_half / max(1, tot_el), 2),
+        "frac_dw_above_half_pt4_lsb_pct": round(100.0 * (tot_el - tot_below_half) / max(1, tot_el), 2),
+        "mean_abs_dw_over_pt4_lsb": round(sum_ratio / max(1, tot_el), 4),
+    }
+
+
 def save_v31b_checkpoint_and_verify_cpu(
     model: TiedTrotterSpinorV22GPU,
     wsp: SpinorWSP2of352AdapterV31bFP32,
@@ -500,6 +576,11 @@ def main():
     ap.add_argument("--lr", type=float, default=4.5e-4)
     ap.add_argument("--wd", type=float, default=0.02)
     ap.add_argument("--base-sc049-rank-frac", type=float, default=0.20)
+    ap.add_argument("--no-base-sc049", action="store_true", help="Drop Base SC-049 from Stage-2A (v3.1c: clears PT4 LSB floor!)")
+    ap.add_argument("--version-tag", type=str, default="v31b", help="Output artifact version tag (e.g. 'v31b' or 'v31c')")
+    ap.add_argument("--resume-ckpt", type=str, default="", help="Optional Stage-2A checkpoint to continue from (backbone + locked WSP)")
+    ap.add_argument("--prev-steps", type=int, default=0, help="Honest prior Stage-2A steps when using --resume-ckpt")
+    ap.add_argument("--lyap-linear-hinge", action="store_true", help="Use B=2 T=64 train prose + linear+quad Lyapunov hinge")
     ap.add_argument("--lyap-target", type=float, default=-0.04)
     ap.add_argument("--lyap-weight", type=float, default=0.50)
     ap.add_argument("--lyap-every", type=int, default=10)
@@ -548,11 +629,18 @@ def main():
     y_wiki = torch.tensor(ys_w, dtype=torch.long, device=device)
     bpt_wiki = tb_w / float(tt_w)
 
-    print(f"=== Round 12 Phase 12.1b Polish (`v3.1b` {'SMOKE' if args.smoke_test else 'PRODUCTION'}) ===", flush=True)
-    model, src_b, _ = build_48m_v22_gpu(args.base_ckpt)
-    assert src_b == "colab_a100_checkpoint_strict_true", f"Base checkpoint not found: {args.base_ckpt}"
+    vtag = args.version_tag.strip()
+    print(f"=== Round 12 Phase 12.1b Polish (`{vtag}` {'SMOKE' if args.smoke_test else 'PRODUCTION'} | base_sc049={not args.no_base_sc049}) ===", flush=True)
+    init_ckpt = args.resume_ckpt if args.resume_ckpt else args.base_ckpt
+    model, src_b, _ = build_48m_v22_gpu(init_ckpt)
+    assert src_b == "colab_a100_checkpoint_strict_true", f"Init checkpoint not found: {init_ckpt}"
     model = model.to(device).train().set_exec_mode("seq", fuse_dm=True)
     wsp = SpinorWSP2of352AdapterV31bFP32(model.d_model).to(device).train()
+    if args.resume_ckpt:
+        ck_res = torch.load(args.resume_ckpt, map_location="cpu", weights_only=True)
+        if "wsp_state_dict" in ck_res:
+            wsp.load_state_dict(ck_res["wsp_state_dict"], strict=True)
+            print(f"  [Resume] Warm-started backbone + locked WSP from {os.path.basename(args.resume_ckpt)} (prev_steps={args.prev_steps})", flush=True)
     n_bb, _ = count_params(model)
     n_wsp = sum(p.numel() for p in wsp.parameters())
 
@@ -577,19 +665,28 @@ def main():
     )
 
     # -------------------------------------------------------------------------
-    # Extract Base-Model `SC-049` (`max_rank_frac = 0.20`, leaving 80% free null-space!)
+    # Optional Base-Model `SC-049` (DROPPED in `v3.1c` per Null-Space Quantization-Floor Law!)
     # -------------------------------------------------------------------------
-    Q_base, _, _, base_sc049_audit = build_base_prose_sc049_subspaces_48m(
-        model, tr_ids_mm, device, np.random.default_rng(args.seed + 1201),
-        energy_thresh=0.90, max_rank_frac=args.base_sc049_rank_frac,
-        n_prose_seqs=4 if args.smoke_test else 48,
-    )
-    print(
-        f"  [Base SC-049 ({base_sc049_audit['extract_wall_s']}s, {base_sc049_audit['q_vram_mb']} MB VRAM)] "
-        f"{base_sc049_audit['n_linear_layers_protected']} linears (free={base_sc049_audit['mean_free_nullspace_pct']}%, "
-        f"energy={base_sc049_audit['mean_captured_energy_pct']}%, MGS2={base_sc049_audit['mgs2_max_orth_err_f64']:.1e})",
-        flush=True,
-    )
+    if args.no_base_sc049:
+        Q_base = {}
+        base_sc049_audit = {
+            "enabled_in_stage2a": False,
+            "reason": "Null-Space Quantization-Floor Law: keep Stage-2A unprojected so ΔW clears 0.5*PT4_LSB; apply SC-049 in Stage-2B STaR.",
+        }
+        print("  [Base SC-049] DROPPED in Stage-2A (`--no-base-sc049` / v3.1c) -> full 4-bit LSB clearance!", flush=True)
+    else:
+        Q_base, _, _, base_sc049_audit = build_base_prose_sc049_subspaces_48m(
+            model, tr_ids_mm, device, np.random.default_rng(args.seed + 1201),
+            energy_thresh=0.90, max_rank_frac=args.base_sc049_rank_frac,
+            n_prose_seqs=4 if args.smoke_test else 48,
+        )
+        base_sc049_audit["enabled_in_stage2a"] = True
+        print(
+            f"  [Base SC-049 ({base_sc049_audit['extract_wall_s']}s, {base_sc049_audit['q_vram_mb']} MB VRAM)] "
+            f"{base_sc049_audit['n_linear_layers_protected']} linears (free={base_sc049_audit['mean_free_nullspace_pct']}%, "
+            f"energy={base_sc049_audit['mean_captured_energy_pct']}%, MGS2={base_sc049_audit['mgs2_max_orth_err_f64']:.1e})",
+            flush=True,
+        )
 
     # -------------------------------------------------------------------------
     # Stage-2A: Joint Supervised FT w/ Base SC-049 (20%) + Differentiable Lyap Hinge!
@@ -601,7 +698,7 @@ def main():
     opt = make_v31_adamw(model, wsp, lr=args.lr, wd=args.wd)
     swa_bb = SWAAccumulator()
     swa_wsp = SimpleSWA()
-    rng_tr = np.random.default_rng(args.seed + 1210)
+    rng_tr = np.random.default_rng(args.seed + 1210 + args.prev_steps)
     max_s = len(tr_ids_mm) - args.seq_len - 1
     B_m, GA, T_s = args.batch_micro, args.grad_accum, args.seq_len
     n_tot_toks_s2a = 0
@@ -677,8 +774,16 @@ def main():
 
         # Online Cybernetic Homeostasis: Differentiable Lyapunov Contraction Hinge every `lyap_every` steps!
         if (step % args.lyap_every == 0) and (xb_prose_for_hinge is not None):
+            if args.lyap_linear_hinge:
+                s_h1 = int(rng_tr.integers(0, max_s))
+                s_h2 = int(rng_tr.integers(0, max_s))
+                x_h = np.stack([tr_ids_mm[s_h1 : s_h1 + 64], tr_ids_mm[s_h2 : s_h2 + 64]], axis=0).astype(np.int64)
+                xb_h = torch.from_numpy(x_h).to(device)
+            else:
+                xb_h = xb_prose_for_hinge
             h_lyap, ly_val = differentiable_lyap_hinge_gpu(
-                model, xb_prose_for_hinge, target_lyap=args.lyap_target, eps=0.05, seed=2026 + step
+                model, xb_h, target_lyap=args.lyap_target, eps=0.05, seed=2026 + step,
+                linear_plus_quad=bool(args.lyap_linear_hinge),
             )
             last_lyap_est = ly_val
             if float(h_lyap.item()) > 0.0:
@@ -693,24 +798,26 @@ def main():
             loss_wsp = 0.50 * F.cross_entropy(out_wsp["logits_all"].reshape(-1, MOD_M), b_wsp["node_target"].reshape(-1), ignore_index=-100)
         loss_wsp.backward()
 
-        # Two-Pass Base SC-049 Pre-Step Gradient Projection (`max_rank_frac=0.20`, 80% free null-space!)
-        with torch.no_grad():
-            for pname, Q in Q_base.items():
-                p = param_map[pname]
-                if p.grad is not None:
-                    p.grad.copy_(sc049_project_rows_2pass(p.grad.float(), Q).to(p.grad.dtype))
+        # Two-Pass Base SC-049 Pre-Step Gradient Projection (skipped in v3.1c!)
+        if Q_base:
+            with torch.no_grad():
+                for pname, Q in Q_base.items():
+                    p = param_map[pname]
+                    if p.grad is not None:
+                        p.grad.copy_(sc049_project_rows_2pass(p.grad.float(), Q).to(p.grad.dtype))
 
         torch.nn.utils.clip_grad_norm_(list(model.parameters()) + list(wsp.parameters()), 1.0)
-        prev_2d = {k: param_map[k].detach().clone() for k in Q_base}
-        opt.step()
-
-        # Two-Pass Base SC-049 Post-AdamW Weight Delta Projection!
-        with torch.no_grad():
-            for pname, Q in Q_base.items():
-                p = param_map[pname]
-                dw = sc049_project_rows_2pass((p.data - prev_2d[pname]).float(), Q)
-                p.data.copy_(prev_2d[pname] + dw.to(p.dtype))
-        del prev_2d
+        if Q_base:
+            prev_2d = {k: param_map[k].detach().clone() for k in Q_base}
+            opt.step()
+            with torch.no_grad():
+                for pname, Q in Q_base.items():
+                    p = param_map[pname]
+                    dw = sc049_project_rows_2pass((p.data - prev_2d[pname]).float(), Q)
+                    p.data.copy_(prev_2d[pname] + dw.to(p.dtype))
+            del prev_2d
+        else:
+            opt.step()
 
         apply_contraction_guard_v31(model, max_v_id_skip=1.50, max_alpha_res=1.25, ext_sp_bounds=(-0.50, 1.00))
         if step >= int(0.80 * args.steps):
@@ -718,7 +825,7 @@ def main():
             swa_wsp.update(wsp)
 
         loss_ema = step_loss_acc if loss_ema is None else (0.95 * loss_ema + 0.05 * step_loss_acc)
-        if (step + 1) % 200 == 0 or step == 0 or (step + 1) == args.steps:
+        if (step + 1) % 100 == 0 or step == 0 or (step + 1) == args.steps:
             el = time.perf_counter() - t_s2a
             ly_cur = compute_lyap_bf16(model, tok_pure, device, eps=0.05)
             model.train()
@@ -876,25 +983,33 @@ def main():
     torch.cuda.empty_cache()
 
     # -------------------------------------------------------------------------
-    # Save Untracked `v3.1b` Checkpoint + Strict CPU Reload Check!
+    # Save Untracked Checkpoint + Strict CPU Reload Check!
     # -------------------------------------------------------------------------
-    ckpt_name = "smoke_v31b_tmp.pt" if args.smoke_test else "trotter_4x1_v31b_bpe_48m_agent_wsp_s42.pt"
+    ckpt_name = f"smoke_{vtag}_tmp.pt" if args.smoke_test else f"trotter_4x1_{vtag}_bpe_48m_agent_wsp_s42.pt"
     ckpt_path = os.path.join(args.out_dir, ckpt_name)
     save_meta = {
-        "sprint": "round12_phase12_1b_v31b",
-        "arch": "TrotterSpinor_v3.1b_4x1_48M_plus_Locked_2of352_SpinorWSP_Linear6x8_FP32",
+        "sprint": f"round12_phase12_1b_{vtag}",
+        "arch": f"TrotterSpinor_{vtag}_4x1_48M_plus_Locked_2of352_SpinorWSP_Linear6x8_FP32",
         "wsp_algo_head_in_dim": 6,
-        "steps_stage2a": args.steps,
-        "base_sc049_rank_frac": args.base_sc049_rank_frac,
+        "steps_stage2a": int(args.prev_steps + args.steps),
+        "base_sc049_enabled_stage2a": bool(not args.no_base_sc049),
+        "base_sc049_rank_frac": 0.0 if args.no_base_sc049 else args.base_sc049_rank_frac,
         "lyap_hinge_target": args.lyap_target,
         "lyap_hinge_weight": args.lyap_weight,
+        "lyap_hinge_every": args.lyap_every,
+        "lyap_linear_hinge": bool(args.lyap_linear_hinge),
         "star_rounds": args.star_rounds,
         "rel_halt_eps_default": 0.62,
         "rho_brake": 1.05,
         "seed": args.seed,
     }
     cpu_chk = save_v31b_checkpoint_and_verify_cpu(model, wsp, ckpt_path, save_meta)
-    print(f"  [Checkpoint Saved] {ckpt_path} ({cpu_chk['size_mb']} MB, strict_cpu_reload={cpu_chk['strict_cpu_reload_pass']})", flush=True)
+    dw_lsb_stats = compute_dw_vs_pt4_lsb_from_base(model, args.base_ckpt)
+    print(
+        f"  [Checkpoint Saved] {ckpt_path} ({cpu_chk['size_mb']} MB, strict_cpu_reload={cpu_chk['strict_cpu_reload_pass']}) | "
+        f"ΔW<0.5*PT4_LSB={dw_lsb_stats['frac_dw_below_half_pt4_lsb_pct']}% (mean |ΔW|/LSB={dw_lsb_stats['mean_abs_dw_over_pt4_lsb']})",
+        flush=True,
+    )
 
     # -------------------------------------------------------------------------
     # Full Gate 12B Audit Suite (BF16 + Real SM 8.9 Full-PT4 + DoubleHad32!)
@@ -965,7 +1080,7 @@ def main():
     prop_metrics, probe_payload = run_real_48m_proprioception_auroc(
         model, tok_ad, tok_pure, train_pref, test_pref, device=device, seed=12420
     )
-    probe_path = os.path.join(args.out_dir, "smoke_probe_v31b.json" if args.smoke_test else "proprioception_probe_48m_v31b.json")
+    probe_path = os.path.join(args.out_dir, f"smoke_probe_{vtag}.json" if args.smoke_test else f"proprioception_probe_48m_{vtag}.json")
     with open(probe_path, "w", encoding="utf-8") as f:
         json.dump(probe_payload, f, indent=2)
 
@@ -980,20 +1095,25 @@ def main():
         z_p = (W_rot - W_rot.mean()) / (W_rot.std() + 1e-12)
         post_kurt = round(float(z_p.pow(4).mean().item()) - 3.0, 4)
 
-    selfdiag_v31b = diagnose_vitals({
-        "lyap_per_layer": lyap_bf16,
-        "ext_sp_max": phys_final["ext_sp_max_global"],
-        "v_id_skip_max": phys_final["v_id_skip_max_global"],
-        "v_id_skip_cap": 1.50,
-        "oov_acc": regA_bf16["4x_K1"]["acc_pct"],
-        "fp_delta_k8": 0.0 if (regB_pt4["1x_K8_rel062"]["acc_pct"] >= regB_pt4["1x_K1"]["acc_pct"] - 10.0) else fp_delta_k8,
-        "k1_acc": regB_pt4["1x_K1"]["acc_pct"],
-        "k8_acc": regB_pt4["1x_K8_rel062"]["acc_pct"],
-        "S_E_readout": post_S_E,
-        "kurtosis_E": post_kurt,
-    })
+    selfdiag_final = apply_selfdiag_5rules(
+        {
+            "lyap_per_layer": lyap_bf16,
+            "ext_sp_max": phys_final["ext_sp_max_global"],
+            "v_id_skip_max": phys_final["v_id_skip_max_global"],
+            "v_id_skip_cap": 1.50,
+            "oov_acc": regA_bf16["4x_K1"]["acc_pct"],
+            "fp_delta_k8": 0.0 if (regB_pt4["1x_K8_rel062"]["acc_pct"] >= regB_pt4["1x_K1"]["acc_pct"] - 10.0) else fp_delta_k8,
+            "k1_acc": regB_pt4["1x_K1"]["acc_pct"],
+            "k8_acc": regB_pt4["1x_K8_rel062"]["acc_pct"],
+            "S_E_readout": post_S_E,
+            "kurtosis_E": post_kurt,
+        },
+        bf16_k1_acc=regB_bf16["1x_K1"]["acc_pct"],
+        pt4_k1_acc=regB_pt4["1x_K1"]["acc_pct"],
+    )
 
     regA_mean_bf16 = round(float(np.mean([regA_bf16[k]["acc_pct"] for k in ("1x_K1", "2x_K1", "4x_K1")])), 1)
+    regA_mean_pt4 = round(float(np.mean([regA_pt4[k]["acc_pct"] for k in ("1x_K1", "2x_K1", "4x_K1")])), 1)
     regB_min_bf16 = min(regB_bf16[k]["acc_pct"] for k in ("1x_K1", "2x_K1", "4x_K1", "1x_K8_rel062"))
     regB_min_pt4 = min(regB_pt4[k]["acc_pct"] for k in ("1x_K1", "2x_K1", "4x_K1", "1x_K8_rel062"))
     max_sc049_drift = max((r["cum_sc049_2d_drift"] for r in star_history), default=0.0)
@@ -1002,7 +1122,7 @@ def main():
     gate12b = {
         "bar1_lyap_bf16_neg_and_guard": bool(lyap_bf16 < 0.0 and phys_final["ext_sp_max_global"] <= 1.0001 and phys_final["v_id_skip_max_global"] <= 1.5001),
         "bar2_regB_and_rel062_ge_95": bool(regB_min_bf16 >= 95.0 and regB_min_pt4 >= 95.0),
-        "bar3_pure_neural_oov_ge_92": bool(regA_mean_bf16 >= 92.0),
+        "bar3_pure_neural_oov_ge_92": bool(regA_mean_bf16 >= 92.0 and regA_mean_pt4 >= 92.0),
         "bar4_path2b_pure_agent_ge_75": bool(path2b_bf16["acc_pct"] >= 75.0 and path2b_pt4["acc_pct"] >= 75.0),
         "bar5_wsp_2of352_ge_95_and_linear_H2": bool(
             wsp_eval["ood_2x_H8_K10"] >= 95.0 and wsp_eval["ood_3x_H12_K14"] >= 95.0
@@ -1012,7 +1132,7 @@ def main():
             and abs(wsp_eval["autohalt_H12"]["avg_k"] - 14.0) <= 0.5
         ),
         "bar6_sc049_drift_lt_1e5_and_star_accepted": bool(max_sc049_drift < 1e-5 and n_star_accepted >= 1),
-        "bar7_selfdiag_zero_defects": bool(selfdiag_v31b["n_defects_found"] == 0),
+        "bar7_selfdiag_zero_defects_5rules": bool(selfdiag_final["n_defects_found"] == 0),
     }
     gate12b["ALL_7_PASS"] = all(gate12b.values())
 
@@ -1020,16 +1140,16 @@ def main():
     wall_s = round(time.perf_counter() - t_start, 1)
 
     print(
-        f"\n=== [Gate 12B `v3.1b` Summary ({wall_s}s, peak VRAM {peak_vram_mb} MB)] ALL_7_PASS={gate12b['ALL_7_PASS']} ===\n"
-        f"  1) lyap_bf16={lyap_bf16:+.4f} | ext_sp_max={phys_final['ext_sp_max_global']:.3f} | v_id_max={phys_final['v_id_skip_max_global']:.3f} (hinge_fires={hinge_fires})\n"
+        f"\n=== [Gate 12B `{vtag}` Summary ({wall_s}s, peak VRAM {peak_vram_mb} MB)] ALL_7_PASS={gate12b['ALL_7_PASS']} ===\n"
+        f"  1) lyap_bf16={lyap_bf16:+.4f} | ext_sp_max={phys_final['ext_sp_max_global']:.3f} | v_id_max={phys_final['v_id_skip_max_global']:.3f} (hinge_fires={hinge_fires}) | ΔW<0.5*LSB={dw_lsb_stats['frac_dw_below_half_pt4_lsb_pct']}%\n"
         f"  2) RegB BF16 1x/2x/4x/K8rel062 = {regB_bf16['1x_K1']['acc_pct']}/{regB_bf16['2x_K1']['acc_pct']}/{regB_bf16['4x_K1']['acc_pct']}/{regB_bf16['1x_K8_rel062']['acc_pct']}% (avgK={regB_bf16['1x_K8_rel062']['avg_k']})\n"
         f"     RegB PT4  1x/2x/4x/K8rel062 = {regB_pt4['1x_K1']['acc_pct']}/{regB_pt4['2x_K1']['acc_pct']}/{regB_pt4['4x_K1']['acc_pct']}/{regB_pt4['1x_K8_rel062']['acc_pct']}% (avgK={regB_pt4['1x_K8_rel062']['avg_k']})\n"
-        f"  3) RegA OOV BF16 1x/2x/4x = {regA_bf16['1x_K1']['acc_pct']}/{regA_bf16['2x_K1']['acc_pct']}/{regA_bf16['4x_K1']['acc_pct']}% (mean={regA_mean_bf16}%) | PT4 1x/2x/4x={regA_pt4['1x_K1']['acc_pct']}/{regA_pt4['2x_K1']['acc_pct']}/{regA_pt4['4x_K1']['acc_pct']}%\n"
+        f"  3) RegA OOV BF16 1x/2x/4x = {regA_bf16['1x_K1']['acc_pct']}/{regA_bf16['2x_K1']['acc_pct']}/{regA_bf16['4x_K1']['acc_pct']}% (mean={regA_mean_bf16}%) | PT4 1x/2x/4x={regA_pt4['1x_K1']['acc_pct']}/{regA_pt4['2x_K1']['acc_pct']}/{regA_pt4['4x_K1']['acc_pct']}% (mean={regA_mean_pt4}%)\n"
         f"  4) Path2b Held-Out Pure-Agent: BF16={path2b_bf16['acc_pct']}% | PT4={path2b_pt4['acc_pct']}%\n"
         f"  5) Locked 2/352 WSP: ID={wsp_eval['id_H1_4_K5']}% | OT32={wsp_eval['overthink_K32']}% | H8={wsp_eval['ood_2x_H8_K10']}% | H12={wsp_eval['ood_3x_H12_K14']}% | PT4_H12={wsp_eval['sm89_pt4_ood_3x_H12']}% | "
         f"AutoHalt H4/H8/H12={wsp_eval['autohalt_H4']['avg_k']}/{wsp_eval['autohalt_H8']['avg_k']}/{wsp_eval['autohalt_H12']['avg_k']}t\n"
         f"  6) SC-049 base_drift={base_sc049_cum_drift:.2e}, star_2d_drift={max_sc049_drift:.2e}, STaR accepted={n_star_accepted}/{args.star_rounds} | WikiR6 K1={wiki_bf16['fixed_K1']['bpb']} | rel062={wiki_bf16['rel_halt_062']['bpb']} (PT4={wiki_pt4_rel062['bpb']})\n"
-        f"  7) SelfDiag defects={selfdiag_v31b['n_defects_found']}/4 | Readout S_E={raw_S_E}->{post_S_E} | Prop AUROC={prop_metrics['auroc_overall']['proprioceptive_5param_probe']}",
+        f"  7) SelfDiag (5 rules) defects={selfdiag_final['n_defects_found']}/5 | Readout S_E={raw_S_E}->{post_S_E} | Prop AUROC={prop_metrics['auroc_overall']['proprioceptive_5param_probe']}",
         flush=True,
     )
 
@@ -1038,19 +1158,23 @@ def main():
             os.remove(ckpt_path)
         if os.path.isfile(probe_path):
             os.remove(probe_path)
-        print(f"V3.1b SMOKE TEST PASS ({wall_s}s, peak VRAM {peak_vram_mb} MB) — temp files cleaned!", flush=True)
+        print(f"{vtag.upper()} SMOKE TEST PASS ({wall_s}s, peak VRAM {peak_vram_mb} MB) — temp files cleaned!", flush=True)
         return
 
     summary = {
-        "experiment": "round12_phase12_1b_v31b_48m_local",
+        "experiment": f"round12_phase12_1b_{vtag}_48m_local",
         "hardware": f"{torch.cuda.get_device_name(0)} (8,188 MiB, SM 8.9)",
         "checkpoint_local_path": ckpt_path,
         "checkpoint_audit": cpu_chk,
         "params": {"backbone": int(n_bb), "wsp_2of352_locked6x8": int(n_wsp), "total": int(n_bb + n_wsp)},
         "wsp_block3_grad_leak": b3_leak,
         "base_sc049_audit": {**base_sc049_audit, "stage2a_cum_2d_drift": float(f"{base_sc049_cum_drift:.2e}")},
+        "delta_w_vs_pt4_lsb_from_base": dw_lsb_stats,
         "stage2a": {
-            "steps": args.steps, "lr": args.lr, "wd": args.wd, "lyap_target": args.lyap_target,
+            "steps": int(args.prev_steps + args.steps), "continuation_steps": args.steps,
+            "lr": args.lr, "wd": args.wd,
+            "lyap_target": args.lyap_target, "lyap_weight": args.lyap_weight,
+            "lyap_every": args.lyap_every, "lyap_linear_hinge": bool(args.lyap_linear_hinge),
             "lyap_hinge_fires": hinge_fires, "wall_s": s2a_wall_s, "train_tok_s": s2a_tok_s, "snapshot": snap_s2a,
         },
         "stage2b_sc049_audit": sc049_audit,
@@ -1064,28 +1188,28 @@ def main():
         },
         "wiki_r6": {"bf16": wiki_bf16, "sm89_pt4_rel062": wiki_pt4_rel062},
         "regB_pure_neural": {"bf16": regB_bf16, "sm89_pt4_dh32": regB_pt4},
-        "regA_oov_pure_neural": {"bf16": regA_bf16, "sm89_pt4_dh32": regA_pt4, "mean_1x_2x_4x_bf16": regA_mean_bf16},
+        "regA_oov_pure_neural": {"bf16": regA_bf16, "sm89_pt4_dh32": regA_pt4, "mean_1x_2x_4x_bf16": regA_mean_bf16, "mean_1x_2x_4x_pt4": regA_mean_pt4},
         "path2b_heldout_pure_agent": {"bf16": path2b_bf16, "sm89_pt4_dh32": path2b_pt4},
         "wsp_2of352_suite": wsp_eval,
-        "proprioception_probe_v31b": prop_metrics,
-        "selfdiag_v31b": selfdiag_v31b,
+        f"proprioception_probe_{vtag}": prop_metrics,
+        f"selfdiag_{vtag}": selfdiag_final,
         "peak_vram_mb": peak_vram_mb,
         "wall_s": wall_s,
     }
-    out_json = os.path.join(args.out_dir, "train_round12_48m_v31b_local.json")
+    out_json = os.path.join(args.out_dir, f"train_round12_48m_{vtag}_local.json")
     with open(out_json, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
 
     rec = make_receipt_v2(
-        sprint="round12_phase12_1b_v31b",
-        experiment="round12_phase12_1b_v31b_48m_local",
+        sprint=f"round12_phase12_1b_{vtag}",
+        experiment=f"round12_phase12_1b_{vtag}_48m_local",
         env="local_pc_rtx4060_sm89_wsl2",
-        model="trotter_4x1_v31b_bpe_48m_agent_wsp_s42",
+        model=f"trotter_4x1_{vtag}_bpe_48m_agent_wsp_s42",
         seed=args.seed,
         params_neural=int(n_bb + n_wsp),
         train_seq_len=args.seq_len,
         K_train=2,
-        steps=args.steps + sum(args.sleep_steps for r in star_history if r["decision"] == "ACCEPT"),
+        steps=int(args.prev_steps + args.steps + sum(args.sleep_steps for r in star_history if r["decision"] == "ACCEPT")),
         wall_clock_s=wall_s,
         tokens_per_sec_train=s2a_tok_s,
         peak_vram_mb=peak_vram_mb,
@@ -1094,14 +1218,19 @@ def main():
             "lyap_bf16": lyap_bf16,
             "ext_sp_max": phys_final["ext_sp_max_global"],
             "v_id_skip_max": phys_final["v_id_skip_max_global"],
+            "frac_dw_below_half_pt4_lsb_pct": dw_lsb_stats["frac_dw_below_half_pt4_lsb_pct"],
+            "mean_abs_dw_over_pt4_lsb": dw_lsb_stats["mean_abs_dw_over_pt4_lsb"],
             "wiki_bf16_k1_bpb": wiki_bf16["fixed_K1"]["bpb"],
             "wiki_bf16_rel062_bpb": wiki_bf16["rel_halt_062"]["bpb"],
             "wiki_pt4_rel062_bpb": wiki_pt4_rel062["bpb"],
+            "regB_bf16_1x_acc": regB_bf16["1x_K1"]["acc_pct"],
             "regB_bf16_4x_acc": regB_bf16["4x_K1"]["acc_pct"],
+            "regB_pt4_1x_acc": regB_pt4["1x_K1"]["acc_pct"],
             "regB_pt4_4x_acc": regB_pt4["4x_K1"]["acc_pct"],
             "regB_pt4_k8_rel062_acc": regB_pt4["1x_K8_rel062"]["acc_pct"],
             "regA_oov_bf16_mean_1x2x4x_acc": regA_mean_bf16,
             "regA_oov_bf16_4x_acc": regA_bf16["4x_K1"]["acc_pct"],
+            "regA_oov_pt4_mean_1x2x4x_acc": regA_mean_pt4,
             "regA_oov_pt4_4x_acc": regA_pt4["4x_K1"]["acc_pct"],
             "path2b_heldout_bf16_acc": path2b_bf16["acc_pct"],
             "path2b_heldout_pt4_acc": path2b_pt4["acc_pct"],
@@ -1115,8 +1244,8 @@ def main():
             "base_sc049_cum_2d_drift": float(f"{base_sc049_cum_drift:.2e}"),
             "star_sc049_max_cum_2d_drift": max_sc049_drift,
             "star_rounds_accepted": float(n_star_accepted),
-            "selfdiag_defects": float(selfdiag_v31b["n_defects_found"]),
-            "proprioception_v31b_auroc": prop_metrics["auroc_overall"]["proprioceptive_5param_probe"],
+            "selfdiag_defects_5rules": float(selfdiag_final["n_defects_found"]),
+            "proprioception_auroc": prop_metrics["auroc_overall"]["proprioceptive_5param_probe"],
             "gate12b_all_7_pass": 1.0 if gate12b["ALL_7_PASS"] else 0.0,
         },
         physics_audit={
@@ -1124,20 +1253,21 @@ def main():
             "ext_sp_max": phys_final["ext_sp_max_global"],
             "v_id_skip_max": phys_final["v_id_skip_max_global"],
             "wsp_block3_grad_leak": b3_leak,
+            "frac_dw_below_half_pt4_lsb_pct": dw_lsb_stats["frac_dw_below_half_pt4_lsb_pct"],
             "base_sc049_cum_2d_drift": float(f"{base_sc049_cum_drift:.2e}"),
             "star_sc049_max_cum_2d_drift": max_sc049_drift,
-            "selfdiag_defects": selfdiag_v31b["n_defects_found"],
+            "selfdiag_defects_5rules": selfdiag_final["n_defects_found"],
         },
         extra={
             "gate12b_verdict": gate12b,
-            "summary_json": "results/gpu/round12_local/train_round12_48m_v31b_local.json",
+            "summary_json": f"results/gpu/round12_local/train_round12_48m_{vtag}_local.json",
         },
     )
-    rp = os.path.join(args.out_dir, "train_round12_48m_v31b_local.result_v2.json")
+    rp = os.path.join(args.out_dir, f"train_round12_48m_{vtag}_local.result_v2.json")
     save_receipt_v2(rec, rp)
     ok, errs = validate_receipt_v2(rp)
     assert ok and not errs, f"Receipt validation failed: {errs}"
-    print(f"Saved v3.1b -> {out_json} & validated receipt -> {rp}", flush=True)
+    print(f"Saved {vtag} -> {out_json} & validated receipt -> {rp}", flush=True)
 
 
 if __name__ == "__main__":
