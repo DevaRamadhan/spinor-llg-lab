@@ -1,0 +1,55 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_local",
+  "experiment": "round12_gate12a_48m_proprioception_autohalt",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "trotter_4x1_v3_bpe_48m_proprioceptive",
+  "seed": 12120,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 2,
+  "steps": 0,
+  "wall_clock_s": 85.7,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 575.4,
+  "metrics": {
+    "base_bf16_fixed_K8_wiki_bpb": 1.923,
+    "base_bf16_autohalt_wiki_bpb": 1.405,
+    "base_bf16_autohalt_avg_k": 2.009,
+    "base_pt4_fixed_K8_wiki_bpb": 2.1383,
+    "base_pt4_autohalt_wiki_bpb": 1.5534,
+    "base_pt4_autohalt_avg_k": 2.05,
+    "agent_regB_bf16_K8_acc": 25.0,
+    "agent_regB_bf16_autohalt_acc": 100.0,
+    "agent_regB_bf16_autohalt_avg_k": 2.073,
+    "agent_regB_pt4_K8_acc": 0.0,
+    "agent_regB_pt4_autohalt_acc": 95.0,
+    "agent_regB_pt4_autohalt_avg_k": 2.121,
+    "proprioception_5param_auroc_overall": 0.9552,
+    "proprioception_5param_auroc_agent": 0.9973,
+    "entropy_H1_auroc_overall": 0.9559,
+    "gate12a_all_pass": 1.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "gate12a_verdict": {
+      "base_k8_wiki_rescued_le_1p415": true,
+      "agent_regB_k8_rescued_ge_95": true,
+      "agent_regB_pt4_k8_rescued_ge_95": true,
+      "proprioception_auroc_ge_0p90": true,
+      "best_base_operating_point": "autohalt_eps036_mk1",
+      "best_agent_operating_point": "autohalt_eps036_mk1",
+      "ALL_PASS": true
+    },
+    "summary_json": "results/gpu/round12_local/bench_round12_48m_proprioception.json"
+  }
+}

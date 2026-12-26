@@ -1,0 +1,36 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_local",
+  "experiment": "round12_48m_v31_stage2_rtx4060_feasibility",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "trotter_4x1_v31_bpe_48m_plus_wsp2of352",
+  "seed": 12130,
+  "params_neural": 48049455,
+  "params_q15_kb": 93846.59,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 512,
+  "K_train": 2,
+  "steps": 5,
+  "wall_clock_s": 28.2,
+  "tokens_per_sec_train": 15038.7,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 2721.0,
+  "metrics": {
+    "fits_8gb_vram": 1.0,
+    "best_peak_vram_mb": 2721.0,
+    "best_ms_per_opt_step": 544.7,
+    "best_proj_1200_steps_min": 10.89,
+    "best_proj_stage2_plus_star_min": 13.39
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "recommendation": "LOCAL_RTX4060_FEASIBLE (10.9 min for 1,200 steps @ 2721.0 MB VRAM)",
+    "summary_json": "results/gpu/round12_local/bench_round12_v31_stage2_feasibility.json"
+  }
+}
