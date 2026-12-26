@@ -1,0 +1,136 @@
+{
+  "geometry_comparison": {
+    "r11_agent_s42": {
+      "special_0_15_row_norm": 4.2171,
+      "regular_16_8191_row_norm": 2.7362,
+      "special_to_regular_ratio": 1.5412,
+      "rot_special_absmax": 0.5335,
+      "rot_all_absmax": 0.5335,
+      "pt4_readout_lsb": 0.0762,
+      "tau_out": 1.2227,
+      "top5_body_S_W": [
+        {
+          "layer": "blocks.3.glial.spatial_out",
+          "S_W": 15.02,
+          "absmax": 1.5127
+        },
+        {
+          "layer": "blocks.2.glial.o_gate",
+          "S_W": 9.85,
+          "absmax": 0.8643
+        },
+        {
+          "layer": "blocks.3.out_field",
+          "S_W": 8.23,
+          "absmax": 0.6968
+        },
+        {
+          "layer": "blocks.2.glial.spatial_out",
+          "S_W": 8.14,
+          "absmax": 0.8232
+        },
+        {
+          "layer": "blocks.3.glial.qkv_proj",
+          "S_W": 7.47,
+          "absmax": 0.6553
+        }
+      ]
+    },
+    "r12_v31": {
+      "special_0_15_row_norm": 4.8486,
+      "regular_16_8191_row_norm": 2.8634,
+      "special_to_regular_ratio": 1.6933,
+      "rot_special_absmax": 0.5757,
+      "rot_all_absmax": 0.5757,
+      "pt4_readout_lsb": 0.0822,
+      "tau_out": 1.0957,
+      "top5_body_S_W": [
+        {
+          "layer": "blocks.3.glial.spatial_out",
+          "S_W": 14.95,
+          "absmax": 1.5049
+        },
+        {
+          "layer": "blocks.2.glial.o_gate",
+          "S_W": 10.4,
+          "absmax": 0.9126
+        },
+        {
+          "layer": "blocks.2.glial.spatial_out",
+          "S_W": 8.38,
+          "absmax": 0.8462
+        },
+        {
+          "layer": "blocks.3.in_fuse",
+          "S_W": 7.82,
+          "absmax": 0.5957
+        },
+        {
+          "layer": "blocks.3.out_field",
+          "S_W": 7.76,
+          "absmax": 0.667
+        }
+      ]
+    },
+    "r12_v31b": {
+      "special_0_15_row_norm": 4.5805,
+      "regular_16_8191_row_norm": 2.7647,
+      "special_to_regular_ratio": 1.6568,
+      "rot_special_absmax": 0.5828,
+      "rot_all_absmax": 0.5828,
+      "pt4_readout_lsb": 0.0833,
+      "tau_out": 1.1689,
+      "top5_body_S_W": [
+        {
+          "layer": "blocks.3.glial.spatial_out",
+          "S_W": 14.62,
+          "absmax": 1.458
+        },
+        {
+          "layer": "blocks.2.glial.o_gate",
+          "S_W": 10.14,
+          "absmax": 0.8765
+        },
+        {
+          "layer": "blocks.2.glial.spatial_out",
+          "S_W": 8.21,
+          "absmax": 0.8193
+        },
+        {
+          "layer": "blocks.3.glial.qkv_proj",
+          "S_W": 8.09,
+          "absmax": 0.7002
+        },
+        {
+          "layer": "blocks.3.out_field",
+          "S_W": 7.62,
+          "absmax": 0.6475
+        }
+      ]
+    }
+  },
+  "delta_w_vs_pt4_lsb_from_base": {
+    "r11_agent_s42": {
+      "mean_dw_over_pt4_lsb": 0.2221,
+      "mean_rel_fro_dw_over_w0": 0.2368,
+      "frac_dw_below_half_pt4_lsb_pct": 91.7
+    },
+    "r12_v31": {
+      "mean_dw_over_pt4_lsb": 0.2222,
+      "mean_rel_fro_dw_over_w0": 0.2376,
+      "frac_dw_below_half_pt4_lsb_pct": 91.62
+    },
+    "r12_v31b": {
+      "mean_dw_over_pt4_lsb": 0.1635,
+      "mean_rel_fro_dw_over_w0": 0.1706,
+      "frac_dw_below_half_pt4_lsb_pct": 97.5
+    }
+  },
+  "v31b_4bit_causal_ablation_regB_pct": {
+    "full_pt4_dh32": 6.7,
+    "t5e_pt4_bf16_readout": 6.7,
+    "t5e_pc4_bf16_readout": 26.7,
+    "bf16_body_pt4_dh32_readout_only": 93.3,
+    "full_pc4_dh32": 33.3
+  }
+}

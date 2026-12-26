@@ -445,10 +445,18 @@ class LiveSpinor48MCarbonBrainV5System:
         self.id_end_calc = self.tok.token_to_id("</CALL_CALC>")
         self.id_end = self.tok.token_to_id("<END>")
 
-        # Load calibrated 5-param 48M proprioception probe (prefer v3.1 probe if present!)
+        # Load calibrated 5-param 48M proprioception probe (prefer v3.1b -> v3.1 -> v3!)
+        v31b_probe = os.path.join(_REPO_ROOT, "results", "gpu", "round12_local", "proprioception_probe_48m_v31b.json")
         v31_probe = os.path.join(_REPO_ROOT, "results", "gpu", "round12_local", "proprioception_probe_48m_v31.json")
         v3_probe = os.path.join(_REPO_ROOT, "results", "gpu", "round12_local", "proprioception_probe_48m.json")
-        ppath = probe_json or (v31_probe if ("v31" in self.agent_ckpt_name and os.path.isfile(v31_probe)) else v3_probe)
+        if probe_json:
+            ppath = probe_json
+        elif "v31b" in self.agent_ckpt_name and os.path.isfile(v31b_probe):
+            ppath = v31b_probe
+        elif "v31" in self.agent_ckpt_name and os.path.isfile(v31_probe):
+            ppath = v31_probe
+        else:
+            ppath = v3_probe
         if os.path.isfile(ppath):
             with open(ppath, "r", encoding="utf-8") as f:
                 self.probe = json.load(f)
@@ -699,10 +707,15 @@ class LiveSpinor48MCarbonBrainV5System:
 
         diag_raw = diagnose_vitals(vitals_raw)
         diag_live = diagnose_vitals(vitals_live_runtime)
-        # Annotate universal scale-invariant relative halting (`rel_halt_eps=0.62`) on LATE_LOOP_OVERTHINK patches
+        # Replace stale `halt_eps=0.14` with universal scale-invariant `rel_halt_eps=0.62` on LATE_LOOP_OVERTHINK patches
         for dg in (diag_raw, diag_live):
             if "halt_eps" in dg["proposed_patch"]:
+                dg["proposed_patch"].pop("halt_eps", None)
                 dg["proposed_patch"]["rel_halt_eps"] = 0.62
+            for r in dg["triggered_rules"]:
+                if "halt_eps" in r.get("patch", {}):
+                    r["patch"] = {k: v for k, v in r["patch"].items() if k != "halt_eps"}
+                    r["patch"]["rel_halt_eps"] = 0.62
 
         return {
             "telemetry_ms": round((time.perf_counter() - t0) * 1000.0, 1),
@@ -1354,8 +1367,10 @@ def run_interactive_cli(sys_eng: LiveSpinor48MCarbonBrainV5System) -> None:
 
 
 def main():
+    default_v31b = os.path.join(_REPO_ROOT, "results", "gpu", "round12_local", "trotter_4x1_v31b_bpe_48m_agent_wsp_s42.pt")
     default_v31 = os.path.join(_REPO_ROOT, "results", "gpu", "round12_local", "trotter_4x1_v31_bpe_48m_agent_wsp_s42.pt")
     default_v3 = os.path.join(_REPO_ROOT, "results", "gpu", "round11_local", "trotter_4x1_v3_bpe_48m_agent_s42.pt")
+    default_ag = default_v31b if os.path.isfile(default_v31b) else (default_v31 if os.path.isfile(default_v31) else default_v3)
     ap = argparse.ArgumentParser()
     ap.add_argument(
         "--base-ckpt",
@@ -1366,8 +1381,8 @@ def main():
     ap.add_argument(
         "--agent-ckpt",
         type=str,
-        default=default_v31 if os.path.isfile(default_v31) else default_v3,
-        help="Path to agent checkpoint (prefers Round 12 v3.1 if present)",
+        default=default_ag,
+        help="Path to agent checkpoint (prefers Round 12 v3.1b -> v3.1 -> v3)",
     )
     ap.add_argument("--probe-json", type=str, default="", help="Path to calibrated 5-param proprioception probe JSON")
     ap.add_argument("--rel-halt-eps", type=float, default=0.62, help="Universal scale-invariant relative torque halt (tau_k/tau_1 <= 0.62, k>=2)")
