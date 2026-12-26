@@ -1,0 +1,172 @@
+{
+  "audit": "round12_phase12_1b_377c99a_audit_and_v31b_preflight",
+  "commit_audited": "377c99a",
+  "receipts_6of6_valid": true,
+  "receipt_details": {
+    "bench_round12_48m_proprioception.result_v2.json": {
+      "valid": true,
+      "errors": []
+    },
+    "bench_round12_v31_stage2_feasibility.result_v2.json": {
+      "valid": true,
+      "errors": []
+    },
+    "live_spinor48m_carbonbrain_v51_e2e.result_v2.json": {
+      "valid": true,
+      "errors": []
+    },
+    "live_spinor48m_v31_bf16_carbonbrain_v51_e2e.result_v2.json": {
+      "valid": true,
+      "errors": []
+    },
+    "live_spinor48m_v31_carbonbrain_v51_e2e.result_v2.json": {
+      "valid": true,
+      "errors": []
+    },
+    "train_round12_48m_v31_local.result_v2.json": {
+      "valid": true,
+      "errors": []
+    }
+  },
+  "local_pc_377c99a_summary": {
+    "stage2a_wall_s": 731.7,
+    "peak_vram_mb": 3546.9,
+    "gate12b_verdict": {
+      "bar1_lyap_bf16_neg_and_guard": false,
+      "bar2_regB_and_rel062_ge_95": false,
+      "bar3_pure_neural_oov_ge_92": true,
+      "bar4_path2b_pure_agent_ge_75": true,
+      "bar5_wsp_2of352_ge_95_and_linear_H2": false,
+      "bar6_sc049_drift_lt_1e5": true,
+      "bar7_selfdiag_zero_defects": false,
+      "ALL_7_PASS": false
+    },
+    "bf16_regB_1x_2x_4x_k8": [
+      100.0,
+      100.0,
+      100.0,
+      100.0
+    ],
+    "bf16_oov_1x_2x_4x_k8": [
+      100.0,
+      100.0,
+      100.0,
+      96.7
+    ],
+    "pt4_regB_1x_2x_4x_k8": [
+      90.0,
+      93.3,
+      90.0,
+      93.3
+    ],
+    "live_bf16_e2e": {
+      "RegB": 100.0,
+      "OOV": 100.0,
+      "Path2a": 100.0,
+      "Path2b": 100.0
+    },
+    "live_pt4_e2e": {
+      "RegB": 85.0,
+      "OOV": 90.0,
+      "Path2a": 100.0,
+      "Path2b": 100.0
+    },
+    "sc049_q_vram_mb": 47.37,
+    "sc049_sleep_2d_drift": [
+      1.27e-07,
+      1.35e-07
+    ],
+    "sc049_lyap_trajectory": [
+      0.0157,
+      0.0146,
+      0.0126
+    ],
+    "forensic_wsp_bf16_after_zeroing": {
+      "id_H1_4_K5": 100.0,
+      "overthink_K32": 100.0,
+      "ood_2x_H8_K10": 100.0,
+      "ood_3x_H12_K14": 100.0,
+      "sm89_pt4_overthink_K32": 100.0,
+      "sm89_pt4_ood_2x_H8": 100.0,
+      "sm89_pt4_ood_3x_H12": 100.0,
+      "autohalt_H4": {
+        "acc": 100.0,
+        "avg_k": 6.0
+      },
+      "autohalt_H8": {
+        "acc": 100.0,
+        "avg_k": 10.0
+      },
+      "autohalt_H12": {
+        "acc": 100.0,
+        "avg_k": 14.0
+      },
+      "sm89_pt4_autohalt_H12": {
+        "acc": 100.0,
+        "avg_k": 14.0
+      }
+    }
+  },
+  "v31b_preflight_verification": {
+    "wsp_block3_grad_leak_linear_d_model": 0.05745,
+    "wsp_block3_grad_leak_linear_6_8": 0.0,
+    "real_48m_base_lyap_hinge_check": {
+      "lyap_init_t32": -0.0014,
+      "nan_inf_grads": 0,
+      "grad_l2_by_block": {
+        "block_0_grad_l2": 0.08434,
+        "block_1_grad_l2": 0.0484,
+        "block_2_grad_l2": 0.02454,
+        "block_3_grad_l2": 0.01669
+      },
+      "top8_lyap_sensitive_params": [
+        {
+          "param": "embed.weight",
+          "grad_l2": 0.13872
+        },
+        {
+          "param": "blocks.0.in_fuse.weight",
+          "grad_l2": 0.05694
+        },
+        {
+          "param": "blocks.0.out_field.weight",
+          "grad_l2": 0.03925
+        },
+        {
+          "param": "blocks.1.in_fuse.weight",
+          "grad_l2": 0.03251
+        },
+        {
+          "param": "blocks.0.glial.spatial_out.weight",
+          "grad_l2": 0.0258
+        },
+        {
+          "param": "blocks.1.out_field.weight",
+          "grad_l2": 0.02392
+        },
+        {
+          "param": "blocks.0.glial.short_conv.scale",
+          "grad_l2": 0.02311
+        },
+        {
+          "param": "blocks.0.glial.alpha_short",
+          "grad_l2": 0.02311
+        }
+      ]
+    },
+    "toy_destabilized_hinge_ablation": {
+      "lyap_start_destabilized": -0.1163,
+      "ctrl_no_hinge_20steps": {
+        "lyap_end": -0.1027,
+        "val_ce": 4.6523,
+        "v_id_skip_max": 1.446
+      },
+      "treat_lyap_hinge_20steps": {
+        "lyap_end": -0.1027,
+        "val_ce": 4.6523,
+        "v_id_skip_max": 1.446
+      }
+    }
+  },
+  "wall_s": 22.1
+}
