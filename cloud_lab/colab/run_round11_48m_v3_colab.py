@@ -1,33 +1,32 @@
 """
 Round 11 (Stateless Colab A100/L4 Ready) — `48.0M` `TrotterSpinor v3`
-(`~250M` Mixed-Domain Tokens + Top-Block `k >= 2` Fixed-Point Idempotence + Stage-2 Live Tool-Agent FT).
+(`~254M` Mixed-Domain Tokens + Exp 24D `arm2`/`arm4` Fixed-Point Idempotence + `6.01x` Fused DM-Cayley Triton + Stage-2 Live Tool-Agent FT).
 
-Locked from Cloud's Phase 8.4 Audit (`82ad5e0`) & Round 10 Grand Synthesis (`c54e0c8`):
+Locked from Cloud Phase 8.4 (`82ad5e0`), Round 10 (`c54e0c8`), & Local PC Co-Theory Gate `Exp 24D` (`f35bc73`):
   - Exact Zero-Extra-Param Architecture (`47,996,126` params, `91.62 MB` dedup FP16 < 100 MB GitHub cap):
       * 4x1 `TrotterSpinor v2.2/v3` (`H=352, d=1,056 = 33x32`, `d_ff=1315`, FULL `(16,16,16,16)` clusters)
       * RG log-spaced `gamma [16..4096t]`, sparse `beta [-0.5..-2.0]`, Ewald `lam_min=0.002`, `tau_out`, `v2_copy=True`
-      * Cirno Dzyaloshinskii-Moriya chiral coupling: `a_sp += (0.8 * tanh(dm_scale)) * cross3(s, s_prev)`
-      * 100% `strict=True` state_dict identity with pure-PyTorch CPU `TiedTrotterSpinorV22`!
-  - Three Mandatory Physics Upgrades from Phase 8.4 & Round 10:
+      * Cirno Dzyaloshinskii-Moriya chiral coupling fused into `triton_cayley_llg_dm_tick` (`6.01x` fwd+bwd speedup on CUDA!)
+      * 100% `strict=True` state_dict identity with pure-PyTorch CPU `TiedTrotterSpinorV22` (`max|diff|=3.81e-6`)!
+  - Four Mandatory Physics Upgrades Locked by `Phase 8.4` + `Exp 24D` (`f35bc73`):
       1. Pretraining Contraction Guard: clamp `v_id_skip, alpha_sp_res` to `[0.0, 1.35]` every step (fixes B3 `1.75` drift!)
-      2. Stage-1 & Stage-2 `TrotterSpinor v3` Top-Block Fixed-Point Idempotence (`+0` extra params):
-         unroll Block 3 for `K_top in {1, 2, 3}` with fixed Layer-2 anchor `h_anc_top = s_in_top`, applying
-         `lambda_fp * MSE(s_k, s_{k-1}.detach())` STRICTLY gated to ticks `k >= 2` (NEVER damps tick-1 retrieval!)
-      3. WSD (`5%` warmup -> `75%` plateau -> `20%` `1 - sqrt(q)` quench) + SWA tail averaging (100% AdamW — NO Kronecker-Polar!)
-  - Stage-2 Live Tool-Agent FT (Exact Track 6B/7C/8B Schema Parity):
-      * Uses exact reserved slots inside `V=8,192` (`bpe_8192_tokenizer.json`):
-        `<ERR_EVICTED> = <STEP> (id=15)`, `<CALL_COLD> = <|bos|> (id=1)`, `</CALL_COLD> = <|eos|> (id=2)`
-      * 5 task families (`lookup_1tool`, `chain_2tool`, `math_3tool`, `retry_4tool`, `evicted_escalate`) + 20% mixed replay
-      * Stage-2 Contraction Guard `v_id_skip, alpha_sp_res <= 1.25` + `lambda_fp = 0.05` strictly on `k >= 2`
+      2. Stage-1 `arm2` Prose Champion (`+0` extra params): final 25% of Stage 1 samples `K_top in {1, 2, 3}` with
+         `0.25 * CE(tick_1)` + `lambda_fp=0.05` strictly on `k >= 2` (+ detached 1-step contraction) — won #1 prose (`2.612` @ K=2)!
+      3. Stage-2 `arm4` Detached Fixed-Point Agent Champion (`+0` extra params): samples `K_top in {1, 2}` (NO `K=3` unrolled
+         backprop!) + 1 detached extra top-block step `s_ex = blk3(sg(s_K), sg(s_in))` with
+         `0.35 * CE(s_ex) + 0.30 * MSE(s_ex, sg(s_K))` + WSD + SWA + Guard `<= 1.25` — restored `100% math_1x` across `K=1..8`
+         and lifted `RegB 4x OOD` from `0.0% -> 78.1%` in `Exp 24D`!
+      4. WSD (`5%` warmup -> `75%` plateau -> `20%` `1 - sqrt(q)` quench) + SWA tail averaging (100% AdamW — NO Kronecker-Polar!)
   - Crash-Safe Colab Design:
-      * Supports `--init-ckpt` (warm-start from Track 8C `49.15M`-tok Drive checkpoint!) & `--resume` (periodic auto-save)
+      * Supports `--init-ckpt` (warm-start from Track 8C `49.15M`-tok Drive checkpoint!) & `--resume` (auto-skips Stage 1 if done!)
       * Self-audits `strict=True` CPU reload, `K_top = 1, 2, 4, 8` anti-overthinking BPB, `Full-PT-W4 + DoubleHad32`,
         closed-loop `Regime A (OOV)` / `Regime B` / `<ERR_EVICTED>` accuracy, and STEM/Code/Math completions BEFORE shutdown!
 
 Usage:
-  # Full Colab A100 run warm-starting from Track 8C (total ~254M tokens + Stage-2 Agent, ~55 min on A100):
+  # Full Colab A100 run warm-starting from Track 8C (total ~254M tokens + Stage-2 Agent, ~50-60 min on A100):
   python cloud_lab/colab/run_round11_48m_v3_colab.py \\
       --init-ckpt /content/drive/MyDrive/Spinor-LLG-Lab/track8c_48m_v22/trotter_4x1_v22_bpe_48m_s42.pt \\
+      --resume \\
       --out-dir /content/drive/MyDrive/Spinor-LLG-Lab/round11_48m_v3 \\
       --data-dir /content/data_round11_250m \\
       --corpus-mb 850.0 --steps 12500 --agent-steps 1200
@@ -67,11 +66,18 @@ from cloud_lab.colab.run_track8c_48m_v22_colab import (  # noqa: E402
     make_v22_adamw,
     save_dedup_fp16_checkpoint,
 )
+from cloud_lab.exp14_stacked_loop_flop_parity import _solve_dff  # noqa: E402
 from cloud_lab.exp22_cirno_gems_cleanroom_filter import wsd_lr_factor  # noqa: E402
 from cloud_lab.exp23a_hadamard_readout_32m import build_orthogonal_rotation, make_full_quant_with_rotated_readout  # noqa: E402
 from cloud_lab.exp23b_v22_surgical_cirno_showdown import SWAAccumulator, _apply_contraction_guard  # noqa: E402
 from cloud_lab.exp23c_slop_filter_and_carbonbrain_v5 import filter_track8c_doc  # noqa: E402
 from cloud_lab.receipt_v2 import make_receipt_v2, save_receipt_v2, validate_receipt_v2  # noqa: E402
+
+try:
+    from gpu_lab.exp24d_trotter_v3_rapid_gate import TiedTrotterSpinorV3GPU  # noqa: E402
+    _HAS_FUSED_V3_GPU = True
+except Exception:
+    _HAS_FUSED_V3_GPU = False
 
 
 # Exact reserved special tokens inside `bpe_8192_tokenizer.json` (Track 6B/7C/8B exact parity!)
@@ -81,8 +87,55 @@ TOK_END_COLD = "<|eos|>"      # id = 2
 
 
 # =============================================================================
-# 1. Exact `TrotterSpinor v3` Forward (`K_top >= 1`, `k >= 2` Fixed-Point Loss!)
+# 1. Exact `TrotterSpinor v3` Builder + Forward (`6.01x` Fused DM-Cayley + `arm2`/`arm4`!)
 # =============================================================================
+
+def build_48m_v3_model(target_params: int = 48_000_000, use_triton: bool = True) -> nn.Module:
+    """Build exact `47,996,126`-param `TrotterSpinor v3` (`H=352, d=1056=33x32, d_ff=1315`).
+    On CUDA with Triton, uses `TiedTrotterSpinorV3GPU` (`triton_cayley_llg_dm_tick` = `6.01x` faster DM+Cayley
+    training + automatic WY `C=32` Triton prefill on eval!). Falls back cleanly to pure CPU `TiedTrotterSpinorV22`.
+    """
+    splits = [(64, 288, 0), (64, 288, 0), (48, 256, 48), (64, 288, 0)]
+    sched = [(16, 64)] * 4
+    if use_triton and torch.cuda.is_available() and _HAS_FUSED_V3_GPU:
+        m = _solve_dff(
+            lambda dff: TiedTrotterSpinorV3GPU(
+                vocab_size=8192,
+                n_heads=352,
+                d_ff=dff,
+                layer_splits=splits,
+                K_per_layer=1,
+                cluster_g=16,
+                d_k=64,
+                cluster_schedule=sched,
+                lam_min=0.002,
+                dt=0.55,
+                h_max=4.0,
+                spatial_bound=2.0,
+                use_tau_out=True,
+                v2_copy=True,
+                rg_gamma_init=True,
+                gamma_hl_range=(16.0, 4096.0),
+                beta_bias_range=(-0.5, -2.0),
+                embed_init_std=0.010,
+                use_triton=True,
+                dm_chiral=True,
+            ),
+            target_params,
+            lo=512,
+            hi=2400,
+        )
+        print("[Model] Built CUDA `TiedTrotterSpinorV3GPU` with 6.01x fused DM-Cayley Triton kernel + WY C=32 eval!", flush=True)
+        return m
+    return build_48m_v22_model(target_params=target_params, asym=False, use_triton=use_triton)
+
+
+def step_block_v3(model: nn.Module, blk: nn.Module, s: torch.Tensor, h_anc: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+    """Dispatch single block tick cleanly through fused DM-Cayley (`TiedTrotterSpinorV3GPU`) or pure CPU (`TiedTrotterSpinorV22`)."""
+    if hasattr(model, "_step_block_v22"):
+        return model._step_block_v22(blk, s, h_anc)
+    return blk.step_tick(s, h_anc)
+
 
 def forward_v3_ktop(
     model: nn.Module,
@@ -90,13 +143,13 @@ def forward_v3_ktop(
     K_top: int = 1,
     return_state: bool = False,
 ) -> Dict[str, torch.Tensor]:
-    """Unified `TrotterSpinor v3` forward pass working identically on BOTH CUDA Triton `TiedTrotterSpinorV2GPU`
+    """Unified `TrotterSpinor v3` forward pass working identically on BOTH CUDA fused-DM `TiedTrotterSpinorV3GPU`
     and pure-PyTorch CPU `TiedTrotterSpinorV22` with ZERO extra parameters!
 
     - Blocks 0..L-2 run 1 tick each.
-    - Top Block (L-1) runs `K_top` ticks with fixed Layer-(L-2) anchor `h_anc_top = s_in_top`.
-    - Fixed-point contraction loss `fp_loss` is STRICTLY gated to ticks `k >= 2` (`MSE(s_k, s_{k-1}.detach())`),
-      so tick-1 long-range DeltaNet retrieval is NEVER damped (Round 10 Exp 24C discovery!).
+    - Top Block (L-1) runs `K_top` ticks with fixed Layer-(L-2) anchor `h_anc_top = s_before_top`.
+    - Returns `top_ticks` and `s_before_top` when `return_state=True` for exact Exp 24D `arm2` (Stage 1)
+      and `arm4` detached 1-step CE + state idempotence (Stage 2)!
     """
     B, T = tokens.shape
     kt = max(1, int(K_top))
@@ -105,28 +158,31 @@ def forward_v3_ktop(
         s0 = normalize_s2(h_emb.float())
         s = s0
         rho_sum = torch.tensor(0.0, device=s.device, dtype=torch.float32)
-        fp_loss_sum = torch.tensor(0.0, device=s.device, dtype=torch.float32)
         fp_delta_last = torch.tensor(0.0, device=s.device, dtype=torch.float32)
 
     h_last = h_emb.float()
     n_layers = len(model.blocks)
+    s_before_top = s0
+    top_ticks: List[torch.Tensor] = []
+
     for idx, blk in enumerate(model.blocks):
         is_top = (idx == n_layers - 1)
         h_anc = s0 if idx == 0 else s
         if not is_top:
-            s, h_last = blk.step_tick(s, h_anc)
+            s, h_last = step_block_v3(model, blk, s, h_anc)
             with torch.amp.autocast(device_type=tokens.device.type, enabled=False):
                 rho_sum = rho_sum + (cross3(s.float(), h_last.float()) ** 2).mean()
         else:
+            s_before_top = s
             s_prev_tick = s
             for k_idx in range(1, kt + 1):
-                s_next, h_last = blk.step_tick(s_prev_tick, h_anc)
+                s_next, h_last = step_block_v3(model, blk, s_prev_tick, h_anc)
+                if return_state:
+                    top_ticks.append(s_next)
                 with torch.amp.autocast(device_type=tokens.device.type, enabled=False):
                     if k_idx == 1:
                         rho_sum = rho_sum + (cross3(s_next.float(), h_last.float()) ** 2).mean()
                     else:
-                        diff = s_next.float() - s_prev_tick.float().detach()
-                        fp_loss_sum = fp_loss_sum + (diff * diff).mean()
                         fp_delta_last = (s_next.float() - s_prev_tick.float()).norm(dim=-1).mean()
                 s_prev_tick = s_next
             s = s_prev_tick
@@ -135,16 +191,16 @@ def forward_v3_ktop(
     tau = model.tau_out.clamp(0.25, 10.0)
     pre = tau * s_flat.to(model.readout.weight.dtype)
     logits = model.readout(pre)
-    fp_loss = fp_loss_sum / float(max(1, kt - 1)) if kt >= 2 else fp_loss_sum
 
     out: Dict[str, torch.Tensor] = {
         "logits": logits,
         "rho_term": rho_sum / float(n_layers),
-        "fp_loss": fp_loss,
         "fp_delta_last": fp_delta_last,
     }
     if return_state:
         out["state"] = s
+        out["s_before_top"] = s_before_top
+        out["top_ticks"] = top_ticks
         out["h_last"] = h_last
         out["pre_readout"] = pre
     return out
@@ -800,14 +856,14 @@ def verify_strict_cpu_reload(ckpt_path: str) -> Dict[str, Any]:
 def run_smoke_test():
     t0 = time.perf_counter()
     torch.set_num_threads(4)
-    print("=== Round 11 48.0M TrotterSpinor v3 End-to-End CPU Smoke Test ===", flush=True)
+    print("=== Round 11 48.0M TrotterSpinor v3 (Exp 24D arm2/arm4) End-to-End CPU Smoke Test ===", flush=True)
     tok_path = os.path.join(_REPO_ROOT, "results", "gpu", "round6", "bpe_8192_tokenizer.json")
     tok = CleanRoomTokenizerAdapter(tok_path)
     tr_pref, te_pref = tok.build_disjoint_pools()
     print(f"  [Tokenizer] Disjoint entity pools ready: train={len(tr_pref)}, unseen_OOV={len(te_pref)}", flush=True)
 
-    # 1. Build exact 48.0M model (pure CPU) & test Stage-1 v3 loop (`K_top = 1, 2, 3`) + Contraction Guard `<= 1.35`
-    m = build_48m_v22_model(target_params=48_000_000, asym=False, use_triton=False)
+    # 1. Build exact 48.0M model (pure CPU) & test Stage-1 `arm2` (`0.25*CE(tick1) + 0.05*fp_kge2`) + Guard `<= 1.35`
+    m = build_48m_v3_model(target_params=48_000_000, use_triton=False)
     n_p, _ = count_params(m)
     opt = make_v22_adamw(m, lr=1e-3, wd=0.01)
     swa = SWAAccumulator()
@@ -819,10 +875,18 @@ def run_smoke_test():
         opt.zero_grad(set_to_none=True)
         xb = torch.randint(16, 8192, (1, 24), dtype=torch.long)
         yb = torch.randint(16, 8192, (1, 24), dtype=torch.long)
-        out = forward_v3_ktop(m, xb, K_top=k_top)
+        out = forward_v3_ktop(m, xb, K_top=k_top, return_state=(k_top >= 2))
         loss = F.cross_entropy(out["logits"].reshape(-1, 8192), yb.reshape(-1))
         if k_top >= 2:
-            loss = loss + 0.08 * out["fp_loss"]
+            ticks = out["top_ticks"]
+            tau = m.tau_out.clamp(0.25, 10.0)
+            pre_1 = tau * ticks[0].reshape(xb.size(0), xb.size(1), m.d_model).to(m.readout.weight.dtype)
+            ce_1 = F.cross_entropy(m.readout(pre_1).reshape(-1, 8192), yb.reshape(-1))
+            s_det = ticks[-1].detach()
+            s_ex, _ = step_block_v3(m, m.blocks[-1], s_det, out["s_before_top"].detach())
+            fp_terms = [(ticks[i].float() - ticks[i - 1].float().detach()).pow(2).mean() for i in range(1, len(ticks))]
+            fp_terms.append((s_ex.float() - s_det.float()).pow(2).mean())
+            loss = loss + 0.25 * ce_1 + 0.05 * (sum(fp_terms) / float(len(fp_terms)))
         loss.backward()
         opt.step()
         _apply_contraction_guard(m, max_skip=1.35)
@@ -830,12 +894,11 @@ def run_smoke_test():
     swa.apply_to(m)
     assert float(m.blocks[-1].glial.v_id_skip.item()) <= 1.3501, "Pretraining Contraction Guard failed!"
 
-    # 2. Test Stage-2 5-Family Tool-Agent Batch + Contraction Guard `<= 1.25` + Closed-Loop Eval!
+    # 2. Test Stage-2 `arm4` Detached Fixed-Point Agent (`K in {1,2}` + `0.35*CE(s_ex) + 0.30*MSE(s_ex, sg(s_K))`) + Guard `<= 1.25`!
     rng = np.random.default_rng(42)
     eps = [sample_round11_tool_episode(tok, tr_pref, 100, 999, _FALLBACK_PROSE_SENTS, rng, forced_type=ft)
            for ft in ("lookup_1tool", "chain_2tool", "math_3tool", "retry_4tool", "evicted_escalate")]
     assert len(eps) == 5 and eps[-1]["expected_branch"] == "cold_escalate"
-    # Verify byte-for-byte identical `<Q>` template between retry_4tool & evicted_escalate!
     assert "<Q> Sum the metrics of " in eps[3]["prompt_txt"] and "(backup " in eps[4]["prompt_txt"]
     assert TOK_ERR_EVICTED in tok.decode_ids(eps[4]["tok_ids"]) and TOK_CALL_COLD in tok.decode_ids(eps[4]["tok_ids"])
 
@@ -843,8 +906,14 @@ def run_smoke_test():
     tids = eps[4]["tok_ids"][:64]
     xb_a = torch.tensor([tids[:-1]], dtype=torch.long)
     yb_a = torch.tensor([tids[1:]], dtype=torch.long)
-    out_a = forward_v3_ktop(m, xb_a, K_top=2)
-    loss_a = F.cross_entropy(out_a["logits"].reshape(-1, 8192), yb_a.reshape(-1)) + 0.02 * out_a["rho_term"] + 0.05 * out_a["fp_loss"]
+    out_a = forward_v3_ktop(m, xb_a, K_top=2, return_state=True)
+    s_det_a = out_a["state"].detach()
+    s_ex_a, _ = step_block_v3(m, m.blocks[-1], s_det_a, out_a["s_before_top"].detach())
+    tau_a = m.tau_out.clamp(0.25, 10.0)
+    lg_ex_a = m.readout(tau_a * s_ex_a.reshape(1, xb_a.size(1), m.d_model).to(m.readout.weight.dtype))
+    l_fp_ce = F.cross_entropy(lg_ex_a.reshape(-1, 8192), yb_a.reshape(-1))
+    l_fp_s = (s_ex_a.float() - s_det_a.float()).pow(2).mean()
+    loss_a = F.cross_entropy(out_a["logits"].reshape(-1, 8192), yb_a.reshape(-1)) + 0.02 * out_a["rho_term"] + 0.35 * l_fp_ce + 0.30 * l_fp_s
     loss_a.backward()
     opt.step()
     _apply_contraction_guard(m, max_skip=1.25)
@@ -870,17 +939,16 @@ def run_smoke_test():
         tokens_per_sec_train=10.0,
         metrics={"val_metric_name": "smoke_bpb", "val_1x": 1.0, "val_2x": 1.0, "val_4x": None, "val_8x": None,
                  "ood_drop_4x": None, "q15_metric": None, "w8a8_metric": None, "w4a4_metric": None},
-        physics_audit={"v3_fp_k_ge_2": True, "max_v_id_skip": chk["max_v_id_skip"]},
+        physics_audit={"v3_arm2_s1_arm4_s2": True, "max_v_id_skip": chk["max_v_id_skip"]},
     )
     ok_r, errs_r = validate_receipt_v2(rec)
     assert ok_r, f"Schema v2.0 failed: {errs_r}"
 
-    # Verify closed-loop evaluator runs cleanly on 2 OOV episodes (tiny 4-token cap)
     oov_eps = [sample_round11_tool_episode(tok, te_pref, 100, 999, _FALLBACK_PROSE_SENTS, rng, forced_type="evicted_escalate")]
     ev = evaluate_closed_loop_agent(m, tok, oov_eps, _FALLBACK_PROSE_SENTS, 1, 1, torch.device("cpu"), K_top=1, batch_size=1, max_seq_cap=120)
 
     print(
-        f"ROUND 11 SMOKE PASS ({time.perf_counter()-t0:.1f}s) | params={n_p:,} | dedup_fp16={size_mb} MB (<100MB={chk['under_100mb']}) "
+        f"ROUND 11 (arm2+arm4) SMOKE PASS ({time.perf_counter()-t0:.1f}s) | params={n_p:,} | dedup_fp16={size_mb} MB (<100MB={chk['under_100mb']}) "
         f"| strict=True OK | norm_drift(K=2)={chk['norm_drift_k2']:.2e} | max_skip={chk['max_v_id_skip']}<=1.25 "
         f"| Schema v2.0 PASS | closed_loop_eval OK (mean_tok={ev['mean_tok']})",
         flush=True,
@@ -888,14 +956,14 @@ def run_smoke_test():
 
 
 # =============================================================================
-# 6. Main Colab A100/L4 Production Runner (Stage 1 + Stage 2 + Self-Audit!)
+# 6. Main Colab A100/L4 Production Runner (Stage 1 `arm2` + Stage 2 `arm4` + Self-Audit!)
 # =============================================================================
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--smoke-test", action="store_true")
     ap.add_argument("--init-ckpt", type=str, default="", help="Optional Track 8C / prior FP16 checkpoint to warm-start from")
-    ap.add_argument("--resume", action="store_true", help="Resume Stage 1 from `<out-dir>/ckpt_stage1_latest.pt` if present")
+    ap.add_argument("--resume", action="store_true", help="Resume Stage 1/Stage 2 automatically from `<out-dir>` if present")
     ap.add_argument("--skip-stage1", action="store_true", help="Skip Stage 1 and run Stage-2 Agent FT directly from `--init-ckpt`")
     ap.add_argument("--skip-stage2", action="store_true", help="Run Stage 1 pretraining only")
     ap.add_argument("--out-dir", type=str, default="/content/drive/MyDrive/Spinor-LLG-Lab/round11_48m_v3")
@@ -906,8 +974,8 @@ def main():
     ap.add_argument("--grad-accum", type=int, default=1)
     ap.add_argument("--seq-len", type=int, default=1024)
     ap.add_argument("--lr", type=float, default=8.0e-4, help="Stage-1 peak LR (8e-4 warm-start / 1e-3 fresh)")
-    ap.add_argument("--v3-loop-start", type=float, default=0.75, help="Fraction of Stage 1 where K_top in {1,2,3} fixed-point looping activates")
-    ap.add_argument("--lambda-fp-stage1", type=float, default=0.08, help="Fixed-point MSE weight strictly on ticks k >= 2")
+    ap.add_argument("--v3-loop-start", type=float, default=0.75, help="Fraction of Stage 1 where arm2 K_top in {1,2,3} activates")
+    ap.add_argument("--lambda-fp-stage1", type=float, default=0.05, help="Exp 24D arm2 Stage-1 fixed-point MSE weight (strictly k >= 2!)")
     ap.add_argument("--max-skip-pretrain", type=float, default=1.35, help="Pretraining Contraction Guard cap on v_id_skip & alpha_sp_res")
     ap.add_argument("--save-every", type=int, default=2500, help="Periodic crash-safe Drive save cadence during Stage 1")
     ap.add_argument("--agent-steps", type=int, default=1200, help="Stage-2 live tool-agent steps (1,200 x 16 x 512)")
@@ -915,7 +983,8 @@ def main():
     ap.add_argument("--agent-grad-accum", type=int, default=1)
     ap.add_argument("--agent-seq-len", type=int, default=512)
     ap.add_argument("--agent-lr", type=float, default=7.5e-4)
-    ap.add_argument("--lambda-fp-stage2", type=float, default=0.05)
+    ap.add_argument("--lambda-fp-ce-stage2", type=float, default=0.35, help="Exp 24D arm4 Stage-2 detached 1-step CE weight")
+    ap.add_argument("--lambda-fp-stage2", type=float, default=0.30, help="Exp 24D arm4 Stage-2 detached 1-step state MSE weight (0.25-0.35)")
     ap.add_argument("--max-skip-agent", type=float, default=1.25)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
@@ -943,10 +1012,11 @@ def main():
     if len(prose_pool) < 64:
         prose_pool.extend(_FALLBACK_PROSE_SENTS)
 
-    model = build_48m_v22_model(target_params=48_000_000, asym=False, use_triton=True).to(device)
+    model = build_48m_v3_model(target_params=48_000_000, use_triton=True).to(device)
     n_params, _ = count_params(model)
     summary: Dict[str, Any] = {
         "round": "round11_48m_v3",
+        "recipe": "exp24d_arm2_stage1_plus_arm4_detached_stage2_fused_dm",
         "env": env_name,
         "params": int(n_params),
         "args": vars(args),
@@ -971,7 +1041,7 @@ def main():
         print(f"[WarmStart] Loaded initial checkpoint: {args.init_ckpt}", flush=True)
 
     # -------------------------------------------------------------------------
-    # STAGE 1: Scaled Mixed-Domain Pretraining + `v3` (`k >= 2`) Fixed-Point Loop
+    # STAGE 1: Scaled Mixed-Domain Pretraining + Exp 24D `arm2` Prose Champion
     # -------------------------------------------------------------------------
     if not args.skip_stage1:
         opt = make_v22_adamw(model, lr=args.lr, wd=0.01)
@@ -982,9 +1052,9 @@ def main():
         quench_step = int(0.80 * args.steps)
 
         print(
-            f"=== Round 11 Stage 1: 48.0M TrotterSpinor v3 ({n_params:,}p, {env_name}, "
+            f"=== Round 11 Stage 1 (Exp 24D arm2): 48.0M TrotterSpinor v3 ({n_params:,}p, {env_name}, "
             f"steps={start_step}->{args.steps}, B={args.batch_size}x{args.grad_accum}, T={args.seq_len}, "
-            f"v3_loop@{loop_step}, guard<={args.max_skip_pretrain}) ===",
+            f"v3_loop@{loop_step}, lam_fp={args.lambda_fp_stage1}, guard<={args.max_skip_pretrain}) ===",
             flush=True,
         )
         t0 = time.perf_counter()
@@ -995,7 +1065,7 @@ def main():
                 pg["lr"] = lr
             opt.zero_grad(set_to_none=True)
 
-            # Sample `K_top` in final 25% of Stage 1 (`50% K=1, 35% K=2, 15% K=3`)
+            # Sample `K_top` in final 25% of Stage 1 (`50% K=1, 35% K=2, 15% K=3`, exact `arm2`!)
             if step >= loop_step:
                 r_k = float(rng.random())
                 k_top = 1 if r_k < 0.50 else (2 if r_k < 0.85 else 3)
@@ -1009,15 +1079,27 @@ def main():
                 xb = torch.from_numpy(np.stack([tr_ids[s : s + args.seq_len].astype(np.int64) for s in starts], axis=0)).to(device)
                 yb = torch.from_numpy(np.stack([tr_ids[s + 1 : s + args.seq_len + 1].astype(np.int64) for s in starts], axis=0)).to(device)
                 with torch.amp.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                    out = forward_v3_ktop(model, xb, K_top=k_top)
+                    out = forward_v3_ktop(model, xb, K_top=k_top, return_state=(k_top >= 2))
                     ce = F.cross_entropy(out["logits"].reshape(-1, 8192), yb.reshape(-1))
                     loss = ce
+                    fp_val = 0.0
                     if k_top >= 2:
-                        loss = loss + args.lambda_fp_stage1 * out["fp_loss"]
+                        # Exact Exp 24D `arm2` (#1 prose winner): supervise tick-1 CE + strictly k>=2 contraction!
+                        ticks = out["top_ticks"]
+                        tau = model.tau_out.clamp(0.25, 10.0)
+                        pre_1 = tau * ticks[0].reshape(xb.size(0), xb.size(1), model.d_model).to(model.readout.weight.dtype)
+                        ce_1 = F.cross_entropy(model.readout(pre_1).reshape(-1, 8192), yb.reshape(-1))
+                        s_det = ticks[-1].detach()
+                        s_ex, _ = step_block_v3(model, model.blocks[-1], s_det, out["s_before_top"].detach())
+                        fp_terms = [(ticks[i].float() - ticks[i - 1].float().detach()).pow(2).mean() for i in range(1, len(ticks))]
+                        fp_terms.append((s_ex.float() - s_det.float()).pow(2).mean())
+                        l_fp = sum(fp_terms) / float(len(fp_terms))
+                        loss = loss + 0.25 * ce_1 + args.lambda_fp_stage1 * l_fp
+                        fp_val = float(l_fp.item())
                     loss = loss / float(args.grad_accum)
                 loss.backward()
                 ce_acc += float(ce.item()) / float(args.grad_accum)
-                fp_acc += float(out["fp_loss"].item()) / float(args.grad_accum)
+                fp_acc += fp_val / float(args.grad_accum)
 
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
@@ -1073,7 +1155,7 @@ def main():
             "model_name": "trotter_4x1_v3_bpe_48m_base",
             "seed": args.seed,
             "params": int(n_params),
-            "v3_fp_k_ge_2": True,
+            "v3_recipe": "exp24d_arm2_kge2",
             "stage1_steps": args.steps,
             "warm_start_ckpt": args.init_ckpt or None,
             "corpus_meta": meta,
@@ -1134,8 +1216,9 @@ def main():
             },
             physics_audit={
                 "dm_chiral": True,
+                "fused_dm_cayley_triton": bool(_HAS_FUSED_V3_GPU and device.type == "cuda"),
                 "wsd_swa": True,
-                "v3_fp_k_ge_2": True,
+                "v3_recipe": "exp24d_arm2_kge2",
                 "tau_out": round(float(model.tau_out.item()), 4),
                 "strict_cpu_reload": reload_s1,
             },
@@ -1153,10 +1236,11 @@ def main():
         }
 
     # -------------------------------------------------------------------------
-    # STAGE 2: Live 5-Family Tool-Agent + `<ERR_EVICTED> -> <CALL_COLD>` FT
+    # STAGE 2: Live 5-Family Tool-Agent + Exp 24D `arm4` Detached Fixed-Point FT
     # -------------------------------------------------------------------------
     if not args.skip_stage2:
         opt_a = make_v22_adamw(model, lr=args.agent_lr, wd=0.01)
+        swa_a = SWAAccumulator()
         rng_a = np.random.default_rng(args.seed + 2202)
         pad_id = tok.token_to_id("<|pad|>")
         max_s_a = len(tr_ids) - args.agent_seq_len - 1
@@ -1164,22 +1248,22 @@ def main():
         n_tool = args.agent_batch_size - n_prose
 
         print(
-            f"=== Round 11 Stage 2: 48.0M TrotterSpinor v3 Live Tool-Agent FT "
+            f"=== Round 11 Stage 2 (Exp 24D arm4 detached FP): 48.0M TrotterSpinor v3 Live Tool-Agent FT "
             f"(steps={args.agent_steps}, B={args.agent_batch_size}x{args.agent_grad_accum}, T={args.agent_seq_len}, "
-            f"prose={n_prose}/tool={n_tool}, guard<={args.max_skip_agent}) ===",
+            f"K in {{1,2}}, fp_ce={args.lambda_fp_ce_stage2}, fp_s={args.lambda_fp_stage2}, guard<={args.max_skip_agent}) ===",
             flush=True,
         )
         t1 = time.perf_counter()
         model.train()
         for step in range(args.agent_steps):
-            frac = step / max(1, args.agent_steps - 1)
-            lr = args.agent_lr * (0.05 + 0.95 * 0.5 * (1.0 + math.cos(math.pi * frac)))
+            lr = args.agent_lr * wsd_lr_factor(step, args.agent_steps, warmup_frac=0.05, quench_start=0.80, min_ratio=0.04)
             for pg in opt_a.param_groups:
                 pg["lr"] = lr
             opt_a.zero_grad(set_to_none=True)
 
-            k_top = 1 if float(rng_a.random()) < 0.60 else 2
-            ce_tool_acc = ce_prose_acc = 0.0
+            # Exp 24D `arm4` lock: sample strictly `K_top in {1, 2}` (NO K=3 unrolled backprop!)
+            k_top = 1 if float(rng_a.random()) < 0.50 else 2
+            ce_tool_acc = ce_prose_acc = fp_s_acc = 0.0
             for _ in range(args.agent_grad_accum):
                 x_np = np.full((args.agent_batch_size, args.agent_seq_len), pad_id, dtype=np.int64)
                 y_np = np.full((args.agent_batch_size, args.agent_seq_len), -100, dtype=np.int64)
@@ -1202,32 +1286,52 @@ def main():
                 xb = torch.from_numpy(x_np).to(device)
                 yb = torch.from_numpy(y_np).to(device)
                 with torch.amp.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                    out = forward_v3_ktop(model, xb, K_top=k_top)
+                    out = forward_v3_ktop(model, xb, K_top=k_top, return_state=True)
                     lg = out["logits"]
                     ce_p = F.cross_entropy(lg[:n_prose].reshape(-1, 8192), yb[:n_prose].reshape(-1), ignore_index=-100)
                     ce_t = F.cross_entropy(lg[n_prose:].reshape(-1, 8192), yb[n_prose:].reshape(-1), ignore_index=-100)
-                    loss = 0.90 * ce_t + 0.10 * ce_p + 0.02 * out["rho_term"]
-                    if k_top >= 2:
-                        loss = loss + args.lambda_fp_stage2 * out["fp_loss"]
-                    loss = loss / float(args.agent_grad_accum)
+
+                    # Exact Exp 24D `arm4` detached 1-step fixed-point readout CE + state contraction!
+                    s_det = out["state"].detach()
+                    anc_det = out["s_before_top"].detach()
+                    s_ex, _ = step_block_v3(model, model.blocks[-1], s_det, anc_det)
+                    tau = model.tau_out.clamp(0.25, 10.0)
+                    lg_ex = model.readout(tau * s_ex.reshape(xb.size(0), xb.size(1), model.d_model).to(model.readout.weight.dtype))
+                    ce_p_ex = F.cross_entropy(lg_ex[:n_prose].reshape(-1, 8192), yb[:n_prose].reshape(-1), ignore_index=-100)
+                    ce_t_ex = F.cross_entropy(lg_ex[n_prose:].reshape(-1, 8192), yb[n_prose:].reshape(-1), ignore_index=-100)
+                    l_fp_ce = 0.90 * ce_t_ex + 0.10 * ce_p_ex
+                    l_fp_s = (s_ex.float() - s_det.float()).pow(2).mean()
+
+                    loss = (
+                        0.90 * ce_t
+                        + 0.10 * ce_p
+                        + 0.02 * out["rho_term"]
+                        + args.lambda_fp_ce_stage2 * l_fp_ce
+                        + args.lambda_fp_stage2 * l_fp_s
+                    ) / float(args.agent_grad_accum)
                 loss.backward()
                 ce_tool_acc += float(ce_t.item()) / float(args.agent_grad_accum)
                 ce_prose_acc += float(ce_p.item()) / float(args.agent_grad_accum)
+                fp_s_acc += float(l_fp_s.item()) / float(args.agent_grad_accum)
 
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt_a.step()
             _apply_contraction_guard(model, max_skip=args.max_skip_agent)
+            if step >= int(0.82 * args.agent_steps) and (step % 10 == 0 or step == args.agent_steps - 1):
+                swa_a.update(model)
 
             if (step + 1) % 200 == 0 or step == 0:
                 print(
                     f"  [S2-Agent] step {step+1:4d}/{args.agent_steps} | K={k_top} | lr={lr:.2e} "
-                    f"| ce_tool={ce_tool_acc:.4f} | ce_prose={ce_prose_acc:.4f} ({time.perf_counter()-t1:.0f}s)",
+                    f"| ce_tool={ce_tool_acc:.4f} | ce_prose={ce_prose_acc:.4f} | fp_s={fp_s_acc:.4f} ({time.perf_counter()-t1:.0f}s)",
                     flush=True,
                 )
 
+        swa_a.apply_to(model)
+        _apply_contraction_guard(model, max_skip=args.max_skip_agent)
         s2_wall = round(time.perf_counter() - t1, 1)
 
-        # Closed-Loop Live Evaluation: Regime A (Zero-Shot OOV `575` unseen words!) & Regime B across `1x / 2x / 4x OOD` & `K_top = 1, 2`!
+        # Closed-Loop Live Evaluation: Regime A (Zero-Shot OOV `575` unseen words!) & Regime B across `1x / 2x / 4x OOD` & `K_top = 1, 2, 4`!
         eval_agent: Dict[str, Any] = {}
         for reg_name, pref_pool, base_seed in [("regime_a_oov", test_prefixes, 6777), ("regime_b_id", train_prefixes, 7777)]:
             eval_agent[reg_name] = {}
@@ -1239,7 +1343,7 @@ def main():
                     for i in range(n_ep)
                 ]
                 eval_agent[reg_name][sc_name] = {}
-                for kt in (1, 2):
+                for kt in (1, 2, 4):
                     r_ev = evaluate_closed_loop_agent(model, tok, eps_eval, prose_pool, ns_lo, ns_hi, device, K_top=kt, seed=8900 + ns_lo)
                     eval_agent[reg_name][sc_name][f"K{kt}"] = r_ev
                     print(
