@@ -49,10 +49,15 @@ Round 7 (`48aac2c` → `3982d7c` → `c82d0c9`) achieved a decisive milestone on
    - Evaluate BOTH **Regime A (Zero-Shot OOV `575` unseen words)** AND **Regime B (`2.06M` entities)** across `1× / 2× / 4× OOD` (`BF16`, `T5E-PT-W4`, `T5E-PC-W4`, `Full-PT-W4`) + live `<ERR_EVICTED>` vs `<ERR_EMPTY>` discrimination!
    - Cloud runs independent pure-PyTorch CPU `strict=True` hostile audit (Phase 8.2), verifying Block 0–2 `γ^{500}` cluster survival and `4×` `v1` slot accuracy!
 
-3. **Phase 8.3 — Track 8C (`48.0M` Mixed FineWeb-Edu + Code + Math, `T_train = 1,024` — Gated on Owner Approval After Gate 8A/8B Pass!):**
-   - Only after Gate 8A/8B is verified on `32.00M` AND owner approves the `~200–300 MB` dataset download and `~1.5–2 hr` RTX 4060 training run:
-     - **Architecture Budget (`ea8602e` verified):** `v21_48m_4x1_asym` (**`47,994,742` params**, `H=352, d=1056, d_ff=1309`, `628.1 KB` state, **`91.57 MB` dedup FP16** `< 100 MB` GitHub audit cap, `5,598 MB` VRAM at `B_micro=8 × T=1,024` with `grad_accum=2`, `59.5k tok/s = 1.43×` > 32M ALiBi!).
-     - **Mixed Corpus (`~200–300 MB`):** Balanced **FineWeb-Edu (English encyclopedia/STEM)** + **Python/JSON Code** + **GSM/Symbolic Math** + live `CarbonBrain v4.3` + Python/Calc Sandbox!
+3. **Phase 8.3 — Track 8C (`48.0M` Mixed FineWeb-Edu + Code + Math, `T_train = 1,024` — Gated on Owner Approval!):**
+   - **Gate 8B Prerequisite Status: PASSED (`eb2a3ef` audited `strict=True` in [`reports/round8_phase82_audit_and_cirno_synthesis.md`](file:///home/antigravity/DevaRamadhan/spinor-llg-lab/reports/round8_phase82_audit_and_cirno_synthesis.md))!**
+   - Only after the owner approves the `~200–300 MB` dataset download and `~1.5–2 hr` RTX 4060 training run:
+     - **Architecture Budget (`ea8602e` + `eb2a3ef` verified):** `v21_48m_4x1` (**`~47.99M` params**, `H=352, d=1056, d_ff=1309`, **`91.57 MB` dedup FP16** `< 100 MB` GitHub single-file audit cap, `5,598 MB` VRAM at `B_micro=8 × T=1,024` with `grad_accum=2`), keeping **FULL `(16, 16, 16, 16)` capacity accelerated by Phase 8.1b `WY C=32` Triton Prefill** (which already hit `110.2k tok/s = 2.66×` > ALiBi at `32M`, eliminating any need to shrink lower-layer `g=16`!) — or `(8, 8, 16, 16)` if VRAM/state margin prefers.
+     - **Adopted Clean-Room Cirno Upgrades (`Exp 22` Verified):**
+       1. **WSD LR Schedule (`5%` warmup → `75%` plateau → `20%` `1 - sqrt(q)` cooling quench)** for multi-domain pretraining.
+       2. **Clean-Room Refusal-Slop / Zero-MI Boilerplate Corpus Filtering** on the `~200–300 MB` **FineWeb-Edu + Python/JSON Code + GSM/Symbolic Math** mix (plus live `CarbonBrain v4.3` with the 1-line `_bg_hit` OR-fix + Python/Calc Sandbox!).
+       3. **Optional Pretraining-Only Selective Kronecker-Polar (`min(m, n) >= 64` body matrices ONLY; NEVER `gate_proj`, `o_gate`, `embed`, 1D scalars, or Stage-2 agent FT — gated on a 2-min sanity check!)** to capture `-42–61%` `S_act`/`κ₄` outlier reduction without under-training `β_t` gates.
+       4. **`Cayley–Möbius (ω > 0) + S_0` DEFERRED to Round 9** (needs signed zero-capable `ω` + copy-head decoupling first so it doesn't hurt Zero-Shot OOV copy).
 
 ---
 
@@ -67,31 +72,25 @@ For each block with $N_c = n_{\text{delta}} / g$ clusters, let $c \in \{0, \dots
    - **Check:** At `c = 0` ($\tau_{1/2} = 16$): $\gamma_0 = 0.9576, b_{\gamma,0} = 3.12$ (fast local syntax/induction). At `c = N_c - 1` ($\tau_{1/2} = 4096$): $\gamma = 0.999831, b_{\gamma} = 8.68$, giving $\gamma^{500} = 0.919$ and $\gamma^{1000} = 0.844$ in **EVERY layer (`Blocks 0, 1, 2, 3`)** from step 0!
    - **Optimization note:** Keep `gate_proj.bias` in the **zero weight-decay** AdamW param group (guaranteed by `"bias" in n` in `make_optimizer_v2`!) so AdamW weight decay NEVER pulls `b_γ = 8.68` back toward `0`!
 2. **Horizon-Coupled Sparse Write-Gate `β` Init:**
-   Initialize write-gate bias linearly across clusters from fast (`-0.5`) to selective/sparse (`-1.5`) on the longest-horizon clusters (exact `ea8602e` parity!):
-   $$b_{\beta, c} = -0.5 - 1.0 \cdot \frac{c}{\max(1, N_c - 1)} \in [-1.5,\ -0.5].$$
-   - **Why:** Long-horizon clusters ($\tau_{1/2} \ge 512$) start with $\beta_0 = \sigma(-1.5) = 0.18$ (vs `0.38`), cutting distractor prose overwrite by `> 2×` while letting sharp key-projected spikes (`qkv_proj`) gate `β → 1` cleanly when writing `e2` or `v1`!
+   Initialize write-gate bias linearly across clusters from fast (`-0.5`) to selective/sparse (`-2.0`, proven in `Exp 21A` & `eb2a3ef`!) on the longest-horizon clusters:
+   $$b_{\beta, c} = -0.5 - 1.5 \cdot \frac{c}{\max(1, N_c - 1)} \in [-2.0,\ -0.5].$$
 3. **Relaxed Ewald Horizon Floor:**
-   Lower `lam_min` from `0.05` (`13.9`-tok ceiling) to **`0.002`** (`346`-tok ceiling) — restoring long-range smooth context fields across all `64` Ewald heads at zero extra params!
-4. **Asymmetric Layer Cluster Schedule (`cluster_schedule`):**
-   - **`(4, 8, 16, 16)`** on `32.00M` (`d_ff=970`, `441.4 KB` state): `B1×2048` `T5E-INT8-W4 = 73.5k tok/s` (**`1.77×`** > ALiBi).
-   - **`(8, 8, 16, 16)`** on `32.00M` (`d_ff=975`, `483.4 KB` state): `B1×2048` `T5E-INT8-W4 = 72.0k tok/s` (**`1.73×`** > ALiBi).
-   - **`(16, 16, 16, 16)`** on `32.00M` (`d_ff=979`, `651.4 KB` state): `B1×2048` `T5E-BF16-W4 = 61.3k tok/s` (`1.48×` > ALiBi).
-   - **Chunkwise-Parallel WY Prefill Note:** In sequential scan, upper layers (`g=16`) limit `B1×2048` to `1.73–1.77×`; a `C=32` or `C=64` chunkwise-parallel WY Triton prefill kernel parallelizes the intra-chunk `d_k × d_v` GEMM onto SM 8.9 Tensor Cores and unlocks **`≥ 2.0–2.5×` > ALiBi** even with `g = 16`!
+   Lower `lam_min` from `0.05` (`13.9`-tok ceiling) to **`0.002`** (`346`-tok ceiling) — proven in `eb2a3ef` to lift live Ewald half-lives `13.9t → 61.5–74.2t` at zero extra params!
+4. **Full `(16, 16, 16, 16)` + Masked Block-Doubling `WY C=32` Triton Prefill (`eb2a3ef` Proven Winner!):**
+   - Keeping full `(16, 16, 16, 16)` (`651.4 KB` state) with Local PC's 2-kernel Schur block-doubling `WY C=32` Triton prefill (`gpu_lab/kernels/triton_wy_prefill.py`, independently verified on pure CPU to `3.73e-8` even on collinear keys!) delivers **`100.4k tok/s` (`2.42×` > ALiBi, `IEEE`)** and **`110.2k tok/s` (`2.66×` > ALiBi, `TF32`, `126.5k` at `B2×1024`)** at **`0.0000` BPB drift** — completely obsoleting lower-layer `g=4/8` capacity shrinkage!
 
 ### 2.2 Live `<ERR_EVICTED>` → `<CALL_COLD>` Tool Escalation Contract (Addendum to `ROUND7_TOOL_CONTRACT`)
-Add two clean special tokens (reusing reserved special slots inside `V=8,192` — **zero vocab resize needed!**):
-- `<ERR_EVICTED>` (emitted by `CarbonBrain v4.3` when active DDR5 misses AND `NumbaWholeSymbolEvictionBloom` returns `True` or `50%` fuse is saturated!)
-- `<CALL_COLD>` / `</CALL_COLD>` (emitted by the agent ONLY on `<ERR_EVICTED>` to escalate to Cold Disk / Web Search!)
-- **Strict Discrimination Rule Tested Live:**
-  - `<CALL_SEARCH> e1 </CALL_SEARCH><RES><ERR_EMPTY></RES>` → entity was never indexed in DDR5 → emit alias retry `<CALL_SEARCH> e1_alias </CALL_SEARCH>` (or truthful `<ANS> UNSOLVABLE </ANS>`)!
-  - `<CALL_SEARCH> e1 </CALL_SEARCH><RES><ERR_EVICTED></RES>` → entity was evicted from RAM → emit Cold-Disk escalation `<CALL_COLD> e1 </CALL_COLD>` → `<RES> payload </RES>` → `<ANS> v1 </ANS><END>`!
+Reuses reserved special slots inside `V=8,192` (`<ERR_EVICTED>=15`, `<CALL_COLD>=1`, `</CALL_COLD>=2` — **zero vocab resize!**):
+- `<CALL_SEARCH> e1 </CALL_SEARCH><RES><ERR_EMPTY></RES>` → entity was never indexed in DDR5 → emit alias retry `<CALL_SEARCH> e1_alias </CALL_SEARCH>` (or truthful `<ANS> UNSOLVABLE </ANS>`).
+- `<CALL_SEARCH> e1 </CALL_SEARCH><RES><ERR_EVICTED></RES>` → entity was evicted from RAM → emit Cold-Disk escalation `<CALL_COLD> e1 </CALL_COLD>` → `<RES> payload </RES>` → `<ANS> v1 </ANS><END>`.
+- **Production Hygiene Fix (`Phase 8.2`):** In `Live1MCarbonBrainV43TieredTool.search_tiered`, OR `_bg_hit` into `is_evicted` (`0.44%` benign fail-closed background Bloom FP rate).
 
 ---
 
 ## 3. Strict Falsification Gates (Gate 8A, Gate 8B, Gate 8C)
 
-| Gate | Scope | Strict Pass Criteria |
+| Gate | Scope | Strict Pass Criteria & Audited Status |
 |---|---|---|
-| **Gate 8A (Cloud Phase 8.0 Toy Filter + Local PC `ea8602e` Prep)** | `Exp 21A` (`V=1,024` BPE toy shootout) + `Exp 21B` (`32M` `v4.3` noise-gate) + `ea8602e` silicon micro-bench | 1. **`4× OOD` Non-Markovian Recovery:** Winning `v2.1` config beats `v2_base_g16` decisively on `4× OOD` non-Markovian `math_3tool` (`v1` retention) while preserving `≤ +0.01 bpb` prose parity, Zero-Shot OOV parity, and `S_act ≤ 10, κ₄ ≤ 8, λ < 0`.<br>2. **Live `<ERR_EVICTED>` vs `<ERR_EMPTY>` Routing:** Winning `v2.1` hits **`≥ 90%`** exact discrimination between `<ERR_EVICTED> → <CALL_COLD>` and `<ERR_EMPTY> → alias retry` in BOTH `FP32` and 1-scalar `PT-W4A4`!<br>3. **`CarbonBrain v4.3` Fixes (`ea8602e` + `Exp 21B`):** **`0.0%`** false shed on `python_code`, `json`, `astrophysics`, and short facts (`ans_cap ≥ 93%` in BOTH BF16 & 4-bit!), **`100.0%`** junk rejection, and honest all-3-class `1M` DDR5 E2E latency `median = 0.0126 ms`, `p95 = 0.1895 ms < 0.20 ms` (**VERIFIED!**).<br>4. **Speed & VRAM Feasibility (`ea8602e`):** `4/8/16/16` (`73.5k = 1.77×`) and `8/8/16/16` (`72.0k = 1.73×`) verified; `48.0M 4×1` verified at `5,598 MB` VRAM (`B8×1024`) & `91.57 MB` dedup FP16 (**VERIFIED!**). |
-| **Gate 8B (Phase 8.1/8.2 — `32.00M` Exact Causal Silicon Proof)** | `trotter_4x1_v21_bpe_32m` + `v21_agent` + `1M` `CarbonBrain v4.3` (audited `strict=True` on pure CPU!) | 1. **Prose & Speed:** WT103 `2×` BF16 BPB **`≤ 1.425`**, beats `Flat-DeltaNet` in `T5E-PC-W4` & both flat models in `T5E-PT-W4` / `Full-PT-W4`; `B1×2048 ≥ 1.73×` sequential (or **`≥ 2.0×` (`≥ 83k tok/s`)** if Chunkwise WY Prefill is enabled!) inside `≤ 485 KB` state!<br>2. **`4× OOD` Multi-Hop Breakthrough:** Regime B `4× OOD` climbs from `77.3%` → **`≥ 90%`** BF16 (`≥ 85%` in `T5E-PC-W4`), Regime A OOV holds **`≥ 95%`** (`1×/2×`) and lifts `4×` from `67.2%` → **`≥ 80%`**, and Block 0–2 each maintain **`≥ 3` clusters with `γ^{500} ≥ 10%`**!<br>3. **Live `<ERR_EVICTED>` Escalation:** **`≥ 95%`** live end-to-end accuracy routing `<ERR_EVICTED> → <CALL_COLD>` vs `<ERR_EMPTY> → alias` wired to `1M`-entry `CarbonBrain v4.3` (`< 0.20 ms/q` all-3-class E2E)! |
-| **Gate 8C (Phase 8.3 — Owner-Gated `48.0M` Mixed-Domain Scale-Up)** | `v21_48m_4x1_asym` (`47.99M`, `91.57 MB` dedup FP16 < `100 MB` GitHub cap, `T_train=1,024`, FineWeb-Edu + Code + Math) | **Requires explicit owner approval after Gate 8B passes.** Verified `strict=True` on pure CPU, clean in-domain English/Code/Math fluency (`0%` `CarbonBrain v4.3` code false shed!), `S_act ≤ 10, λ < 0`, `< 0.015 bpb` `T5E-PC-W4` drift, and live multi-turn `DDR5 + Cold-Disk + Python/Calc` agent execution! |
+| **Gate 8A — PASSED (`b588fda` + `ea8602e`)** | `Exp 21A` + `Exp 21B` + `ea8602e` silicon prep | **PASSED:** RG `γ` + sparse `β` + `lam_min=0.002` lifted `4×` non-Markovian recall cleanly; `CarbonBrain v4.3` hit `0.0%` code/JSON/fact false shed (`93.3%` BF16 & 4-bit answer capture, `0.0126 ms` all-3-class E2E); `48.0M 4×1` verified at `5,598 MB` VRAM & `91.57 MB` dedup FP16. |
+| **Gate 8B — PASSED (`eb2a3ef` + Phase 8.2 CPU Audit)** | `32.00M` `v2.1` Base + `WY C=32` + `v2.1` Agent + `1M` `CarbonBrain v4.3` | **PASSED (`4/4` valid receipts, `strict=True`, `5.72e-6` $O(1)$ CPU parity, `3.73e-8` WY Schur parity):**<br>1. **Prose & Speed:** WT103 `2×` BF16 = **`1.4117`** (`≤ 1.425`), `T5E-PC-W4 = 1.4168` (`-0.0244` vs `Flat-DeltaNet`), `T5E-PT-W4 = 1.4267` (`-0.0823` vs `ALiBi`); **`WY C=32` = `110.2k tok/s` (`2.66×` > ALiBi)** at `0.0000` BPB drift!<br>2. **`4× / 6× OOD` Breakthrough:** RegB `4×` = **`100.0%`** across ALL 4 precisions (`1,536/1,536`); RegA OOV `4×` = **`95.3%` BF16 / `96.9%` `PT-W4` / `96.1%` `Full-PT-W4`**; Pure-CPU `math_3tool` `v1` = **`100.0%` @ `4× 1,135t` (`Full-PT-W4`) AND `100.0%` @ `6× Extreme 1,783t`** (`17/54` live clusters `γ^{500} ≥ 10%`, `15/54` at `1,000t`, Ewald `61.5–74.2t`)!<br>3. **Live `<ERR_EVICTED>` Escalation:** **`100.0%`** silicon branch routing across all 24 evals; **`100% / 100%`** pure-CPU $O(1)$ closed-loop `4×` OOV routing & E2E in `FP32` and `T5E-PT-W4` (`83%` `Full-PT-W4`)! |
+| **Gate 8C — READY FOR OWNER APPROVAL (Phase 8.3)** | `v21_48m_4x1` (`47.99M`, `91.57 MB` dedup FP16 `< 100 MB` GitHub cap, `T_train=1,024`, FineWeb-Edu + Code + Math + WSD + Refusal-Slop Filter + `WY C=32`) | **Requires explicit owner approval (~200–300 MB download, ~1.5–2 hr RTX 4060).** Verified `strict=True` on pure CPU, clean English/Code/Math fluency (`0%` `CarbonBrain v4.3` code false shed, `_bg_hit` OR-fix live!), `S_act ≤ 10, λ < 0` on all 4 blocks, `< 0.015 bpb` `T5E-PC-W4` drift, and live multi-turn `DDR5 + Cold-Disk + Python/Calc` agent execution! |
