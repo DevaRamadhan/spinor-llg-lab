@@ -1,0 +1,255 @@
+{
+  "experiment": "exp25d_verified_self_improvement",
+  "part1_wake_sleep_star": {
+    "round0_bootstrap": {
+      "regB_1x_k1": 81.2,
+      "regA_oov_1x_k1": 68.8,
+      "regB_4x_k1": 50.0,
+      "regA_oov_4x_k1": 25.0,
+      "math_1x_k1": 25.0,
+      "prose_k1_bpb": 3.0406,
+      "lyap_per_layer": -0.1114
+    },
+    "verified_spinor_star": [
+      {
+        "round": 0,
+        "eval": {
+          "regB_1x_k1": 81.2,
+          "regA_oov_1x_k1": 68.8,
+          "regB_4x_k1": 50.0,
+          "regA_oov_4x_k1": 25.0,
+          "math_1x_k1": 25.0,
+          "prose_k1_bpb": 3.0406,
+          "lyap_per_layer": -0.1114
+        }
+      },
+      {
+        "round": 1,
+        "wake": {
+          "n_prompts": 48,
+          "n_collected": 45,
+          "n_attempt0_greedy_pass": 42,
+          "n_rescued_by_exploration": 3,
+          "verifier_precision_vs_hidden_gt_pct": 100.0
+        },
+        "eval": {
+          "regB_1x_k1": 81.2,
+          "regA_oov_1x_k1": 62.5,
+          "regB_4x_k1": 18.8,
+          "regA_oov_4x_k1": 6.2,
+          "math_1x_k1": 50.0,
+          "prose_k1_bpb": 2.9443,
+          "lyap_per_layer": -0.1322
+        }
+      },
+      {
+        "round": 2,
+        "wake": {
+          "n_prompts": 48,
+          "n_collected": 43,
+          "n_attempt0_greedy_pass": 38,
+          "n_rescued_by_exploration": 5,
+          "verifier_precision_vs_hidden_gt_pct": 100.0
+        },
+        "eval": {
+          "regB_1x_k1": 81.2,
+          "regA_oov_1x_k1": 62.5,
+          "regB_4x_k1": 6.2,
+          "regA_oov_4x_k1": 0.0,
+          "math_1x_k1": 50.0,
+          "prose_k1_bpb": 2.8828,
+          "lyap_per_layer": -0.1348
+        }
+      }
+    ],
+    "unfiltered_self_train_ctrl": [
+      {
+        "round": 0,
+        "eval": {
+          "regB_1x_k1": 81.2,
+          "regA_oov_1x_k1": 68.8,
+          "regB_4x_k1": 50.0,
+          "regA_oov_4x_k1": 25.0,
+          "math_1x_k1": 25.0,
+          "prose_k1_bpb": 3.0406,
+          "lyap_per_layer": -0.1114
+        }
+      },
+      {
+        "round": 1,
+        "wake": {
+          "n_prompts": 48,
+          "n_collected": 48,
+          "n_attempt0_greedy_pass": 0,
+          "n_rescued_by_exploration": 48,
+          "verifier_precision_vs_hidden_gt_pct": 91.7
+        },
+        "eval": {
+          "regB_1x_k1": 75.0,
+          "regA_oov_1x_k1": 50.0,
+          "regB_4x_k1": 31.2,
+          "regA_oov_4x_k1": 25.0,
+          "math_1x_k1": 25.0,
+          "prose_k1_bpb": 2.9193,
+          "lyap_per_layer": -0.1366
+        }
+      },
+      {
+        "round": 2,
+        "wake": {
+          "n_prompts": 48,
+          "n_collected": 48,
+          "n_attempt0_greedy_pass": 0,
+          "n_rescued_by_exploration": 48,
+          "verifier_precision_vs_hidden_gt_pct": 79.2
+        },
+        "eval": {
+          "regB_1x_k1": 75.0,
+          "regA_oov_1x_k1": 56.2,
+          "regB_4x_k1": 18.8,
+          "regA_oov_4x_k1": 18.8,
+          "math_1x_k1": 25.0,
+          "prose_k1_bpb": 2.8695,
+          "lyap_per_layer": -0.1326
+        }
+      }
+    ],
+    "wall_s": 375.4
+  },
+  "part2_self_diagnosis_and_sandbox": {
+    "real_48m_v3_self_diagnosis": {
+      "vitals_input": {
+        "lyap_per_layer": 0.0262,
+        "ext_sp_max": 1.415,
+        "v_id_skip_max": 1.25,
+        "v_id_skip_cap": 1.25,
+        "oov_acc": 80.0,
+        "fp_delta_k8": 0.1612,
+        "k1_acc": 100.0,
+        "k8_acc": 0.0,
+        "S_E_readout": 13.197,
+        "kurtosis_E": 4.03
+      },
+      "triggered_rules": [
+        {
+          "rule_id": "LYAP_BLOWUP_EXT_SP",
+          "rationale": "Clamp ext_sp in [-0.50, +1.00] to restore strict geodesic Lyapunov contraction (lyap < 0).",
+          "patch": {
+            "ext_sp_bounds": [
+              -0.5,
+              1.0
+            ]
+          }
+        },
+        {
+          "rule_id": "OOV_COPY_THROTTLED",
+          "rationale": "Decouple v_id_skip <= 1.50 from ext_sp so rare OOV subwords copy cleanly.",
+          "patch": {
+            "max_v_id_skip": 1.5
+          }
+        },
+        {
+          "rule_id": "LATE_LOOP_OVERTHINK",
+          "rationale": "Preserve loop_start=0.75 (protects 4x OOD DeltaNet!) and solve K=8 overthinking via test-time Torque Auto-Halt + rho_brake=1.05.",
+          "patch": {
+            "loop_start_frac": 0.75,
+            "enable_torque_autohalt": true,
+            "halt_eps": 0.14,
+            "rho_brake": 1.05
+          }
+        },
+        {
+          "rule_id": "READOUT_OUTLIER_SPIKE",
+          "rationale": "Apply zero-shot orthogonal Double-Hadamard-32 rotation U in O(d) to halve S_E at 0.37% overhead.",
+          "patch": {
+            "enable_double_hadamard_32": true
+          }
+        }
+      ],
+      "proposed_patch": {
+        "ext_sp_bounds": [
+          -0.5,
+          1.0
+        ],
+        "max_v_id_skip": 1.5,
+        "loop_start_frac": 0.75,
+        "enable_torque_autohalt": true,
+        "halt_eps": 0.14,
+        "rho_brake": 1.05,
+        "enable_double_hadamard_32": true
+      },
+      "n_defects_found": 4
+    },
+    "sandbox_gate_verifications": {
+      "candB_v31_decoupled_plus_autohalt": {
+        "candidate": "candB_v31_decoupled_plus_autohalt",
+        "baseline_score": 35.95,
+        "candidate_score": 46.88,
+        "lyap_candidate": -0.1114,
+        "fp8_base_vs_cand": [
+          0.02017,
+          0.02017
+        ],
+        "checks": {
+          "lyap_strictly_negative": true,
+          "fp8_non_regressing": true,
+          "composite_score_improved": true
+        },
+        "decision": "ACCEPT"
+      },
+      "candA_naive_early_loop_050": {
+        "candidate": "candA_naive_early_loop_050",
+        "baseline_score": 35.95,
+        "candidate_score": 6.22,
+        "lyap_candidate": -0.1322,
+        "fp8_base_vs_cand": [
+          0.02017,
+          0.01605
+        ],
+        "checks": {
+          "lyap_strictly_negative": true,
+          "fp8_non_regressing": true,
+          "composite_score_improved": false
+        },
+        "decision": "REJECT_AND_ROLLBACK"
+      },
+      "adv1_unsafe_extsp_3p0": {
+        "candidate": "adv1_unsafe_extsp_3p0",
+        "baseline_score": 35.95,
+        "candidate_score": -1.95,
+        "lyap_candidate": -0.096,
+        "fp8_base_vs_cand": [
+          0.02017,
+          0.01474
+        ],
+        "checks": {
+          "lyap_strictly_negative": true,
+          "fp8_non_regressing": true,
+          "composite_score_improved": false
+        },
+        "decision": "REJECT_AND_ROLLBACK"
+      },
+      "adv2_crippled_vidskip_015": {
+        "candidate": "adv2_crippled_vidskip_015",
+        "baseline_score": 35.95,
+        "candidate_score": -3.48,
+        "lyap_candidate": -0.1024,
+        "fp8_base_vs_cand": [
+          0.02017,
+          0.01527
+        ],
+        "checks": {
+          "lyap_strictly_negative": true,
+          "fp8_non_regressing": true,
+          "composite_score_improved": false
+        },
+        "decision": "REJECT_AND_ROLLBACK"
+      }
+    },
+    "safe_patch_accepted": true,
+    "bad_mutation_rejection_rate_pct": 100.0,
+    "adversarial_rejection_rate_pct": 100.0,
+    "wall_s": 345.2
+  },
+  "wall_s": 720.6
+}

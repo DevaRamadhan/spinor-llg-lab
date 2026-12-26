@@ -1,0 +1,35 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_cloud",
+  "experiment": "exp25d_wake_sleep_star",
+  "env": "cloud_cpu_pytorch",
+  "model": "trotter_v31_spinor_star",
+  "seed": 2541,
+  "params_neural": 526000,
+  "params_q15_kb": 1027.34,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 56,
+  "K_train": 2,
+  "steps": 355,
+  "wall_clock_s": 375.4,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "r0_regB1x": 81.2,
+    "r2_star_regB1x": 81.2,
+    "r2_ctrl_regB1x": 75.0,
+    "r0_oov1x": 68.8,
+    "r2_star_oov1x": 62.5,
+    "r2_ctrl_oov1x": 56.2,
+    "r2_star_prose_bpb": 2.8828,
+    "r2_ctrl_prose_bpb": 2.8695
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1348,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null
+}

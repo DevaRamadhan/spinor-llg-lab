@@ -1,0 +1,39 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round12_cloud",
+  "experiment": "exp25a_arm1_v31_kge2_decoupled",
+  "env": "cloud_cpu_pytorch",
+  "model": "arm1_v31_kge2_decoupled",
+  "seed": 251,
+  "params_neural": 496033,
+  "params_q15_kb": 968.81,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 56,
+  "K_train": 2,
+  "steps": 440,
+  "wall_clock_s": 344.2,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "base_k1_bpb": 2.8388,
+    "base_k2_bpb": 2.8297,
+    "base_k8_bpb": 2.8635,
+    "base_k8_fp_delta": 0.01153,
+    "agent_regB_1x_k1": 81.2,
+    "agent_regB_4x_k1": 0.0,
+    "agent_regB_4x_k8": 6.2,
+    "agent_oov_4x_k1": 6.2,
+    "agent_oov_4x_k8": 0.0,
+    "agent_fp_delta_k8": 0.01823,
+    "agent_ext_sp_max": 0.6364,
+    "agent_v_id_skip_max": 1.1811
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.1212,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null
+}

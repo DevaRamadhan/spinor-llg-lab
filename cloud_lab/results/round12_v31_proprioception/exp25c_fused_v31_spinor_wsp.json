@@ -1,0 +1,105 @@
+{
+  "experiment": "exp25c_fused_v31_spinor_wsp",
+  "arms": {
+    "arm0_v31_no_wsp": {
+      "arm": "arm0_v31_no_wsp",
+      "params": 501441,
+      "prose": {
+        "k1_bpb": 2.8099,
+        "k2_bpb": 2.8067,
+        "k8_bpb": 2.8656,
+        "k8_fp_delta": 0.03491,
+        "pt_w4_had_k1_bpb": 2.8261,
+        "lyap_per_layer": -0.1619
+      },
+      "algo": {
+        "id_H1_4_K5": 12.5,
+        "overthink_K32": 13.3,
+        "ood_2x_H8_K10": 10.2,
+        "ood_3x_H12_K14": 16.4,
+        "pt_w4_overthink_K32": 14.1,
+        "pt_w4_ood_3x_H12": 17.2,
+        "autohalt_H4": {
+          "acc": 15.6,
+          "avg_k": 8.07
+        },
+        "autohalt_H8": {
+          "acc": 10.9,
+          "avg_k": 7.47
+        },
+        "autohalt_H12": {
+          "acc": 15.6,
+          "avg_k": 7.16
+        }
+      },
+      "wall_s": 151.0
+    },
+    "arm1_v31_so3_rand_2of36": {
+      "arm": "arm1_v31_so3_rand_2of36",
+      "params": 501962,
+      "prose": {
+        "k1_bpb": 2.8133,
+        "k2_bpb": 2.808,
+        "k8_bpb": 2.8573,
+        "k8_fp_delta": 0.03149,
+        "pt_w4_had_k1_bpb": 2.8306,
+        "lyap_per_layer": -0.1647
+      },
+      "algo": {
+        "id_H1_4_K5": 19.5,
+        "overthink_K32": 16.4,
+        "ood_2x_H8_K10": 13.3,
+        "ood_3x_H12_K14": 14.1,
+        "pt_w4_overthink_K32": 16.4,
+        "pt_w4_ood_3x_H12": 12.5,
+        "autohalt_H4": {
+          "acc": 11.7,
+          "avg_k": 6.18
+        },
+        "autohalt_H8": {
+          "acc": 15.6,
+          "avg_k": 7.15
+        },
+        "autohalt_H12": {
+          "acc": 16.4,
+          "avg_k": 7.77
+        }
+      },
+      "wall_s": 166.3
+    },
+    "arm2_v31_fused_wsp": {
+      "arm": "arm2_v31_fused_wsp",
+      "params": 501962,
+      "prose": {
+        "k1_bpb": 2.8201,
+        "k2_bpb": 2.8096,
+        "k8_bpb": 2.83,
+        "k8_fp_delta": 0.01564,
+        "pt_w4_had_k1_bpb": 2.8445,
+        "lyap_per_layer": -0.1612
+      },
+      "algo": {
+        "id_H1_4_K5": 100.0,
+        "overthink_K32": 100.0,
+        "ood_2x_H8_K10": 100.0,
+        "ood_3x_H12_K14": 100.0,
+        "pt_w4_overthink_K32": 100.0,
+        "pt_w4_ood_3x_H12": 100.0,
+        "autohalt_H4": {
+          "acc": 100.0,
+          "avg_k": 6.0
+        },
+        "autohalt_H8": {
+          "acc": 100.0,
+          "avg_k": 10.0
+        },
+        "autohalt_H12": {
+          "acc": 100.0,
+          "avg_k": 14.0
+        }
+      },
+      "wall_s": 160.8
+    }
+  },
+  "wall_s": 478.1
+}

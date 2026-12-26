@@ -1,0 +1,205 @@
+{
+  "experiment": "exp25b_proprioceptive_autohalt",
+  "part1_self_awareness_auroc_v31": {
+    "n_tokens_eval": 728,
+    "error_rate_overall_pct": 55.5,
+    "error_rate_agent_pct": 3.8,
+    "mean_tau1_prose": 0.2735,
+    "mean_tau1_agent": 0.6267,
+    "mean_ent1_prose": 4.2079,
+    "mean_ent1_agent": 0.8284,
+    "auroc_overall": {
+      "pure_torque_tau1": 0.2052,
+      "readout_entropy_H1": 0.8982,
+      "logit_js_step2": 0.7689,
+      "proprioceptive_5param_probe": 0.951
+    },
+    "auroc_within_agent_tokens": {
+      "pure_torque_tau1": 0.6705,
+      "readout_entropy_H1": 0.9339,
+      "proprioceptive_5param_probe": 0.9858
+    },
+    "probe_weights_standardized": [
+      -0.791,
+      -0.494,
+      -0.096,
+      1.761,
+      0.333
+    ],
+    "probe_feature_names": [
+      "tau_mean_1",
+      "tau_max_1",
+      "rho_2",
+      "entropy_1",
+      "js_2"
+    ]
+  },
+  "part1_pareto_autohalt_v31": {
+    "fixed_K1": {
+      "prose_fp32_bpb": 3.0406,
+      "prose_ptw4_had_bpb": 3.0759,
+      "avg_k_prose_fp32": 1.0,
+      "avg_k_prose_ptw4": 1.0,
+      "avg_k_agent_regB4x": 1.0,
+      "avg_k_agent_oov4x": 1.0,
+      "regB_4x_acc": 50.0,
+      "regA_oov_4x_acc": 68.8
+    },
+    "fixed_K2": {
+      "prose_fp32_bpb": 3.0158,
+      "prose_ptw4_had_bpb": 3.0528,
+      "avg_k_prose_fp32": 2.0,
+      "avg_k_prose_ptw4": 2.0,
+      "avg_k_agent_regB4x": 2.0,
+      "avg_k_agent_oov4x": 2.0,
+      "regB_4x_acc": 43.8,
+      "regA_oov_4x_acc": 43.8
+    },
+    "fixed_K8": {
+      "prose_fp32_bpb": 3.0499,
+      "prose_ptw4_had_bpb": 3.0873,
+      "avg_k_prose_fp32": 8.0,
+      "avg_k_prose_ptw4": 8.0,
+      "avg_k_agent_regB4x": 8.0,
+      "avg_k_agent_oov4x": 8.0,
+      "regB_4x_acc": 12.5,
+      "regA_oov_4x_acc": 12.5
+    },
+    "autohalt_eps020": {
+      "prose_fp32_bpb": 3.0167,
+      "prose_ptw4_had_bpb": 3.0545,
+      "avg_k_prose_fp32": 1.951,
+      "avg_k_prose_ptw4": 1.951,
+      "avg_k_agent_regB4x": 2.048,
+      "avg_k_agent_oov4x": 1.773,
+      "regB_4x_acc": 31.2,
+      "regA_oov_4x_acc": 37.5
+    },
+    "autohalt_eps014": {
+      "prose_fp32_bpb": 3.0138,
+      "prose_ptw4_had_bpb": 3.0498,
+      "avg_k_prose_fp32": 2.448,
+      "avg_k_prose_ptw4": 2.445,
+      "avg_k_agent_regB4x": 2.811,
+      "avg_k_agent_oov4x": 2.799,
+      "regB_4x_acc": 12.5,
+      "regA_oov_4x_acc": 18.8
+    },
+    "autohalt_eps008": {
+      "prose_fp32_bpb": 3.0232,
+      "prose_ptw4_had_bpb": 3.0581,
+      "avg_k_prose_fp32": 3.823,
+      "avg_k_prose_ptw4": 3.83,
+      "avg_k_agent_regB4x": 5.469,
+      "avg_k_agent_oov4x": 4.84,
+      "regB_4x_acc": 18.8,
+      "regA_oov_4x_acc": 12.5
+    }
+  },
+  "part1_safety_brake_on_arm2": {
+    "fixed_K8": {
+      "bpb": 3.0012,
+      "avg_k": 8.0,
+      "mean_tau1": 0.2529
+    },
+    "autohalt_brake": {
+      "bpb": 2.9617,
+      "avg_k": 2.258,
+      "mean_tau1": 0.2529
+    }
+  },
+  "part2_variable_depth_pointer_chains": {
+    "params": 60900,
+    "fixed_K2": {
+      "H1": {
+        "acc_pct": 100.0,
+        "avg_k": 2.0
+      },
+      "H2": {
+        "acc_pct": 100.0,
+        "avg_k": 2.0
+      },
+      "H3": {
+        "acc_pct": 41.4,
+        "avg_k": 2.0
+      },
+      "H4": {
+        "acc_pct": 38.3,
+        "avg_k": 2.0
+      },
+      "H6": {
+        "acc_pct": 43.0,
+        "avg_k": 2.0
+      }
+    },
+    "fixed_K12": {
+      "H1": {
+        "acc_pct": 97.7,
+        "avg_k": 12.0
+      },
+      "H2": {
+        "acc_pct": 100.0,
+        "avg_k": 12.0
+      },
+      "H3": {
+        "acc_pct": 100.0,
+        "avg_k": 12.0
+      },
+      "H4": {
+        "acc_pct": 97.7,
+        "avg_k": 12.0
+      },
+      "H6": {
+        "acc_pct": 93.0,
+        "avg_k": 12.0
+      }
+    },
+    "torque_autohalt_eps004_fp32": {
+      "H1": {
+        "acc_pct": 97.7,
+        "avg_k": 6.38
+      },
+      "H2": {
+        "acc_pct": 100.0,
+        "avg_k": 6.14
+      },
+      "H3": {
+        "acc_pct": 100.0,
+        "avg_k": 6.53
+      },
+      "H4": {
+        "acc_pct": 97.7,
+        "avg_k": 7.91
+      },
+      "H6": {
+        "acc_pct": 93.0,
+        "avg_k": 9.14
+      }
+    },
+    "torque_autohalt_eps004_ptw4": {
+      "H1": {
+        "acc_pct": 95.3,
+        "avg_k": 6.04
+      },
+      "H2": {
+        "acc_pct": 100.0,
+        "avg_k": 6.04
+      },
+      "H3": {
+        "acc_pct": 100.0,
+        "avg_k": 6.62
+      },
+      "H4": {
+        "acc_pct": 94.5,
+        "avg_k": 8.15
+      },
+      "H6": {
+        "acc_pct": 83.6,
+        "avg_k": 9.22
+      }
+    },
+    "monotonic_k_H1_to_H6": true,
+    "wall_s": 26.7
+  },
+  "wall_s": 143.8
+}
