@@ -1,0 +1,354 @@
+{
+  "audit": "round8_phase84_track8c_48m_v22_cpu_hostile_audit",
+  "colab_receipt": {
+    "schema_version": "2.0",
+    "sprint": "round8_track8c_48m_v22_colab",
+    "experiment": "track8c_48m_v22_mixed_pretrain",
+    "env": "colab_NVIDIA A100-SXM4-40GB",
+    "model": "trotter_4x1_v22_bpe_48m",
+    "seed": 42,
+    "params_neural": 47996126,
+    "params_q15_kb": 93742.43,
+    "external_ram_mb": 0.0,
+    "train_seq_len": 1024,
+    "K_train": 1,
+    "steps": 3000,
+    "wall_clock_s": 681.3,
+    "tokens_per_sec_train": 72144.4,
+    "tokens_per_sec_eval": 0.0,
+    "peak_vram_mb": 0.0,
+    "metrics": {
+      "val_metric_name": "mixed_domain_bpb_english_code_math",
+      "val_1x": 1.4835,
+      "val_2x": 1.4913,
+      "val_4x": null,
+      "val_8x": null,
+      "ood_drop_4x": null,
+      "q15_metric": null,
+      "w8a8_metric": null,
+      "w4a4_metric": null,
+      "val_code_1x_bpb": 0.8906,
+      "val_math_1x_bpb": 0.9053,
+      "ckpt_dedup_fp16_mb": 91.62
+    },
+    "physics_audit": {
+      "lyap_lambda": null,
+      "kick_recovery_pct": null,
+      "s_act": null,
+      "probe_r2": null,
+      "dm_chiral": true,
+      "wsd_swa": true,
+      "tau_out": 1.522
+    },
+    "checkpoint_path": null
+  },
+  "schema_v2_valid": true,
+  "schema_v2_errors": [],
+  "strict_reload_pass": true,
+  "params_exact": 47996126,
+  "tied_readout_exact": true,
+  "nan_inf_count": 0,
+  "state_o1_core_fp16_kb": 429.9,
+  "state_o1_full_fp16_kb": 526.9,
+  "state_o1_full_fp32_kb": 1053.8,
+  "tau_out": 1.5225,
+  "geometry": {
+    "max_sphere_norm_drift": 5.36e-07,
+    "hadamard_ortho_err": 1.19e-07,
+    "hadamard_fp32_max_logit_diff": 9.54e-06,
+    "pre_readout_id": {
+      "absmax": 1.5224,
+      "rms": 0.879,
+      "s_act": 1.732,
+      "kappa4": -1.19
+    },
+    "pre_readout_dh32": {
+      "absmax": 4.175,
+      "rms": 0.879,
+      "s_act": 4.75,
+      "kappa4": 0.01
+    },
+    "embed_id": {
+      "absmax": 0.4316,
+      "rms": 0.0499,
+      "s_act": 8.655,
+      "kappa4": 0.99
+    },
+    "embed_dh32": {
+      "absmax": 0.3087,
+      "rms": 0.0499,
+      "s_act": 6.19,
+      "kappa4": 0.5
+    }
+  },
+  "physics": {
+    "so3_kick": {
+      "sphere_norm_drift": 5.96e-07,
+      "kick_ratios_by_layer": [
+        0.7859,
+        0.728,
+        0.7118,
+        0.7749
+      ],
+      "kick_final_ratio": 0.7749,
+      "lyap_per_layer": -0.0638
+    },
+    "dm_chiral_by_block": {
+      "block_0": {
+        "abs_mean": 0.0372,
+        "std": 0.0467,
+        "min": -0.1428,
+        "max": 0.1876,
+        "frac_gt_0p05": 0.264
+      },
+      "block_1": {
+        "abs_mean": 0.0333,
+        "std": 0.0429,
+        "min": -0.1397,
+        "max": 0.1206,
+        "frac_gt_0p05": 0.253
+      },
+      "block_2": {
+        "abs_mean": 0.0348,
+        "std": 0.0431,
+        "min": -0.1158,
+        "max": 0.1209,
+        "frac_gt_0p05": 0.25
+      },
+      "block_3": {
+        "abs_mean": 0.0327,
+        "std": 0.042,
+        "min": -0.1143,
+        "max": 0.1613,
+        "frac_gt_0p05": 0.224
+      }
+    },
+    "block_scalars": {
+      "block_0": {
+        "v_id_skip": 1.3008,
+        "alpha_sp_res": 0.5659,
+        "ewald_max_hl_tok": 46.7,
+        "ext_sp_min": 0.03,
+        "ext_sp_max": 0.6641
+      },
+      "block_1": {
+        "v_id_skip": 1.4053,
+        "alpha_sp_res": 0.8555,
+        "ewald_max_hl_tok": 49.1,
+        "ext_sp_min": -0.0087,
+        "ext_sp_max": 0.6553
+      },
+      "block_2": {
+        "v_id_skip": 1.6885,
+        "alpha_sp_res": 1.4248,
+        "ewald_max_hl_tok": 50.4,
+        "ext_sp_min": -0.168,
+        "ext_sp_max": 0.8096
+      },
+      "block_3": {
+        "v_id_skip": 1.7549,
+        "alpha_sp_res": 1.7646,
+        "ewald_max_hl_tok": 50.7,
+        "ext_sp_min": -0.665,
+        "ext_sp_max": 0.3428
+      }
+    },
+    "gamma_horizon_by_block": [
+      {
+        "block": 0,
+        "cluster_g": 16,
+        "Nc": 18,
+        "max_gamma": 0.99293,
+        "min_beta": 0.1634,
+        "max_halflife_tok": 98.0,
+        "surv_at_100tok": 0.4917,
+        "surv_at_500tok": 0.0287,
+        "n_surv_ge10pct_at_500": 0
+      },
+      {
+        "block": 1,
+        "cluster_g": 16,
+        "Nc": 18,
+        "max_gamma": 0.99293,
+        "min_beta": 0.1944,
+        "max_halflife_tok": 98.0,
+        "surv_at_100tok": 0.4918,
+        "surv_at_500tok": 0.0288,
+        "n_surv_ge10pct_at_500": 0
+      },
+      {
+        "block": 2,
+        "cluster_g": 16,
+        "Nc": 16,
+        "max_gamma": 0.99753,
+        "min_beta": 0.1119,
+        "max_halflife_tok": 280.4,
+        "surv_at_100tok": 0.7807,
+        "surv_at_500tok": 0.2901,
+        "n_surv_ge10pct_at_500": 3
+      },
+      {
+        "block": 3,
+        "cluster_g": 16,
+        "Nc": 18,
+        "max_gamma": 0.99871,
+        "min_beta": 0.1373,
+        "max_halflife_tok": 538.1,
+        "surv_at_100tok": 0.8791,
+        "surv_at_500tok": 0.5249,
+        "n_surv_ge10pct_at_500": 6
+      }
+    ]
+  },
+  "multidomain_bpb_quant": {
+    "FP32": {
+      "wiki_r6": 1.6485,
+      "english_stem": 1.6432,
+      "python_code": 0.8385,
+      "symbolic_math": 1.2046
+    },
+    "T5E_PC_PTk_W4": {
+      "wiki_r6": 1.6536,
+      "english_stem": 1.6551,
+      "python_code": 0.8682,
+      "symbolic_math": 1.2039
+    },
+    "T5E_PT_W4": {
+      "wiki_r6": 1.6728,
+      "english_stem": 1.6457,
+      "python_code": 0.8795,
+      "symbolic_math": 1.2283
+    },
+    "Full_PC_PTk_W4_Identity": {
+      "wiki_r6": 1.6564,
+      "english_stem": 1.6574,
+      "python_code": 0.8651,
+      "symbolic_math": 1.2139
+    },
+    "Full_PT_W4_Identity": {
+      "wiki_r6": 1.7253,
+      "english_stem": 1.6886,
+      "python_code": 0.9017,
+      "symbolic_math": 1.277
+    },
+    "Full_PC_PTk_W4_DoubleHad32": {
+      "wiki_r6": 1.6584,
+      "english_stem": 1.6566,
+      "python_code": 0.8721,
+      "symbolic_math": 1.2137
+    },
+    "Full_PT_W4_DoubleHad32": {
+      "wiki_r6": 1.6995,
+      "english_stem": 1.6913,
+      "python_code": 0.8929,
+      "symbolic_math": 1.2464
+    }
+  },
+  "qualitative_completions": {
+    "english_stem": {
+      "prompt": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, ",
+      "fp32": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, idiosis, and the chandrasekharial dwarf star.\nThe chandrasekharial dwarf star",
+      "full_pt_w4_had32": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, idle (the chandrase) and the chandrase is the chandrase.\nThe chandrase is the"
+    },
+    "python_code": {
+      "prompt": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n",
+      "fp32": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        if arr[i] > arr[j]:\n            lo",
+      "full_pt_w4_had32": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        for j in range(i+1, len(arr)):\n       "
+    },
+    "symbolic_math": {
+      "prompt": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution: ",
+      "fp32": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution: \nThe average speed of the speed of the speed of the speed of the speed of the speed of the speed of the speed of the speed of the speed",
+      "full_pt_w4_had32": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution: {'title': 'Title', 'title': 'Title'}\n      "
+    }
+  },
+  "exp24e_carbonbrain_v5_48m": {
+    "d_model": 1056,
+    "compression_32B_vs_fp32": 132.0,
+    "raw_48m_l3_fp32_4224B": {
+      "top1_pct": 45.8,
+      "top3_pct": 66.7,
+      "mrr": 0.5967
+    },
+    "raw_48m_l3_1bit_132B": {
+      "top1_pct": 33.3,
+      "top3_pct": 62.5,
+      "mrr": 0.5012
+    },
+    "lowrank_8k_48m_fp32_1024B": {
+      "top1_pct": 20.8,
+      "top3_pct": 50.0,
+      "mrr": 0.4141
+    },
+    "lowrank_8k_48m_1bit_32B": {
+      "top1_pct": 20.8,
+      "top3_pct": 50.0,
+      "mrr": 0.4053
+    },
+    "carbonbrain_v5_48m_hybrid_32B": {
+      "top1_pct": 37.5,
+      "top3_pct": 66.7,
+      "mrr": 0.5655
+    },
+    "ookb_auroc_32B_1bit": 0.6068
+  },
+  "wall_s": 85.7,
+  "phase84_addendum": {
+    "wiki_r6_exp23a_apples_to_apples": {
+      "fp32": {
+        "bpb": 1.6133,
+        "ppl": 91.69
+      },
+      "full_pc_ptk_w4_id": {
+        "bpb": 1.6321,
+        "ppl": 96.64
+      },
+      "full_pc_ptk_w4_dh32": {
+        "bpb": 1.6274,
+        "ppl": 95.39
+      },
+      "full_pt_w4_id": {
+        "bpb": 1.687,
+        "ppl": 112.73
+      },
+      "full_pt_w4_dh32": {
+        "bpb": 1.667,
+        "ppl": 106.57
+      }
+    },
+    "cbv5_48m_no_jl_loss": {
+      "raw_132B_1bit_zero_train": {
+        "top1_pct": 33.3,
+        "top3_pct": 62.5,
+        "mrr": 0.5012
+      },
+      "raw_132B_1bit_ookb_auroc": 0.7865,
+      "raw_132B_1bit_hybrid_zero_train": {
+        "top1_pct": 45.8,
+        "top3_pct": 54.2,
+        "mrr": 0.5739
+      },
+      "raw_fp32_hybrid_zero_train": {
+        "top1_pct": 45.8,
+        "top3_pct": 62.5,
+        "mrr": 0.5972
+      },
+      "lowrank_33k_1056_fp32": {
+        "top1_pct": 25.0,
+        "top3_pct": 45.8,
+        "mrr": 0.406
+      },
+      "lowrank_33k_1056_1bit_132B": {
+        "top1_pct": 25.0,
+        "top3_pct": 41.7,
+        "mrr": 0.4005
+      },
+      "lowrank_33k_1056_1bit_ookb_auroc": 0.3021,
+      "lowrank_33k_1056_hybrid_132B": {
+        "top1_pct": 33.3,
+        "top3_pct": 58.3,
+        "mrr": 0.5112
+      }
+    },
+    "addendum_wall_s": 34.4
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round8_track8c_48m_v22_colab",
+  "experiment": "track8c_48m_v22_mixed_pretrain",
+  "env": "colab_NVIDIA A100-SXM4-40GB",
+  "model": "trotter_4x1_v22_bpe_48m",
+  "seed": 42,
+  "params_neural": 47996126,
+  "params_q15_kb": 93742.43,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 3000,
+  "wall_clock_s": 681.3,
+  "tokens_per_sec_train": 72144.4,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "mixed_domain_bpb_english_code_math",
+    "val_1x": 1.4835,
+    "val_2x": 1.4913,
+    "val_4x": null,
+    "val_8x": null,
+    "ood_drop_4x": null,
+    "q15_metric": null,
+    "w8a8_metric": null,
+    "w4a4_metric": null,
+    "val_code_1x_bpb": 0.8906,
+    "val_math_1x_bpb": 0.9053,
+    "ckpt_dedup_fp16_mb": 91.62
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "dm_chiral": true,
+    "wsd_swa": true,
+    "tau_out": 1.522
+  },
+  "checkpoint_path": null
+}
