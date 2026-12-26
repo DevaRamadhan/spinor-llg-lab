@@ -1,0 +1,523 @@
+{
+  "audit": "round11_phase11_2_48m_v3_cpu_hostile_audit",
+  "schema_v2_valid": {
+    "base": true,
+    "agent": true,
+    "errors": {
+      "base": [],
+      "agent": []
+    }
+  },
+  "strict_reload_pass": {
+    "base": true,
+    "agent": true,
+    "params": 47996126,
+    "nan_inf": {
+      "base": 0,
+      "agent": 0
+    }
+  },
+  "geometry_base": {
+    "hadamard_fp32_max_logit_diff": 1.14e-05,
+    "pre_readout_id": {
+      "absmax": 1.1465,
+      "rms": 0.6619,
+      "s_act": 1.732,
+      "kappa4": -1.17
+    },
+    "pre_readout_dh32": {
+      "absmax": 3.1708,
+      "rms": 0.6619,
+      "s_act": 4.79,
+      "kappa4": 0.02
+    },
+    "embed_id": {
+      "absmax": 1.1748,
+      "rms": 0.089,
+      "s_act": 13.197,
+      "kappa4": 4.03
+    },
+    "embed_dh32": {
+      "absmax": 0.5759,
+      "rms": 0.089,
+      "s_act": 6.469,
+      "kappa4": 0.57
+    }
+  },
+  "wiki_r6_exp23a_by_ktop": {
+    "base": {
+      "K1": {
+        "bpb": 1.4163,
+        "ppl": 52.81,
+        "fp_delta_last": 0.0,
+        "norm_drift": 5.96e-07
+      },
+      "K2": {
+        "bpb": 1.4042,
+        "ppl": 51.05,
+        "fp_delta_last": 0.2869,
+        "norm_drift": 6.56e-07
+      },
+      "K4": {
+        "bpb": 1.4971,
+        "ppl": 66.22,
+        "fp_delta_last": 0.1802,
+        "norm_drift": 8.34e-07
+      },
+      "K8": {
+        "bpb": 1.9237,
+        "ppl": 218.71,
+        "fp_delta_last": 0.1306,
+        "norm_drift": 1.01e-06
+      }
+    },
+    "agent": {
+      "K1": {
+        "bpb": 1.6613,
+        "ppl": 104.9,
+        "fp_delta_last": 0.0,
+        "norm_drift": 6.56e-07
+      },
+      "K2": {
+        "bpb": 1.6307,
+        "ppl": 96.28,
+        "fp_delta_last": 0.276,
+        "norm_drift": 7.15e-07
+      },
+      "K4": {
+        "bpb": 1.7388,
+        "ppl": 130.3,
+        "fp_delta_last": 0.1868,
+        "norm_drift": 9.54e-07
+      },
+      "K8": {
+        "bpb": 2.1214,
+        "ppl": 380.51,
+        "fp_delta_last": 0.1472,
+        "norm_drift": 1.07e-06
+      }
+    }
+  },
+  "multidomain_bpb_quant_base": {
+    "FP32_K1": {
+      "wiki_r6_a2a": 1.4163,
+      "english_stem": 1.5122,
+      "python_code": 0.5781,
+      "symbolic_math": 1.1172
+    },
+    "FP32_K2": {
+      "wiki_r6_a2a": 1.4042,
+      "english_stem": 1.5005,
+      "python_code": 0.5699,
+      "symbolic_math": 1.1032
+    },
+    "T5E_PC_PTk_W4": {
+      "wiki_r6_a2a": 1.4397,
+      "english_stem": 1.5305,
+      "python_code": 0.6047,
+      "symbolic_math": 1.163
+    },
+    "T5E_PT_W4": {
+      "wiki_r6_a2a": 1.4888,
+      "english_stem": 1.5502,
+      "python_code": 0.669,
+      "symbolic_math": 1.193
+    },
+    "Full_PC_PTk_W4_Identity": {
+      "wiki_r6_a2a": 1.4532,
+      "english_stem": 1.5417,
+      "python_code": 0.6149,
+      "symbolic_math": 1.1879
+    },
+    "Full_PT_W4_Identity": {
+      "wiki_r6_a2a": 1.6353,
+      "english_stem": 1.7059,
+      "python_code": 1.2284,
+      "symbolic_math": 1.3754
+    },
+    "Full_PC_PTk_W4_DoubleHad32": {
+      "wiki_r6_a2a": 1.4501,
+      "english_stem": 1.528,
+      "python_code": 0.6111,
+      "symbolic_math": 1.1724
+    },
+    "Full_PT_W4_DoubleHad32": {
+      "wiki_r6_a2a": 1.5446,
+      "english_stem": 1.6121,
+      "python_code": 0.7131,
+      "symbolic_math": 1.2301
+    }
+  },
+  "physics": {
+    "base": {
+      "tau_out": 1.1465,
+      "so3_kick": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          0.8907,
+          0.8374,
+          0.812,
+          0.9006
+        ],
+        "kick_final_ratio": 0.9006,
+        "lyap_per_layer": -0.0262
+      },
+      "fp_delta_by_ktop": {
+        "K2": 0.2979,
+        "K4": 0.1895,
+        "K8": 0.1413
+      },
+      "dm_chiral_by_block": {
+        "block_0": {
+          "abs_mean": 0.0473,
+          "min": -0.2248,
+          "max": 0.2683,
+          "frac_gt_0p05": 0.392
+        },
+        "block_1": {
+          "abs_mean": 0.0342,
+          "min": -0.1261,
+          "max": 0.1267,
+          "frac_gt_0p05": 0.256
+        },
+        "block_2": {
+          "abs_mean": 0.0306,
+          "min": -0.1059,
+          "max": 0.1289,
+          "frac_gt_0p05": 0.205
+        },
+        "block_3": {
+          "abs_mean": 0.0161,
+          "min": -0.0559,
+          "max": 0.0716,
+          "frac_gt_0p05": 0.017
+        }
+      },
+      "block_scalars": {
+        "block_0": {
+          "v_id_skip": 1.3496,
+          "alpha_sp_res": 0.6318,
+          "ewald_max_hl_tok": 42.4,
+          "ext_sp_min": -0.1868,
+          "ext_sp_max": 0.9473
+        },
+        "block_1": {
+          "v_id_skip": 1.3428,
+          "alpha_sp_res": 0.7686,
+          "ewald_max_hl_tok": 48.7,
+          "ext_sp_min": -0.323,
+          "ext_sp_max": 0.9985
+        },
+        "block_2": {
+          "v_id_skip": 1.3174,
+          "alpha_sp_res": 1.2607,
+          "ewald_max_hl_tok": 40.6,
+          "ext_sp_min": -0.5498,
+          "ext_sp_max": 1.3643
+        },
+        "block_3": {
+          "v_id_skip": 1.3262,
+          "alpha_sp_res": 1.3496,
+          "ewald_max_hl_tok": 42.0,
+          "ext_sp_min": -0.9492,
+          "ext_sp_max": 0.4084
+        }
+      },
+      "gamma_horizon_by_block": [
+        {
+          "block": 0,
+          "cluster_g": 16,
+          "Nc": 18,
+          "max_gamma": 0.9911,
+          "min_beta": 0.2066,
+          "max_halflife_tok": 77.9,
+          "surv_at_100tok": 0.4091,
+          "surv_at_500tok": 0.0115,
+          "n_surv_ge10pct_at_500": 0
+        },
+        {
+          "block": 1,
+          "cluster_g": 16,
+          "Nc": 18,
+          "max_gamma": 0.99522,
+          "min_beta": 0.1547,
+          "max_halflife_tok": 145.0,
+          "surv_at_100tok": 0.6192,
+          "surv_at_500tok": 0.0911,
+          "n_surv_ge10pct_at_500": 0
+        },
+        {
+          "block": 2,
+          "cluster_g": 16,
+          "Nc": 16,
+          "max_gamma": 0.99672,
+          "min_beta": 0.082,
+          "max_halflife_tok": 211.4,
+          "surv_at_100tok": 0.72,
+          "surv_at_500tok": 0.1936,
+          "n_surv_ge10pct_at_500": 2
+        },
+        {
+          "block": 3,
+          "cluster_g": 16,
+          "Nc": 18,
+          "max_gamma": 0.99913,
+          "min_beta": 0.1004,
+          "max_halflife_tok": 792.7,
+          "surv_at_100tok": 0.9162,
+          "surv_at_500tok": 0.6457,
+          "n_surv_ge10pct_at_500": 8
+        }
+      ]
+    },
+    "agent": {
+      "tau_out": 1.2227,
+      "so3_kick": {
+        "sphere_norm_drift": 5.96e-07,
+        "kick_ratios_by_layer": [
+          0.9722,
+          0.9963,
+          1.0193,
+          1.1104
+        ],
+        "kick_final_ratio": 1.1104,
+        "lyap_per_layer": 0.0262
+      },
+      "fp_delta_by_ktop": {
+        "K2": 0.2943,
+        "K4": 0.2017,
+        "K8": 0.1612
+      },
+      "dm_chiral_by_block": {
+        "block_0": {
+          "abs_mean": 0.0488,
+          "min": -0.2334,
+          "max": 0.2671,
+          "frac_gt_0p05": 0.398
+        },
+        "block_1": {
+          "abs_mean": 0.036,
+          "min": -0.131,
+          "max": 0.1254,
+          "frac_gt_0p05": 0.267
+        },
+        "block_2": {
+          "abs_mean": 0.0333,
+          "min": -0.1144,
+          "max": 0.1382,
+          "frac_gt_0p05": 0.233
+        },
+        "block_3": {
+          "abs_mean": 0.0158,
+          "min": -0.0581,
+          "max": 0.0599,
+          "frac_gt_0p05": 0.017
+        }
+      },
+      "block_scalars": {
+        "block_0": {
+          "v_id_skip": 1.25,
+          "alpha_sp_res": 0.6372,
+          "ewald_max_hl_tok": 42.4,
+          "ext_sp_min": -0.1866,
+          "ext_sp_max": 0.9316
+        },
+        "block_1": {
+          "v_id_skip": 1.25,
+          "alpha_sp_res": 0.7778,
+          "ewald_max_hl_tok": 51.9,
+          "ext_sp_min": -0.3535,
+          "ext_sp_max": 1.0244
+        },
+        "block_2": {
+          "v_id_skip": 1.249,
+          "alpha_sp_res": 1.249,
+          "ewald_max_hl_tok": 39.8,
+          "ext_sp_min": -0.5811,
+          "ext_sp_max": 1.415
+        },
+        "block_3": {
+          "v_id_skip": 1.25,
+          "alpha_sp_res": 1.25,
+          "ewald_max_hl_tok": 39.8,
+          "ext_sp_min": -0.6675,
+          "ext_sp_max": 0.4597
+        }
+      },
+      "gamma_horizon_by_block": [
+        {
+          "block": 0,
+          "cluster_g": 16,
+          "Nc": 18,
+          "max_gamma": 0.99216,
+          "min_beta": 0.21,
+          "max_halflife_tok": 88.4,
+          "surv_at_100tok": 0.4553,
+          "surv_at_500tok": 0.0196,
+          "n_surv_ge10pct_at_500": 0
+        },
+        {
+          "block": 1,
+          "cluster_g": 16,
+          "Nc": 18,
+          "max_gamma": 0.99849,
+          "min_beta": 0.1921,
+          "max_halflife_tok": 459.3,
+          "surv_at_100tok": 0.8598,
+          "surv_at_500tok": 0.4699,
+          "n_surv_ge10pct_at_500": 1
+        },
+        {
+          "block": 2,
+          "cluster_g": 16,
+          "Nc": 16,
+          "max_gamma": 0.99752,
+          "min_beta": 0.0772,
+          "max_halflife_tok": 279.3,
+          "surv_at_100tok": 0.78,
+          "surv_at_500tok": 0.2887,
+          "n_surv_ge10pct_at_500": 2
+        },
+        {
+          "block": 3,
+          "cluster_g": 16,
+          "Nc": 18,
+          "max_gamma": 0.99907,
+          "min_beta": 0.1126,
+          "max_halflife_tok": 747.3,
+          "surv_at_100tok": 0.9114,
+          "surv_at_500tok": 0.6288,
+          "n_surv_ge10pct_at_500": 8
+        }
+      ]
+    }
+  },
+  "colab_summary_meta": {
+    "env": "colab_NVIDIA A100-SXM4-40GB",
+    "recipe": "exp24d_arm2_stage1_plus_arm4_detached_stage2_fused_dm",
+    "total_train_tokens": 265138176,
+    "stage1_wall_s": 2269.5,
+    "stage2_wall_s": 202.6
+  },
+  "part1_wall_s": 52.3,
+  "qualitative_completions_base": {
+    "english_stem": {
+      "fp32_rep115_k2": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, ionic acid, and ionic acid.\n- The chandrasekhar is the chandr",
+      "pt4_had32_rep115_k1": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, ________________________"
+    },
+    "python_code": {
+      "fp32_rep115_k2": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        if arr[high] == target:\n      ",
+      "pt4_had32_rep115_k1": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        if arr[high] > target:\n      "
+    },
+    "symbolic_math": {
+      "fp32_rep115_k2": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution: `get_average_distance()` function takes a list of integers as input and returns",
+      "pt4_had32_rep115_k1": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution: `calculate_average(distance)`\nTo calculate the average speed, we"
+    }
+  },
+  "exp24f_carbonbrain_v5_48m_v3": {
+    "K1": {
+      "raw_fp32_4224B": {
+        "top1_pct": 45.8,
+        "top3_pct": 83.3,
+        "mrr": 0.6546
+      },
+      "raw_1bit_132B_zero_train": {
+        "top1_pct": 50.0,
+        "top3_pct": 75.0,
+        "mrr": 0.6588
+      },
+      "ookb_auroc_132B": 0.8724,
+      "hybrid_132B_zero_train": {
+        "top1_pct": 41.7,
+        "top3_pct": 70.8,
+        "mrr": 0.5864
+      },
+      "hybrid_fp32_zero_train": {
+        "top1_pct": 45.8,
+        "top3_pct": 75.0,
+        "mrr": 0.6153
+      }
+    },
+    "K2": {
+      "raw_fp32_4224B": {
+        "top1_pct": 41.7,
+        "top3_pct": 75.0,
+        "mrr": 0.6142
+      },
+      "raw_1bit_132B_zero_train": {
+        "top1_pct": 45.8,
+        "top3_pct": 75.0,
+        "mrr": 0.641
+      },
+      "ookb_auroc_132B": 0.8542,
+      "hybrid_132B_zero_train": {
+        "top1_pct": 54.2,
+        "top3_pct": 70.8,
+        "mrr": 0.6642
+      },
+      "hybrid_fp32_zero_train": {
+        "top1_pct": 45.8,
+        "top3_pct": 70.8,
+        "mrr": 0.6191
+      }
+    }
+  },
+  "part2_wall_s": 37.1,
+  "cpu_live_agent_audit": {
+    "regime_a_oov_5fam_fp32_k1": {
+      "n_eps": 5,
+      "acc_pct": 80.0,
+      "n_failures": 1,
+      "failures_sample": [
+        {
+          "qtype": "lookup_1tool",
+          "prompt": "<Q> Find the metric of Olymp-985. </Q>",
+          "reason": "malformed_search:<CALL_SEARCH>ee-185 </CALL_SEARCH>"
+        }
+      ]
+    },
+    "regime_a_oov_5fam_full_pt4_had32_k1": {
+      "n_eps": 5,
+      "acc_pct": 80.0,
+      "n_failures": 1,
+      "failures_sample": [
+        {
+          "qtype": "lookup_1tool",
+          "prompt": "<Q> Find the metric of Olymp-985. </Q>",
+          "reason": "malformed_search:<CALL_SEARCH>ee-144 </CALL_SEARCH>"
+        }
+      ]
+    },
+    "regime_b_id_2hard_k1_k4_k8": {
+      "K1": {
+        "all_acc": 1.0,
+        "branch": {
+          "evicted_escalate": 1.0
+        },
+        "by_type": {
+          "math_3tool": 1.0,
+          "evicted_escalate": 1.0
+        }
+      },
+      "K4": {
+        "all_acc": 1.0,
+        "branch": {
+          "evicted_escalate": 1.0
+        },
+        "by_type": {
+          "math_3tool": 1.0,
+          "evicted_escalate": 1.0
+        }
+      },
+      "K8": {
+        "all_acc": 0.0,
+        "branch": {},
+        "by_type": {
+          "math_3tool": 0.0,
+          "evicted_escalate": 0.0
+        }
+      }
+    }
+  },
+  "part3_wall_s": 168.4
+}

@@ -1,0 +1,497 @@
+{
+  "round": "round11_48m_v3",
+  "recipe": "exp24d_arm2_stage1_plus_arm4_detached_stage2_fused_dm",
+  "env": "colab_NVIDIA A100-SXM4-40GB",
+  "params": 47996126,
+  "args": {
+    "smoke_test": false,
+    "init_ckpt": "/content/drive/MyDrive/Spinor-LLG-Lab/track8c_48m_v22/trotter_4x1_v22_bpe_48m_s42.pt",
+    "resume": true,
+    "skip_stage1": false,
+    "skip_stage2": false,
+    "out_dir": "/content/drive/MyDrive/Spinor-LLG-Lab/round11_48m_v3",
+    "data_dir": "/content/data_round11_250m",
+    "corpus_mb": 850.0,
+    "steps": 12500,
+    "batch_size": 16,
+    "grad_accum": 1,
+    "seq_len": 1024,
+    "lr": 0.0008,
+    "v3_loop_start": 0.75,
+    "lambda_fp_stage1": 0.05,
+    "max_skip_pretrain": 1.35,
+    "save_every": 2500,
+    "agent_steps": 1200,
+    "agent_batch_size": 16,
+    "agent_grad_accum": 1,
+    "agent_seq_len": 512,
+    "agent_lr": 0.00075,
+    "lambda_fp_ce_stage2": 0.35,
+    "lambda_fp_stage2": 0.3,
+    "max_skip_agent": 1.25,
+    "seed": 42
+  },
+  "corpus_meta": {
+    "target_mb": 850.0,
+    "total_train_tokens": 265138176,
+    "english": {
+      "train_mb": 490.22,
+      "val_mb": 7.35,
+      "train_tokens": 135032191,
+      "val_tokens": 2030602,
+      "val_bpt": 3.6214,
+      "docs_kept": 103473,
+      "docs_purged_slop": 9
+    },
+    "code": {
+      "train_mb": 149.97,
+      "val_mb": 3.34,
+      "train_tokens": 63495995,
+      "val_tokens": 1420018,
+      "val_bpt": 2.3538,
+      "docs_kept": 166384,
+      "docs_purged_slop": 140
+    },
+    "math": {
+      "train_mb": 178.26,
+      "val_mb": 2.67,
+      "train_tokens": 66612166,
+      "val_tokens": 1004145,
+      "val_bpt": 2.6631,
+      "docs_kept": 255842,
+      "docs_purged_slop": 40
+    },
+    "n_agent_prose_sents": 4000
+  },
+  "stage1": {
+    "wall_s": 2269.5,
+    "ckpt_mb": 91.62,
+    "strict_cpu_reload": {
+      "strict_reload_pass": true,
+      "size_mb": 91.62,
+      "under_100mb": true,
+      "nan_inf": 0,
+      "norm_drift_k2": 5.96e-07,
+      "max_v_id_skip": 1.3496,
+      "max_alpha_sp_res": 1.3496
+    },
+    "full_pt4_dh32_eng_512_bpb": 1.5531,
+    "eval_by_ktop": {
+      "K1": {
+        "english_1x": {
+          "bpb": 1.3639,
+          "fp_delta_last": 0.0
+        },
+        "english_2x": {
+          "bpb": 1.3686,
+          "fp_delta_last": 0.0
+        },
+        "code_1x": {
+          "bpb": 0.7871,
+          "fp_delta_last": 0.0
+        },
+        "math_1x": {
+          "bpb": 0.6784,
+          "fp_delta_last": 0.0
+        }
+      },
+      "K2": {
+        "english_1x": {
+          "bpb": 1.3626,
+          "fp_delta_last": 0.2737
+        },
+        "english_2x": {
+          "bpb": 1.3703,
+          "fp_delta_last": 0.2737
+        },
+        "code_1x": {
+          "bpb": 0.7939,
+          "fp_delta_last": 0.3034
+        },
+        "math_1x": {
+          "bpb": 0.6721,
+          "fp_delta_last": 0.3199
+        }
+      },
+      "K4": {
+        "english_1x": {
+          "bpb": 1.4447,
+          "fp_delta_last": 0.1722
+        },
+        "english_2x": {
+          "bpb": 1.4594,
+          "fp_delta_last": 0.1722
+        },
+        "code_1x": {
+          "bpb": 0.8918,
+          "fp_delta_last": 0.203
+        },
+        "math_1x": {
+          "bpb": 0.7693,
+          "fp_delta_last": 0.217
+        }
+      },
+      "K8": {
+        "english_1x": {
+          "bpb": 1.833,
+          "fp_delta_last": 0.1294
+        },
+        "english_2x": {
+          "bpb": 1.8497,
+          "fp_delta_last": 0.1297
+        },
+        "code_1x": {
+          "bpb": 1.5702,
+          "fp_delta_last": 0.1532
+        },
+        "math_1x": {
+          "bpb": 1.4828,
+          "fp_delta_last": 0.1651
+        }
+      }
+    },
+    "qualitative_completions_k2": {
+      "english_stem": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, ionic dwarf star, and the chandrasekhar dwarf star.\nThe Chandrasekhar dwarf star is a small dwarf star, and is a",
+      "python_code": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        if arr[i] > target:\n            return\n        else:\n    ",
+      "symbolic_math": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution: `solve_distance()`\nSolve the following equations:\n1. If the distance is equal to the distance between the two points, then the distance is equal to the distance"
+    }
+  },
+  "stage2": {
+    "wall_s": 202.6,
+    "ckpt_mb": 91.62,
+    "strict_cpu_reload": {
+      "strict_reload_pass": true,
+      "size_mb": 91.62,
+      "under_100mb": true,
+      "nan_inf": 0,
+      "norm_drift_k2": 5.96e-07,
+      "max_v_id_skip": 1.25,
+      "max_alpha_sp_res": 1.25
+    },
+    "prose_retention_eng_1x_bpb": 1.5601,
+    "eval_agent": {
+      "regime_a_oov": {
+        "1x": {
+          "K1": {
+            "K_top": 1,
+            "all_acc": 0.8125,
+            "mean_tok": 177.4,
+            "max_tok": 259,
+            "by_type": {
+              "lookup_1tool": 0.7692,
+              "chain_2tool": 1.0,
+              "math_3tool": 0.7692,
+              "retry_4tool": 0.8462,
+              "evicted_escalate": 0.6667
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.9167
+            }
+          },
+          "K2": {
+            "K_top": 2,
+            "all_acc": 0.75,
+            "mean_tok": 173.1,
+            "max_tok": 251,
+            "by_type": {
+              "lookup_1tool": 0.7692,
+              "chain_2tool": 0.8462,
+              "math_3tool": 0.6923,
+              "retry_4tool": 0.7692,
+              "evicted_escalate": 0.6667
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.9167
+            }
+          },
+          "K4": {
+            "K_top": 4,
+            "all_acc": 0.6406,
+            "mean_tok": 166.5,
+            "max_tok": 271,
+            "by_type": {
+              "lookup_1tool": 0.7692,
+              "chain_2tool": 0.7692,
+              "math_3tool": 0.6154,
+              "retry_4tool": 0.5385,
+              "evicted_escalate": 0.5
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.75
+            }
+          }
+        },
+        "2x": {
+          "K1": {
+            "K_top": 1,
+            "all_acc": 0.7969,
+            "mean_tok": 295.6,
+            "max_tok": 503,
+            "by_type": {
+              "lookup_1tool": 0.9231,
+              "chain_2tool": 0.6923,
+              "math_3tool": 0.9231,
+              "retry_4tool": 0.7692,
+              "evicted_escalate": 0.6667
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.9167
+            }
+          },
+          "K2": {
+            "K_top": 2,
+            "all_acc": 0.7344,
+            "mean_tok": 287.3,
+            "max_tok": 484,
+            "by_type": {
+              "lookup_1tool": 0.8462,
+              "chain_2tool": 0.5385,
+              "math_3tool": 0.8462,
+              "retry_4tool": 0.7692,
+              "evicted_escalate": 0.6667
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.8333
+            }
+          },
+          "K4": {
+            "K_top": 4,
+            "all_acc": 0.6094,
+            "mean_tok": 258.1,
+            "max_tok": 474,
+            "by_type": {
+              "lookup_1tool": 0.6923,
+              "chain_2tool": 0.4615,
+              "math_3tool": 0.6923,
+              "retry_4tool": 0.7692,
+              "evicted_escalate": 0.4167
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.75
+            }
+          }
+        },
+        "4x": {
+          "K1": {
+            "K_top": 1,
+            "all_acc": 0.8438,
+            "mean_tok": 641.0,
+            "max_tok": 911,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 0.6923,
+              "math_3tool": 0.6923,
+              "retry_4tool": 0.9231,
+              "evicted_escalate": 0.9167
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K2": {
+            "K_top": 2,
+            "all_acc": 0.8125,
+            "mean_tok": 619.6,
+            "max_tok": 937,
+            "by_type": {
+              "lookup_1tool": 0.9231,
+              "chain_2tool": 0.6154,
+              "math_3tool": 0.7692,
+              "retry_4tool": 0.9231,
+              "evicted_escalate": 0.8333
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K4": {
+            "K_top": 4,
+            "all_acc": 0.6406,
+            "mean_tok": 547.3,
+            "max_tok": 1307,
+            "by_type": {
+              "lookup_1tool": 0.8462,
+              "chain_2tool": 0.4615,
+              "math_3tool": 0.6154,
+              "retry_4tool": 0.6154,
+              "evicted_escalate": 0.6667
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.8333
+            }
+          }
+        }
+      },
+      "regime_b_id": {
+        "1x": {
+          "K1": {
+            "K_top": 1,
+            "all_acc": 1.0,
+            "mean_tok": 192.3,
+            "max_tok": 254,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K2": {
+            "K_top": 2,
+            "all_acc": 1.0,
+            "mean_tok": 192.3,
+            "max_tok": 254,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K4": {
+            "K_top": 4,
+            "all_acc": 1.0,
+            "mean_tok": 192.3,
+            "max_tok": 254,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          }
+        },
+        "2x": {
+          "K1": {
+            "K_top": 1,
+            "all_acc": 1.0,
+            "mean_tok": 339.5,
+            "max_tok": 514,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K2": {
+            "K_top": 2,
+            "all_acc": 1.0,
+            "mean_tok": 339.5,
+            "max_tok": 514,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K4": {
+            "K_top": 4,
+            "all_acc": 0.9844,
+            "mean_tok": 339.6,
+            "max_tok": 514,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 0.9167
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          }
+        },
+        "4x": {
+          "K1": {
+            "K_top": 1,
+            "all_acc": 1.0,
+            "mean_tok": 697.2,
+            "max_tok": 965,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K2": {
+            "K_top": 2,
+            "all_acc": 1.0,
+            "mean_tok": 697.2,
+            "max_tok": 965,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          },
+          "K4": {
+            "K_top": 4,
+            "all_acc": 1.0,
+            "mean_tok": 697.2,
+            "max_tok": 965,
+            "by_type": {
+              "lookup_1tool": 1.0,
+              "chain_2tool": 1.0,
+              "math_3tool": 1.0,
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            },
+            "branch_routing": {
+              "retry_4tool": 1.0,
+              "evicted_escalate": 1.0
+            }
+          }
+        }
+      }
+    }
+  }
+}
