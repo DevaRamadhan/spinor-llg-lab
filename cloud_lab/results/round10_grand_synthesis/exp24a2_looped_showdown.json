@@ -1,0 +1,202 @@
+{
+  "experiment": "exp24a2_looped_anti_overthink_showdown",
+  "pointer_copy_overthink_probe": {
+    "tf_std_copy": {
+      "id_K3": 100.0,
+      "ot_K6": 99.0,
+      "ot_K12": 95.3,
+      "ot_K24": 92.2,
+      "drop_K3_to_K24": -7.8,
+      "ood_H6_K8": 73.4,
+      "ptw4_ot_K24": 88.5,
+      "wall_s": 9.2
+    },
+    "spinor_raw_copy": {
+      "id_K3": 100.0,
+      "ot_K6": 99.5,
+      "ot_K12": 97.9,
+      "ot_K24": 93.2,
+      "drop_K3_to_K24": -6.8,
+      "ood_H6_K8": 84.4,
+      "ptw4_ot_K24": 95.3,
+      "wall_s": 14.6
+    },
+    "spinor_fp_copy": {
+      "id_K3": 100.0,
+      "ot_K6": 99.5,
+      "ot_K12": 98.4,
+      "ot_K24": 94.8,
+      "drop_K3_to_K24": -5.2,
+      "ood_H6_K8": 92.2,
+      "ptw4_ot_K24": 98.4,
+      "wall_s": 23.7
+    }
+  },
+  "results": [
+    {
+      "model": "m0_looped_tf_std",
+      "params": 71720,
+      "fp32": {
+        "id_K4": 10.0,
+        "overthink_K8": 11.2,
+        "overthink_K16": 7.5,
+        "overthink_K32": 8.1,
+        "overthink_drop_K4_to_K32": -1.9,
+        "ood_H6_K8": 9.4,
+        "ood_H8_K10": 12.5,
+        "ood_H12_K14": 15.6
+      },
+      "pt_w4": {
+        "id_K4": 15.6,
+        "overthink_K16": 12.5,
+        "overthink_K32": 7.5,
+        "ood_H8_K10": 15.6,
+        "ood_H12_K14": 14.8
+      },
+      "final_step_delta_K32": 50.36777,
+      "state_norm_metric": 1620.0,
+      "adaptive_torque_halting": {},
+      "train_steps": 300,
+      "wall_s": 10.3
+    },
+    {
+      "model": "m1_looped_spinor_raw",
+      "params": 66392,
+      "fp32": {
+        "id_K4": 17.5,
+        "overthink_K8": 19.4,
+        "overthink_K16": 13.1,
+        "overthink_K32": 15.6,
+        "overthink_drop_K4_to_K32": -1.9,
+        "ood_H6_K8": 10.9,
+        "ood_H8_K10": 16.4,
+        "ood_H12_K14": 7.8
+      },
+      "pt_w4": {
+        "id_K4": 13.8,
+        "overthink_K16": 12.5,
+        "overthink_K32": 12.5,
+        "ood_H8_K10": 10.2,
+        "ood_H12_K14": 14.1
+      },
+      "final_step_delta_K32": 1.05542,
+      "state_norm_metric": 1.19e-07,
+      "adaptive_torque_halting": {},
+      "train_steps": 300,
+      "wall_s": 25.8
+    },
+    {
+      "model": "m2_looped_spinor_fp",
+      "params": 68168,
+      "fp32": {
+        "id_K4": 15.6,
+        "overthink_K8": 13.8,
+        "overthink_K16": 14.4,
+        "overthink_K32": 13.1,
+        "overthink_drop_K4_to_K32": -2.5,
+        "ood_H6_K8": 14.8,
+        "ood_H8_K10": 15.6,
+        "ood_H12_K14": 9.4
+      },
+      "pt_w4": {
+        "id_K4": 17.5,
+        "overthink_K16": 18.1,
+        "overthink_K32": 18.1,
+        "ood_H8_K10": 11.7,
+        "ood_H12_K14": 17.2
+      },
+      "final_step_delta_K32": 0.75244,
+      "state_norm_metric": 1.19e-07,
+      "adaptive_torque_halting": {},
+      "train_steps": 300,
+      "wall_s": 40.4
+    },
+    {
+      "model": "m3_looped_spinor_so3_rand",
+      "params": 68689,
+      "fp32": {
+        "id_K4": 14.4,
+        "overthink_K8": 11.9,
+        "overthink_K16": 13.8,
+        "overthink_K32": 13.1,
+        "overthink_drop_K4_to_K32": -1.3,
+        "ood_H6_K8": 12.5,
+        "ood_H8_K10": 12.5,
+        "ood_H12_K14": 10.9
+      },
+      "pt_w4": {
+        "id_K4": 12.5,
+        "overthink_K16": 12.5,
+        "overthink_K32": 11.2,
+        "ood_H8_K10": 7.8,
+        "ood_H12_K14": 10.9
+      },
+      "final_step_delta_K32": 0.00021,
+      "state_norm_metric": 1.19e-07,
+      "adaptive_torque_halting": {
+        "H1": {
+          "acc_pct": 10.0,
+          "mean_loops": 5.2
+        },
+        "H4": {
+          "acc_pct": 5.0,
+          "mean_loops": 6.1
+        },
+        "H8": {
+          "acc_pct": 5.0,
+          "mean_loops": 6.55
+        },
+        "H12": {
+          "acc_pct": 20.0,
+          "mean_loops": 6.65
+        }
+      },
+      "train_steps": 300,
+      "wall_s": 49.0
+    },
+    {
+      "model": "m4_looped_spinor_wsp_hybrid",
+      "params": 68689,
+      "fp32": {
+        "id_K4": 100.0,
+        "overthink_K8": 100.0,
+        "overthink_K16": 100.0,
+        "overthink_K32": 100.0,
+        "overthink_drop_K4_to_K32": 0.0,
+        "ood_H6_K8": 100.0,
+        "ood_H8_K10": 100.0,
+        "ood_H12_K14": 100.0
+      },
+      "pt_w4": {
+        "id_K4": 100.0,
+        "overthink_K16": 100.0,
+        "overthink_K32": 100.0,
+        "ood_H8_K10": 100.0,
+        "ood_H12_K14": 100.0
+      },
+      "final_step_delta_K32": 0.0,
+      "state_norm_metric": 1.19e-07,
+      "adaptive_torque_halting": {
+        "H1": {
+          "acc_pct": 100.0,
+          "mean_loops": 3.1
+        },
+        "H4": {
+          "acc_pct": 100.0,
+          "mean_loops": 5.0
+        },
+        "H8": {
+          "acc_pct": 100.0,
+          "mean_loops": 9.0
+        },
+        "H12": {
+          "acc_pct": 100.0,
+          "mean_loops": 13.0
+        }
+      },
+      "train_steps": 300,
+      "wall_s": 48.3
+    }
+  ],
+  "wall_s": 221.4
+}

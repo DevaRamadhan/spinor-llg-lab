@@ -1,0 +1,125 @@
+{
+  "experiment": "exp24b_carbonbrain_v5_surprisal_whitened_maxsim_dyadic",
+  "backbone": "trotter_4x1_v21_bpe_32m_s42.pt (32.00M FROZEN, strict=True)",
+  "diagnostic_note": "Naive 288K MLP on 48 topics overfit (20.8% -> 16.7%); replaced with 0-param unsupervised whitening + free self-surprisal salience + r=4/8 1-bit Hadamard MaxSim + 8K low-rank residual check.",
+  "naive_288k_mlp_overfit_top1_pct": 16.7,
+  "lowrank_adapter_params": 8192,
+  "n_train_topics": 48,
+  "n_test_topics_disjoint": 24,
+  "single_fact_unseen_paraphrase": {
+    "lexical_4char_stem": {
+      "top1_pct": 37.5,
+      "top3_pct": 50.0,
+      "mrr": 0.4525
+    },
+    "raw_v21_l3_fp32_864d": {
+      "top1_pct": 29.2,
+      "top3_pct": 37.5,
+      "mrr": 0.4241
+    },
+    "raw_v21_l3_1bit_108B": {
+      "top1_pct": 20.8,
+      "top3_pct": 41.7,
+      "mrr": 0.3744
+    },
+    "whitened_surp_fp32_864d": {
+      "top1_pct": 12.5,
+      "top3_pct": 16.7,
+      "mrr": 0.2646
+    },
+    "whitened_surp_1bit_108B": {
+      "top1_pct": 8.3,
+      "top3_pct": 16.7,
+      "mrr": 0.233
+    },
+    "whitened_surp_1bit_32B": {
+      "top1_pct": 8.3,
+      "top3_pct": 29.2,
+      "mrr": 0.2634
+    },
+    "lowrank_8k_adapter_fp32": {
+      "top1_pct": 20.8,
+      "top3_pct": 41.7,
+      "mrr": 0.362
+    },
+    "lowrank_8k_adapter_1bit_32B": {
+      "top1_pct": 33.3,
+      "top3_pct": 45.8,
+      "mrr": 0.4473
+    },
+    "maxsim_r8_fp32": {
+      "top1_pct": 12.5,
+      "top3_pct": 16.7,
+      "mrr": 0.2397
+    },
+    "maxsim_r8_1bit_had_256B": {
+      "top1_pct": 12.5,
+      "top3_pct": 20.8,
+      "mrr": 0.2428
+    },
+    "carbonbrain_v5_hybrid_1bit": {
+      "top1_pct": 37.5,
+      "top3_pct": 50.0,
+      "mrr": 0.4818
+    }
+  },
+  "multi_fact_4sent_r4_vs_r1": {
+    "r1_mean_fp32_1024B": {
+      "top1_pct": 4.2,
+      "top3_pct": 16.7,
+      "mrr": 0.1864
+    },
+    "r1_mean_1bit_had_32B": {
+      "top1_pct": 8.3,
+      "top3_pct": 20.8,
+      "mrr": 0.2153
+    },
+    "r4_subblock_fp32_4096B": {
+      "top1_pct": 8.3,
+      "top3_pct": 16.7,
+      "mrr": 0.2161
+    },
+    "r4_subblock_1bit_had_128B": {
+      "top1_pct": 8.3,
+      "top3_pct": 20.8,
+      "mrr": 0.2265
+    },
+    "maxsim_sal12_1bit_had_384B": {
+      "top1_pct": 8.3,
+      "top3_pct": 8.3,
+      "mrr": 0.1859
+    }
+  },
+  "dyadic_pinsker_and_lru": {
+    "n_dyadic_buckets": 2,
+    "all_pinsker_bounds_hold": true,
+    "mean_l2_err_in_kb": 0.0916,
+    "mean_pinsker_bound_in_kb": 0.4045,
+    "in_kb_mean_maxsim_1bit": 0.265,
+    "ookb_mean_maxsim_1bit": 0.2524,
+    "ookb_auroc_pooled_pinsker": 0.5521,
+    "ookb_auroc_1bit_maxsim": 0.5573,
+    "lru_no_hysteresis": {
+      "total_cache_misses": 65,
+      "target_recall_pct": 100.0,
+      "final_pi": 0.0
+    },
+    "lru_with_hysteresis": {
+      "total_cache_misses": 65,
+      "target_recall_pct": 100.0,
+      "final_pi": 0.76
+    }
+  },
+  "scale_1m_bitpacked": {
+    "n_signatures": 1000000,
+    "bytes_per_sig_256bit": 32,
+    "bytes_per_doc_r4": 128,
+    "compression_vs_fp32_864d_r1": 108.0,
+    "ram_1m_sigs_mib": 30.52,
+    "scan_100k_exact_u64_median_ms": 6.9,
+    "scan_1m_exact_u64_median_ms": 131.76,
+    "scan_1m_hier_2level_median_ms": 1.09,
+    "throughput_sigs_per_sec_exact_1m": 7589523
+  },
+  "wall_s": 271.2
+}

@@ -1,0 +1,155 @@
+{
+  "experiment": "exp24a1_spinor_wsp_compiled",
+  "compiled_params_spinor_wsp": 57,
+  "state_floats_per_cell": {
+    "spinor_wsp": 12,
+    "relu_loopedwsp": 35
+  },
+  "zero_shot_scaling": {
+    "11x11": {
+      "n_mazes": 10,
+      "mean_shortest_path": 32.2,
+      "spinor_wsp_acc_pct": 100.0,
+      "relu_wsp_acc_pct": 100.0,
+      "spinor_max_norm_drift": 2.22e-16
+    },
+    "31x31": {
+      "n_mazes": 6,
+      "mean_shortest_path": 148.3,
+      "spinor_wsp_acc_pct": 100.0,
+      "relu_wsp_acc_pct": 100.0,
+      "spinor_max_norm_drift": 2.22e-16
+    },
+    "61x61": {
+      "n_mazes": 2,
+      "mean_shortest_path": 312.5,
+      "spinor_wsp_acc_pct": 100.0,
+      "relu_wsp_acc_pct": 100.0,
+      "spinor_max_norm_drift": 2.22e-16
+    }
+  },
+  "overthinking_1x_to_16x": {
+    "1x_loops": {
+      "spinor_fp32_pct": 100.0,
+      "spinor_w4a4_pct": 100.0,
+      "spinor_w3a3_pct": 100.0,
+      "max_final_torque_delta": 1.87e-11
+    },
+    "2x_loops": {
+      "spinor_fp32_pct": 100.0,
+      "spinor_w4a4_pct": 100.0,
+      "spinor_w3a3_pct": 100.0,
+      "max_final_torque_delta": 1.57e-16
+    },
+    "4x_loops": {
+      "spinor_fp32_pct": 100.0,
+      "spinor_w4a4_pct": 100.0,
+      "spinor_w3a3_pct": 100.0,
+      "max_final_torque_delta": 1.57e-16
+    },
+    "8x_loops": {
+      "spinor_fp32_pct": 100.0,
+      "spinor_w4a4_pct": 100.0,
+      "spinor_w3a3_pct": 100.0,
+      "max_final_torque_delta": 1.57e-16
+    },
+    "16x_loops": {
+      "spinor_fp32_pct": 100.0,
+      "spinor_w4a4_pct": 100.0,
+      "spinor_w3a3_pct": 100.0,
+      "max_final_torque_delta": 1.57e-16
+    }
+  },
+  "quantization_31x31": {
+    "FP32": {
+      "spinor_wsp_pct": 100.0,
+      "relu_wsp_unified_pt_pct": 100.0,
+      "relu_wsp_split_coord_pt_pct": 100.0
+    },
+    "INT8": {
+      "spinor_wsp_pct": 100.0,
+      "relu_wsp_unified_pt_pct": 0.0,
+      "relu_wsp_split_coord_pt_pct": 100.0
+    },
+    "PT-W4": {
+      "spinor_wsp_pct": 100.0,
+      "relu_wsp_unified_pt_pct": 0.0,
+      "relu_wsp_split_coord_pt_pct": 100.0
+    },
+    "PT-W3": {
+      "spinor_wsp_pct": 100.0,
+      "relu_wsp_unified_pt_pct": 0.0,
+      "relu_wsp_split_coord_pt_pct": 100.0
+    }
+  },
+  "per_loop_noise_basin_11x11": {
+    "sigma_0.00": {
+      "sigma": 0.0,
+      "spinor_wsp_pct": 100.0,
+      "relu_wsp_pct": 100.0
+    },
+    "sigma_0.10": {
+      "sigma": 0.1,
+      "spinor_wsp_pct": 100.0,
+      "relu_wsp_pct": 0.0
+    },
+    "sigma_0.20": {
+      "sigma": 0.2,
+      "spinor_wsp_pct": 0.0,
+      "relu_wsp_pct": 0.0
+    },
+    "sigma_0.25": {
+      "sigma": 0.25,
+      "spinor_wsp_pct": 0.0,
+      "relu_wsp_pct": 0.0
+    },
+    "sigma_0.30": {
+      "sigma": 0.3,
+      "spinor_wsp_pct": 0.0,
+      "relu_wsp_pct": 0.0
+    },
+    "sigma_0.35": {
+      "sigma": 0.35,
+      "spinor_wsp_pct": 0.0,
+      "relu_wsp_pct": 0.0
+    }
+  },
+  "directed_graphs": {
+    "N12_FP32": {
+      "n_nodes": 12,
+      "q_bits": 32,
+      "reach_acc_pct": 100.0,
+      "all_nodes_mod3_exact_pct": 100.0,
+      "overthink_4x_exact_pct": 100.0
+    },
+    "N48_FP32": {
+      "n_nodes": 48,
+      "q_bits": 32,
+      "reach_acc_pct": 100.0,
+      "all_nodes_mod3_exact_pct": 100.0,
+      "overthink_4x_exact_pct": 100.0
+    },
+    "N64_FP32": {
+      "n_nodes": 64,
+      "q_bits": 32,
+      "reach_acc_pct": 100.0,
+      "all_nodes_mod3_exact_pct": 100.0,
+      "overthink_4x_exact_pct": 100.0
+    },
+    "N48_W4A4": {
+      "n_nodes": 48,
+      "q_bits": 4,
+      "reach_acc_pct": 100.0,
+      "all_nodes_mod3_exact_pct": 100.0,
+      "overthink_4x_exact_pct": 100.0
+    },
+    "N48_W3A3": {
+      "n_nodes": 48,
+      "q_bits": 3,
+      "reach_acc_pct": 100.0,
+      "all_nodes_mod3_exact_pct": 100.0,
+      "overthink_4x_exact_pct": 100.0
+    }
+  },
+  "wall_s": 434.47
+}

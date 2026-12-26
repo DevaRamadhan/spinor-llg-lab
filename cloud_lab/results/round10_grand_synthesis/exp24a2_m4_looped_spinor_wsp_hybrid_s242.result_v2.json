@@ -1,0 +1,56 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round10_grand_synthesis",
+  "experiment": "exp24a2_looped_anti_overthink",
+  "env": "cloud_cpu",
+  "model": "m4_looped_spinor_wsp_hybrid",
+  "seed": 242,
+  "params_neural": 68689,
+  "params_q15_kb": 134.16,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 10,
+  "K_train": 4,
+  "steps": 300,
+  "wall_clock_s": 48.3,
+  "tokens_per_sec_train": 1987.6,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "id_k4_fp32": 100.0,
+    "overthink_k32_fp32": 100.0,
+    "ood_h8_fp32": 100.0,
+    "ood_h12_fp32": 100.0,
+    "id_k4_ptw4": 100.0,
+    "overthink_k32_ptw4": 100.0,
+    "ood_h12_ptw4": 100.0,
+    "final_step_delta_k32": 0.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "state_norm_metric": 1.19e-07
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "adaptive_torque_halting": {
+      "H1": {
+        "acc_pct": 100.0,
+        "mean_loops": 3.1
+      },
+      "H4": {
+        "acc_pct": 100.0,
+        "mean_loops": 5.0
+      },
+      "H8": {
+        "acc_pct": 100.0,
+        "mean_loops": 9.0
+      },
+      "H12": {
+        "acc_pct": 100.0,
+        "mean_loops": 13.0
+      }
+    }
+  }
+}
