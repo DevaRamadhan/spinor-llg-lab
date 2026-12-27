@@ -1,0 +1,41 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_phase14_1b_cloud_audit",
+  "experiment": "audit_round14_phase14_1b_712e091_pure_cpu",
+  "env": "cloud_cpu_cleanroom_zero_gpulab_imports",
+  "model": "carbonbrain_v53_and_spinor48m_v32_live_cpu_audit",
+  "seed": 1418,
+  "params_neural": 48161578,
+  "params_q15_kb": 94065.58,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1056,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 0.74,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "round14_gpu_receipts_valid": 5,
+    "verified_core_180B_1m_mib": 171.66,
+    "verified_keyB_32B_1m_mib": 30.52,
+    "verified_wsp_params": 44929,
+    "verified_wsp_block3_grad_leak": 0.0,
+    "verified_wsp_h8_ood_acc_pct": 100.0,
+    "catch2_stream_gen_slowdown_x": 7.51
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_3_checks_pass": true,
+    "westworld_cycle_and_orphan_fail_closed": true,
+    "wsp_zero_leak_cpu": true
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "cloud_lab/results/round14_audit/audit_round14_phase14_1b_712e091.json",
+    "verdict": "PASS_WITH_THREE_ACTIONABLE_NOTES"
+  }
+}

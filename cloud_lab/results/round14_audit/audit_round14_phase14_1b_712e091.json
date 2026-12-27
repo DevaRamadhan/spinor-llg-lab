@@ -1,0 +1,78 @@
+{
+  "audit_target_commit": "712e091",
+  "verdict": "PASS_WITH_THREE_ACTIONABLE_NOTES",
+  "all_checks_pass": true,
+  "check1_all5_receipts": {
+    "n_valid_receipts": 5,
+    "n_total_receipts": 5,
+    "all_5_valid": true,
+    "receipt_status": {
+      "bench_round14_track14a_c3a_triton.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "bench_round14_track14b_o1_decode.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "carbonbrain_v53_westworld_1m.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "demo_spinor48m_v32_live_preflight.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp28_round14_track14c_c3a_gate.result_v2.json": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "byte_and_param_checks": {
+      "core_180B_1m_mib_calc": 171.66,
+      "core_180B_matches_171_66": true,
+      "keyB_32B_1m_mib_calc": 30.52,
+      "keyB_fits_32mb_l3": true,
+      "ww16B_1m_mib_calc": 15.26,
+      "params_total_exact_48161578": true,
+      "track14b_nan_inf_injected": true,
+      "track14b_non_gemv_collapse_calc": 23.74,
+      "track14b_collapse_match": true
+    },
+    "catch2_stream_generate_sync_slowdown": {
+      "cuda_graph_tok_s": 3637.4,
+      "stream_generate_tok_s": 484.5,
+      "slowdown_factor_x": 7.51,
+      "cause": "Per-element Python GPU-CPU sync inside rep_penalty loop (`if lg[r_id] > 0`)"
+    },
+    "catch3_live_selfdiag_rules45_placeholder": {
+      "rules_1_to_3_live": true,
+      "rules_4_to_5_hardcoded_constants": true,
+      "detail": "demo_spinor48m_v32_live.py:972 passes bf16_bpb=1.50, d4_bpb=1.505, k8_rel_bpb=1.50"
+    },
+    "pass": true
+  },
+  "check2_westworld_edge_cases": {
+    "multihop_R8_R11_R14_exact": true,
+    "forward_dict_reconstructible_from_16B_header": true,
+    "corrupted_cycle_halts_fail_closed": true,
+    "dangling_orphan_fail_closed": true,
+    "bitpack_24bit_session_domain_status_exact": true,
+    "catch1_keyB_100pct_uses_oracle_8d_motif": {
+      "l3_32B_swar_1m_hardware_scan_verified": true,
+      "uses_oracle_ground_truth_8d_motif_not_neural_text_encoder": true,
+      "action_for_round14_5": "Train neural 1056D -> 256-bit Entorhinal projector under strict LOQO on unseen text"
+    },
+    "pass": true
+  },
+  "check3_wsp_zero_leak_cpu": {
+    "wsp_48m_param_count": 44929,
+    "matches_712e091_44929": true,
+    "cpu_c3a_block3_grad_leak": 0.0,
+    "cpu_zero_leak_exact": true,
+    "cpu_h4_acc_pct": 100.0,
+    "cpu_h8_ood_acc_pct": 100.0,
+    "pass": true
+  },
+  "wall_s": 0.74
+}
