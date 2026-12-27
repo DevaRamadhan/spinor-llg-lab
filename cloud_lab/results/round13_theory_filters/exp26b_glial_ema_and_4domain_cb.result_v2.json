@@ -1,0 +1,47 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round13_phase13_0",
+  "experiment": "round13_exp26b_glial_ema_and_4domain_cb",
+  "env": "cloud_cpu_4core_pytorch_fp32_real_48m_v31c",
+  "model": "trotter_4x1_v31c_48m_glial_ema_plus_dual_key_cb",
+  "seed": 2626,
+  "params_neural": 48041055,
+  "params_q15_kb": 93830.19,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 512,
+  "K_train": 2,
+  "steps": 0,
+  "wall_clock_s": 59.5,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "base_wiki_lyap_eps005": 0.0112,
+    "base_code_lyap_eps005": 0.164,
+    "naive_alpha_boost_code_lyap_eps005": 0.1896,
+    "best_astro_wiki_lyap_eps005": -0.0071,
+    "best_astro_code_lyap_eps005": 0.1427,
+    "best_astro_wiki_bpb_drift": 0.0243,
+    "best_astro_code_bpb_drift": 0.1406,
+    "cb_keyA_132B_cross_domain_top1_pct": 28.1,
+    "cb_keyB_32B_loqo_cross_domain_top1_pct": 37.5,
+    "cb_dual_164B_loqo_cross_domain_top1_pct": 46.9,
+    "cb_dual_164B_motif_cross_domain_top1_pct": 100.0,
+    "cb_dual_164B_1m_mib": 156.41
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "pareto_astro_arm": "astrocyte_gain_zero_k015",
+    "base_code_lyap_eps005": 0.164,
+    "best_astro_code_lyap_eps005": 0.1427,
+    "naive_alpha_boost_code_lyap_eps005": 0.1896
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "pareto_astro_arm": "astrocyte_gain_zero_k015",
+    "summary_json": "cloud_lab/results/round13_theory_filters/exp26b_glial_ema_and_4domain_cb.json"
+  }
+}

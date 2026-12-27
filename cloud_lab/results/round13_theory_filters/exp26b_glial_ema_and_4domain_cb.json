@@ -1,0 +1,289 @@
+{
+  "experiment": "round13_exp26b_glial_ema_and_4domain_cb",
+  "checkpoint": "trotter_4x1_v31c_bpe_48m_agent_wsp_s42.pt",
+  "part1_astrocytic_glial_homeostasis_48m": {
+    "baseline_v31c": {
+      "mode": "none",
+      "eta_g": 0.25,
+      "e_thresh": [
+        1.1337,
+        0.7401,
+        1.009,
+        1.3744
+      ],
+      "kappa_g": 0.0,
+      "domains": {
+        "wiki_all4": {
+          "lyap_eps005": 0.0112,
+          "lyap_eps025": -0.0332,
+          "bpb_k1": 1.5733,
+          "mean_glial_gain": 1.0
+        },
+        "english_stem": {
+          "lyap_eps005": 0.0333,
+          "lyap_eps025": -0.0131,
+          "bpb_k1": 1.8483,
+          "mean_glial_gain": 1.0
+        },
+        "symbolic_math": {
+          "lyap_eps005": 0.0454,
+          "lyap_eps025": -0.0032,
+          "bpb_k1": 2.0524,
+          "mean_glial_gain": 1.0
+        },
+        "python_code": {
+          "lyap_eps005": 0.164,
+          "lyap_eps025": 0.076,
+          "bpb_k1": 3.0702,
+          "mean_glial_gain": 1.0
+        }
+      },
+      "wall_s": 8.0
+    },
+    "neg_ctrl_naive_alpha_boost_k05": {
+      "mode": "naive_alpha_boost",
+      "eta_g": 0.25,
+      "e_thresh": [
+        1.3064,
+        0.8636,
+        1.1897,
+        1.6567
+      ],
+      "kappa_g": 0.5,
+      "domains": {
+        "wiki_all4": {
+          "lyap_eps005": 0.0217,
+          "lyap_eps025": -0.0256,
+          "bpb_k1": 1.578,
+          "mean_glial_gain": 1.0258
+        },
+        "english_stem": {
+          "lyap_eps005": 0.0499,
+          "lyap_eps025": -0.0051,
+          "bpb_k1": 1.8647,
+          "mean_glial_gain": 1.023
+        },
+        "symbolic_math": {
+          "lyap_eps005": 0.0609,
+          "lyap_eps025": 0.0071,
+          "bpb_k1": 2.0838,
+          "mean_glial_gain": 1.036
+        },
+        "python_code": {
+          "lyap_eps005": 0.1896,
+          "lyap_eps025": 0.0921,
+          "bpb_k1": 3.1549,
+          "mean_glial_gain": 1.0443
+        }
+      },
+      "wall_s": 9.0
+    },
+    "astrocyte_gain_q75_k04": {
+      "mode": "astrocyte_gain",
+      "eta_g": 0.25,
+      "e_thresh": [
+        1.3064,
+        0.8636,
+        1.1897,
+        1.6567
+      ],
+      "kappa_g": 0.4,
+      "domains": {
+        "wiki_all4": {
+          "lyap_eps005": 0.0084,
+          "lyap_eps025": -0.0355,
+          "bpb_k1": 1.5777,
+          "mean_glial_gain": 0.9824
+        },
+        "english_stem": {
+          "lyap_eps005": 0.0265,
+          "lyap_eps025": -0.0174,
+          "bpb_k1": 1.8471,
+          "mean_glial_gain": 0.9842
+        },
+        "symbolic_math": {
+          "lyap_eps005": 0.0415,
+          "lyap_eps025": -0.0062,
+          "bpb_k1": 2.0638,
+          "mean_glial_gain": 0.9758
+        },
+        "python_code": {
+          "lyap_eps005": 0.1592,
+          "lyap_eps025": 0.0733,
+          "bpb_k1": 3.1347,
+          "mean_glial_gain": 0.9727
+        }
+      },
+      "wall_s": 9.0
+    },
+    "astrocyte_gain_mean_k03": {
+      "mode": "astrocyte_gain",
+      "eta_g": 0.25,
+      "e_thresh": [
+        1.1337,
+        0.7401,
+        1.009,
+        1.3744
+      ],
+      "kappa_g": 0.3,
+      "domains": {
+        "wiki_all4": {
+          "lyap_eps005": 0.0071,
+          "lyap_eps025": -0.0368,
+          "bpb_k1": 1.5791,
+          "mean_glial_gain": 0.971
+        },
+        "english_stem": {
+          "lyap_eps005": 0.0259,
+          "lyap_eps025": -0.0178,
+          "bpb_k1": 1.848,
+          "mean_glial_gain": 0.9752
+        },
+        "symbolic_math": {
+          "lyap_eps005": 0.0386,
+          "lyap_eps025": -0.0075,
+          "bpb_k1": 2.068,
+          "mean_glial_gain": 0.964
+        },
+        "python_code": {
+          "lyap_eps005": 0.1575,
+          "lyap_eps025": 0.0721,
+          "bpb_k1": 3.1447,
+          "mean_glial_gain": 0.9627
+        }
+      },
+      "wall_s": 9.1
+    },
+    "astrocyte_gain_mean_k06": {
+      "mode": "astrocyte_gain",
+      "eta_g": 0.25,
+      "e_thresh": [
+        1.1337,
+        0.7401,
+        1.009,
+        1.3744
+      ],
+      "kappa_g": 0.6,
+      "domains": {
+        "wiki_all4": {
+          "lyap_eps005": 0.0036,
+          "lyap_eps025": -0.0391,
+          "bpb_k1": 1.5875,
+          "mean_glial_gain": 0.9483
+        },
+        "english_stem": {
+          "lyap_eps005": 0.022,
+          "lyap_eps025": -0.0209,
+          "bpb_k1": 1.8522,
+          "mean_glial_gain": 0.9557
+        },
+        "symbolic_math": {
+          "lyap_eps005": 0.0347,
+          "lyap_eps025": -0.0104,
+          "bpb_k1": 2.092,
+          "mean_glial_gain": 0.9365
+        },
+        "python_code": {
+          "lyap_eps005": 0.1517,
+          "lyap_eps025": 0.0693,
+          "bpb_k1": 3.218,
+          "mean_glial_gain": 0.9359
+        }
+      },
+      "wall_s": 9.0
+    },
+    "astrocyte_gain_zero_k015": {
+      "mode": "astrocyte_gain",
+      "eta_g": 0.25,
+      "e_thresh": [
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "kappa_g": 0.15,
+      "domains": {
+        "wiki_all4": {
+          "lyap_eps005": -0.0071,
+          "lyap_eps025": -0.0466,
+          "bpb_k1": 1.5976,
+          "mean_glial_gain": 0.8683
+        },
+        "english_stem": {
+          "lyap_eps005": 0.0179,
+          "lyap_eps025": -0.0233,
+          "bpb_k1": 1.8631,
+          "mean_glial_gain": 0.8739
+        },
+        "symbolic_math": {
+          "lyap_eps005": 0.0267,
+          "lyap_eps025": -0.0146,
+          "bpb_k1": 2.1041,
+          "mean_glial_gain": 0.866
+        },
+        "python_code": {
+          "lyap_eps005": 0.1427,
+          "lyap_eps025": 0.0652,
+          "bpb_k1": 3.2108,
+          "mean_glial_gain": 0.867
+        }
+      },
+      "wall_s": 8.7
+    }
+  },
+  "part2_4domain_dual_key_carbonbrain": {
+    "n_concepts": 32,
+    "n_quartets": 8,
+    "domains": [
+      "physics",
+      "math",
+      "neurobiology",
+      "cybernetics"
+    ],
+    "ddr5_1m_docs_mib": {
+      "key_A_132B_topical": 125.89,
+      "key_B_32B_structural_L3_resident": 30.52,
+      "dual_key_164B_total": 156.41,
+      "pct_of_32gb_ddr5": 0.477
+    },
+    "random_baseline_cross_domain_top1_pct": 12.5,
+    "key_A_fp32_4224B_topical_only": {
+      "cross_domain_top1_pct": 25.0,
+      "cross_domain_top3_pct": 53.1,
+      "cross_domain_mrr": 0.4468,
+      "unmasked_same_domain_trap_pct": 34.4
+    },
+    "key_A_132B_1bit_topical_only": {
+      "cross_domain_top1_pct": 28.1,
+      "cross_domain_top3_pct": 56.2,
+      "cross_domain_mrr": 0.4576,
+      "unmasked_same_domain_trap_pct": 37.5
+    },
+    "key_B_32B_loqo_frozen48m_unseen_quartet": {
+      "cross_domain_top1_pct": 37.5,
+      "cross_domain_top3_pct": 75.0,
+      "cross_domain_mrr": 0.5746,
+      "unmasked_same_domain_trap_pct": 28.1
+    },
+    "dual_key_164B_loqo_unseen_quartet": {
+      "cross_domain_top1_pct": 46.9,
+      "cross_domain_top3_pct": 68.8,
+      "cross_domain_mrr": 0.6167,
+      "unmasked_same_domain_trap_pct": 37.5
+    },
+    "key_B_32B_motif_tag_upper_bound": {
+      "cross_domain_top1_pct": 100.0,
+      "cross_domain_top3_pct": 100.0,
+      "cross_domain_mrr": 1.0,
+      "unmasked_same_domain_trap_pct": 0.0
+    },
+    "dual_key_164B_motif_tag_upper_bound": {
+      "cross_domain_top1_pct": 100.0,
+      "cross_domain_top3_pct": 100.0,
+      "cross_domain_mrr": 1.0,
+      "unmasked_same_domain_trap_pct": 0.0
+    },
+    "wall_s": 5.3
+  },
+  "wall_s": 59.5
+}
