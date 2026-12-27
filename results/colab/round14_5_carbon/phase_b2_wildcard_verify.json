@@ -1,0 +1,245 @@
+{
+  "phase": "round14_5b_phase_b2_first_principles_wildcard_verify",
+  "phase_b1_prerequisite_verified": true,
+  "challenger_equations": {
+    "C5_babcock_dicke_superrad": "U = V^T (V V^T + eps I)^{-1/2} in R^{H x 4} (U^T U = I_4, ||U U^T||_op === 1.0); Psi_cavity(t) = EMA_eta(U^T m(t)) (+48 B/blk O(1) state); B_Dicke = bound_so3(U (Gamma_rad Psi_cavity) + (U (Omega_disp Psi_cavity)) x s, 1.5); g1_eff = softplus(raw_g1 - shield * (1 - sum_r U_{h,r}^2))",
+    "C6_carbon_unified_quantum": "Propagator: C^inf Passive eps-Loxo-Rel (||P_eps||_op <= 1, zero Taylor seam); Workspace: Orthonormal Dicke Bright/Dark Split (U^T U = I_4, +48 B/blk); Transport: Spin+(3,1) Output-sqrt-Free Mobius M_u(s) modulated by Plenio-Huelga (2008) ENAQT Detuning Resonance E(gamma_h, Delta_h) = 2*gamma_h*Delta_h / (gamma_h^2 + Delta_h^2 + eps); Purity: Lidar/Ritz (1998/2000) SO(3)-Invariant Singlet-Triplet DFS Shielding g_phi_eff = g_phi * (1 - sigma_DFS * (1 - s_{2k}.s_{2k+1})/2)"
+  },
+  "check1_custom_triton_kernels": {
+    "eps_loxo_rel_fwd_max_diff": 2.38e-07,
+    "eps_loxo_rel_bwd_max_diff": 7.63e-06,
+    "rank2_cayley_scan_fwd_max_diff": 6.26e-07,
+    "rank2_cayley_scan_bwd_max_diff": 2.36e-05,
+    "cirno_mobius_tick_fwd_max_diff": 3.58e-07,
+    "cirno_mobius_tick_bwd_max_diff": 2.38e-06,
+    "c6_enaqt_dfs_mobius_tick_fwd_max_diff": 2.98e-07,
+    "c6_enaqt_dfs_mobius_tick_bwd_max_diff": 0.00012,
+    "pass": true
+  },
+  "check2_streaming_and_adversarial": {
+    "dicke_orthonormal_U_max_err": 1.19e-07,
+    "dicke_projector_operator_norm": 1.0,
+    "dicke_o1_parallel_vs_stream_diff": 6.29e-09,
+    "dicke_state_bytes_per_block": 48,
+    "challenger_adversarial_and_norm": {
+      "c5": {
+        "s2_norm_err_k1": 1.19e-07,
+        "s2_norm_err_k8": 1.19e-07,
+        "all_param_grads_finite_under_omega0_and_collinear": true,
+        "south_pole_and_singlet_triplet_corners_exact": true,
+        "pass": true
+      },
+      "c6": {
+        "s2_norm_err_k1": 1.79e-07,
+        "s2_norm_err_k8": 1.79e-07,
+        "all_param_grads_finite_under_omega0_and_collinear": true,
+        "south_pole_and_singlet_triplet_corners_exact": true,
+        "pass": true
+      }
+    },
+    "pass": true
+  },
+  "check3_all7_speed_and_48m_l2": {
+    "c0_baseline_tok_s": 74452.8,
+    "bench_8m_all7": {
+      "C0_c3a_v32_locked": {
+        "arch_code": "c0",
+        "desc": "Locked Spinor C3a v3.2 (Defending Round 13 Champion)",
+        "params_8m": 8019841,
+        "train_tok_s": 74452.8,
+        "s2_norm_err_after_train": 1.19e-07,
+        "speed_pct_of_c0": 100.0
+      },
+      "C1_cloud_p1ab_thalamus_gaba": {
+        "arch_code": "c1",
+        "desc": "Cloud Stage 14.5A p1ab: Bidirectional Thalamus + Signed Intra-Cluster GABA",
+        "params_8m": 8029601,
+        "train_tok_s": 62916.0,
+        "s2_norm_err_after_train": 1.19e-07,
+        "speed_pct_of_c0": 84.5
+      },
+      "C2_isolated_claustrum_only": {
+        "arch_code": "c2",
+        "desc": "Isolated Claustrum_Only: Rank-4 Sakaguchi-Kuramoto Conductor (0 Thalamus, 0 GABA, Born 1/sqrt(R))",
+        "params_8m": 8021937,
+        "train_tok_s": 68761.4,
+        "s2_norm_err_after_train": 1.19e-07,
+        "speed_pct_of_c0": 92.4
+      },
+      "C3_zero_sqrt_rank2_cayley": {
+        "arch_code": "c3",
+        "desc": "Isolated True Zero-sqrt Sequential Rank2_SO(3g)_Cayley_Only (0 EMA, 0 .norm(), 0 GABA)",
+        "params_8m": 8020897,
+        "train_tok_s": 69074.3,
+        "s2_norm_err_after_train": 1.19e-07,
+        "speed_pct_of_c0": 92.8
+      },
+      "C4_cirno_spin_mobius_loxo": {
+        "arch_code": "c4",
+        "desc": "Cirno-Abstract Unification: Output-sqrt-Free Spin+(3,1) Mobius + C^inf Passive eps-Loxo-Rel + Haar D/sqrt(d_h)",
+        "params_8m": 8020885,
+        "train_tok_s": 74533.7,
+        "s2_norm_err_after_train": 2.38e-07,
+        "speed_pct_of_c0": 100.1
+      },
+      "C5_babcock_dicke_superrad": {
+        "arch_code": "c5",
+        "desc": "Direct Paper (Babcock 2024 / Celardo 2019): Orthonormal Dicke Superradiant Bright + Subradiant Dark Shielding",
+        "params_8m": 8021941,
+        "train_tok_s": 67902.1,
+        "s2_norm_err_after_train": 1.19e-07,
+        "speed_pct_of_c0": 91.2
+      },
+      "C6_carbon_unified_quantum": {
+        "arch_code": "c6",
+        "desc": "Carbon Unified Neuro-Quantum Synthesis: Dicke Bright/Dark + ENAQT Resonance + DFS Singlet Shielding + Spin+(3,1) Mobius",
+        "params_8m": 8024501,
+        "train_tok_s": 67631.4,
+        "s2_norm_err_after_train": 2.38e-07,
+        "speed_pct_of_c0": 90.8
+      }
+    },
+    "budget_48m_all7": {
+      "C0_c3a_v32_locked": {
+        "arch_code": "c0",
+        "params_48m": 48116649,
+        "extra_params_over_c0_48m": 0,
+        "o1_state_kb_48m": 1092.5,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.16,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.169,
+          "total_decode_working_set_mb": 23.16,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.92
+        }
+      },
+      "C1_cloud_p1ab_thalamus_gaba": {
+        "arch_code": "c1",
+        "params_48m": 48143489,
+        "extra_params_over_c0_48m": 26840,
+        "o1_state_kb_48m": 1109.0,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.2785,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.22,
+          "total_decode_working_set_mb": 23.211,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.91
+        }
+      },
+      "C2_isolated_claustrum_only": {
+        "arch_code": "c2",
+        "params_48m": 48122329,
+        "extra_params_over_c0_48m": 5680,
+        "o1_state_kb_48m": 1092.688,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.1819,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.179,
+          "total_decode_working_set_mb": 23.17,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.91
+        }
+      },
+      "C3_zero_sqrt_rank2_cayley": {
+        "arch_code": "c3",
+        "params_48m": 48119553,
+        "extra_params_over_c0_48m": 2904,
+        "o1_state_kb_48m": 1109.0,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.1872,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.174,
+          "total_decode_working_set_mb": 23.165,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.92
+        }
+      },
+      "C4_cirno_spin_mobius_loxo": {
+        "arch_code": "c4",
+        "params_48m": 48119537,
+        "extra_params_over_c0_48m": 2888,
+        "o1_state_kb_48m": 1092.5,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.171,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.174,
+          "total_decode_working_set_mb": 23.165,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.92
+        }
+      },
+      "C5_babcock_dicke_superrad": {
+        "arch_code": "c5",
+        "params_48m": 48122333,
+        "extra_params_over_c0_48m": 5684,
+        "o1_state_kb_48m": 1092.688,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.1819,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.179,
+          "total_decode_working_set_mb": 23.17,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.91
+        }
+      },
+      "C6_carbon_unified_quantum": {
+        "arch_code": "c6",
+        "params_48m": 48129373,
+        "extra_params_over_c0_48m": 12724,
+        "o1_state_kb_48m": 1092.688,
+        "o1_state_under_1p25mb": true,
+        "dual_d4_l2_working_set_mb_48m": 23.2087,
+        "dual_d4_l2_under_24mb_rtx4060": true,
+        "raw_d4_audit": {
+          "n_linears_packed": 33,
+          "body_34_linears_mb": 18.835,
+          "readout_d4_dh32_mb": 4.156,
+          "scalars_and_convs_fp16_mb": 0.193,
+          "total_decode_working_set_mb": 23.184,
+          "fits_rtx4060_24mb_l2": true,
+          "embed_lookup_fp16_mb": 16.5,
+          "mean_inner_fine_shell_pct": 47.91
+        }
+      }
+    },
+    "c5_passes_all_hardware_gates": true,
+    "c6_passes_all_hardware_gates": true,
+    "all7_pass_manifold_o1_and_24mb_l2": true,
+    "pass": true
+  },
+  "all_b2_gates_pass": true,
+  "peak_vram_mb": 3853.86,
+  "wall_clock_s": 39.4
+}

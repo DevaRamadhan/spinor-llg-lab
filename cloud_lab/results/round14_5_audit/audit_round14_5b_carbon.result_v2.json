@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5b_carbon_cloud_audit",
+  "experiment": "audit_round14_5b_carbon_pure_cpu",
+  "env": "cloud_cpu_cleanroom_zero_colab_or_gpulab_imports",
+  "model": "SpinorC3aV32GPU_vs_C1_C6_Audit",
+  "seed": 14599,
+  "params_neural": 48116649,
+  "params_q15_kb": 93977.83,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 1750,
+  "wall_clock_s": 1.36,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "receipts_4of4_valid": 1,
+    "arith_exact": 1,
+    "p1_enaqt_cpu_diff": 4.52e-06,
+    "p2_dicke_w5_gap": 56166.2,
+    "p3_dfs_drift_cpu": 2.83e-15,
+    "mobius_einstein_fp64_err": 4.58e-16,
+    "c6_use_prec_false_catch": 1,
+    "preflight_3fixes_live": 1,
+    "all_pass": 1
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_checks_pass": true,
+    "all_4_papers_cpu_reproduced": true,
+    "c6_use_prec_false_catch": true,
+    "all_3_preflight_fixes_live": true
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "verdict": "PASS_OPTION_A_LOCK_SPINOR_48M_V32_PURE_WITH_THREE_FORENSIC_NOTES",
+    "raw_json": "cloud_lab/results/round14_5_audit/audit_round14_5b_carbon.json"
+  }
+}

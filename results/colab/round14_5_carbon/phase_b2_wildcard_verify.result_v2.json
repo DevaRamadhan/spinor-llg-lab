@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5b_carbon",
+  "experiment": "phase_b2_wildcard_verify",
+  "env": "colab_nvidia_l4_sm89",
+  "model": "C5_babcock_dicke_and_C6_carbon_unified_quantum",
+  "seed": 14597,
+  "params_neural": 8024501,
+  "params_q15_kb": 15672.85,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 12,
+  "wall_clock_s": 39.4,
+  "tokens_per_sec_train": 67631.4,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 3853.86,
+  "metrics": {
+    "c0_8m_train_tok_s": 74452.8,
+    "c5_8m_train_tok_s": 67902.1,
+    "c5_speed_pct_of_c0": 91.2,
+    "c6_8m_train_tok_s": 67631.4,
+    "c6_speed_pct_of_c0": 90.8,
+    "c5_48m_dual_d4_l2_mb": 23.1819,
+    "c6_48m_dual_d4_l2_mb": 23.2087,
+    "c6_48m_o1_state_kb": 1092.688,
+    "dicke_o1_stream_diff": 6.29e-09,
+    "triton_rank2_cayley_bwd_diff": 2.36e-05
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": 1.0,
+    "probe_r2": null,
+    "s2_norm_err": 2.38e-07,
+    "all_b2_gates_pass": 1.0
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/colab/round14_5_carbon/phase_b2_wildcard_verify.json",
+    "all_b2_gates_pass": true
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5b_carbon",
+  "experiment": "phase_c_8m_7contender_multidomain_championship",
+  "env": "colab_nvidia_l4_sm89",
+  "model": "C0_c3a_v32_locked",
+  "seed": 14599,
+  "params_neural": 8019841,
+  "params_q15_kb": 15663.75,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 1750,
+  "wall_clock_s": 2128.44,
+  "tokens_per_sec_train": 73532.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 3939.7,
+  "metrics": {
+    "c0_dual_d4_mean_bpb": 1.0699,
+    "c1_p1ab_dual_d4_mean_bpb": 1.0797,
+    "c2_claustrum_dual_d4_mean_bpb": 1.0736,
+    "c3_rank2_cayley_dual_d4_mean_bpb": 1.0819,
+    "c4_cirno_mobius_dual_d4_mean_bpb": 1.0805,
+    "c5_babcock_dicke_dual_d4_mean_bpb": 1.0752,
+    "c6_carbon_quantum_dual_d4_mean_bpb": 1.0837,
+    "c0_s3_4x_pct": 41.14,
+    "c0_kv_4x_pct": 90.82,
+    "champion_s3_4x_pct": 41.14,
+    "champion_kv_4x_pct": 90.82,
+    "c5_axis7_zero_ablation_bpb_drop": 0.0176,
+    "c6_axis7_zero_ablation_bpb_drop": 0.0153
+  },
+  "physics_audit": {
+    "lyap_lambda": 0.0011,
+    "kick_recovery_pct": null,
+    "s_act": 1.0,
+    "probe_r2": null,
+    "s2_norm_err": 1.19e-07,
+    "champion_selfdiag_all_green": 0.0
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/colab/round14_5_carbon/phase_c_championship.json",
+    "official_verdict": "OPTION_A_LOCK_SPINOR_48M_V32_PURE",
+    "supreme_court_champion": "C0_c3a_v32_locked",
+    "challengers_passing_all_7_gates": []
+  }
+}

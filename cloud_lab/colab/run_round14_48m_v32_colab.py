@@ -435,6 +435,8 @@ def build_round14_scientific_corpus(
     from tokenizers import Tokenizer
 
     tok = Tokenizer.from_file(tok_path)
+    if hasattr(tok, "compile"):
+        tok = tok.compile()
     eos_id = tok.token_to_id("<END>") or 12
     target_bytes = int(target_mb * 1024 * 1024)
     budgets = {
@@ -461,12 +463,18 @@ def build_round14_scientific_corpus(
             try:
                 ds = load_dataset(ds_name, cfg, split=split, streaming=True) if cfg else load_dataset(ds_name, split=split, streaming=True)
                 scanned = 0
+                empty_streak = 0
                 for row in ds:
                     scanned += 1
                     parts = [str(row[c]).strip() for c in cols if c in row and row[c]]
                     txt = "\n".join(parts).strip()
                     if not txt:
+                        empty_streak += 1
+                        if empty_streak >= 200 and kept == 0:
+                            print(f"  [Corpus:{name}] Skipping {ds_name} (200 empty rows; missing inline columns {cols})", flush=True)
+                            break
                         continue
+                    empty_streak = 0
                     if keyword_filter is not None:
                         tl = txt.lower()
                         if not any(kw in tl for kw in keyword_filter):
@@ -1050,9 +1058,9 @@ def main():
     ap.add_argument("--wd", type=float, default=0.05)
     ap.add_argument("--v3-loop-start", type=float, default=0.50, help="Early-plateau arm2 K_top in {1,2} activation")
     ap.add_argument("--lambda-fp-stage1", type=float, default=0.05)
-    ap.add_argument("--hinge-every", type=int, default=15, help="Unsupervised perturbed_s0 contraction hinge cadence")
+    ap.add_argument("--hinge-every", type=int, default=10, help="Unsupervised perturbed_s0 contraction hinge cadence (tightened from 15->10 per Carbon Stage 14.5B B=32 audit)")
     ap.add_argument("--hinge-weight", type=float, default=0.50)
-    ap.add_argument("--hinge-target", type=float, default=-0.04)
+    ap.add_argument("--hinge-target", type=float, default=-0.055)
     ap.add_argument("--save-every", type=int, default=2500)
     ap.add_argument("--agent-steps", type=int, default=1600)
     ap.add_argument("--agent-batch-size", type=int, default=16)

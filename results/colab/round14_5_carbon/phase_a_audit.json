@@ -1,0 +1,147 @@
+{
+  "phase": "round14_5b_phase_a_independent_gpu_audit",
+  "auditor": "Gemini Carbon (Supreme Judge)",
+  "hardware": {
+    "gpu_name": "NVIDIA L4",
+    "sm": "8.9",
+    "vram_gb": 22.03,
+    "l2_cache_mb": 48.0
+  },
+  "all_checks_pass": true,
+  "check1_receipts_and_git": {
+    "git_head": "c4057c0",
+    "local_receipts_valid": "7/7",
+    "cloud_receipts_valid": "3/3",
+    "all_7_local_valid": true,
+    "all_3_cloud_valid": true,
+    "zero_tracked_checkpoint_binaries": true,
+    "local_receipt_details": {
+      "brain_os_entorhinal_dmn_l2.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_free_energy_l1.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_lifelong_neurogenesis_l3.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_solis_unlearning_mitosis_l3c.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "demo_spinor48m_v32_live_track_l0.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp31_local_brain_organ_unification.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp31b_vainberg_and_rank2_cayley_sod.result_v2.json": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "cloud_receipt_details": {
+      "audit_round14_5_stage14_5a_1bee15b.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp29_pillar1_unified_hamiltonian.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp30_pillar23_free_energy_fiber_bundle.result_v2.json": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "stage14_5a_cross_verified_facts": {
+      "exp29_150k_p1ab_vs_c0_dual_d4_delta": -0.0144,
+      "exp31_5m_p1ab_vs_c0_dual_d4_delta_reversal": 0.0043,
+      "exp31_5m_l4b_claustrum_vs_c0_bf16_k2_delta": -0.0066,
+      "exp31_5m_l4b_dual_d4_drift_vs_c0": {
+        "l4b_drift": 0.0143,
+        "c0_drift": 0.0055
+      },
+      "exp31b_5m_l4e_vs_c0_dual_d4_delta": 0.0037
+    },
+    "pass": true
+  },
+  "check2_isolated_claustrum_only_gpu": {
+    "o1_parallel_vs_stream_max_diff": {
+      "sqrt_H_over_R": 3.49e-10,
+      "born_inv_sqrt_R": 3.73e-09
+    },
+    "state_bytes_per_block_b1": 48,
+    "state_bytes_48m_4blocks_b1": 192,
+    "trained_hub_max_field_across_widths": {
+      "H_over_R": {
+        "H32": 1.1409,
+        "H96": 3.43,
+        "H128": 4.536,
+        "H352": 11.4976
+      },
+      "sqrt_H_over_R": {
+        "H32": 0.4034,
+        "H96": 0.7002,
+        "H128": 0.8019,
+        "H352": 1.2257
+      },
+      "born_inv_sqrt_R": {
+        "H32": 0.0722,
+        "H96": 0.0727,
+        "H128": 0.0713,
+        "H352": 0.0669
+      }
+    },
+    "pass": true
+  },
+  "check3_true_zero_sqrt_rank2_cayley_only_gpu": {
+    "fp64_vs_dense_solve_diff": 2.22e-16,
+    "fp32_1000step_max_norm_err": 1.55e-06,
+    "fp32_step1000_final_norm_err": 5.96e-07,
+    "geodesic_attraction_verified": true,
+    "o1_stream_parity_diff": 0.0,
+    "adversarial_3corners_pass": true,
+    "zero_runtime_sqrt_verified": true,
+    "projected_48m_extra_state_kb": 16.5,
+    "pass": true
+  },
+  "check4_cirno_abstract_identities_gpu": {
+    "spin_plus_3_1_vs_einstein_fp64_diff": 2e-15,
+    "spin_plus_3_1_fp64_output_norm_err": 1.33e-15,
+    "zero_sqrt_1000step_norm_err_by_D": {
+      "D3": 1.79e-07,
+      "D4": 2.38e-07,
+      "D48": 7.15e-07
+    },
+    "non_overshooting_verified_by_D": {
+      "D3": true,
+      "D4": true,
+      "D48": true
+    },
+    "legacy_loxo_ewald_passivity_violation_at_lam002": 25.025,
+    "eps_loxo_rel_max_rotor_singular_value": 1.0,
+    "eps_loxo_rel_passive_op_norm_bound": 1.0,
+    "eps_loxo_rel_c_inf_origin_grad_smooth": true,
+    "eps_loxo_rel_origin_g2_max_step": 6.57e-09,
+    "haar_temperature_scaled_dot_second_moment": {
+      "D3_dh48": 1.0034,
+      "D3_dh63": 0.9951,
+      "D3_dh384": 0.996,
+      "D4_dh64": 1.0032
+    },
+    "pass": true
+  },
+  "carbon_hostile_catches_found": [
+    "Catch A1 (Legacy Loxo-Ewald Passivity & Taylor Seam): triton_loxo_ewald_scan uses norm_f = max(1 - exp(-lam), 0.05), creating a 25.025x l2 operator-norm gain at lam=0.002 and a C^0 kink at lam=0.0513, plus mismatched Rodrigues cutoffs (th < 1e-3 fwd vs th2 < 1e-4 bwd). Cirno's C^inf passive eps-Loxo-Rel fixes both with ||P_eps||_op <= 1.000000.",
+    "Catch A2 (Exp 31 L4b Claustrum H/R Hub Gain): w_rh * (H / R) amplifies broadcast field with width H (24x at H=96 -> 32x at H=128 -> 88x at H=352), saturating bound_field_so3(1.5). Per-head normalized (H * w_rh) / sqrt(R) (1/sqrt(R) mode scale) or sqrt(H/R) restores Spinor-uP width invariance.",
+    "Catch A3 (Exp 31b L4e Rank-2 Cayley Hidden Euclidean EMA + 2 sqrts): L4e used Euclidean causal_shifted_ema_gpu + two .norm() calls + Vainberg GABA. True sequential zero-sqrt c_t = C(b_{t-1}, c_{t-1}, tau) c_{t-1} with b_t = s_cluster * (1/sqrt(g)) uses ZERO runtime sqrt and preserves ||c_t||=1 to 1.8e-7 over 1,000 steps."
+  ],
+  "peak_vram_mb": 100.72,
+  "wall_clock_s": 3.37
+}

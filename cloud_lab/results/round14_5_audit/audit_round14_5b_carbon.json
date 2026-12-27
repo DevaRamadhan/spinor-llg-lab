@@ -1,0 +1,71 @@
+{
+  "audit": "round14_5b_gemini_carbon_cleanroom_cpu_hostile_audit",
+  "auditor": "Cloud Gemini (Pure PyTorch CPU, zero colab_lab/gpu_lab imports)",
+  "verdict": "PASS_OPTION_A_LOCK_SPINOR_48M_V32_PURE_WITH_THREE_FORENSIC_NOTES",
+  "all_checks_pass": true,
+  "check1_receipts_and_arithmetic": {
+    "receipts_4_of_4_valid": true,
+    "receipt_details": {
+      "phase_a_audit": {
+        "valid": true,
+        "errors": []
+      },
+      "phase_b1_paper_repro": {
+        "valid": true,
+        "errors": []
+      },
+      "phase_b2_wildcard_verify": {
+        "valid": true,
+        "errors": []
+      },
+      "phase_c_championship": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "arithmetic_errors": [],
+    "arithmetic_exact": true,
+    "zero_binaries_verified": true,
+    "challengers_passing_all_7": [],
+    "carbon_verdict": "OPTION_A_LOCK_SPINOR_48M_V32_PURE",
+    "pass": true
+  },
+  "check2_cleanroom_cpu_phase_b1_4papers": {
+    "paper1_enaqt_cpu_vs_gpu_max_diff": 4.52e-06,
+    "paper1_cptp_trace_err": 3e-12,
+    "paper2_dicke_clean_bright_cpu": 36.6121,
+    "paper2_dicke_clean_bright_diff_vs_gpu": 9.87e-05,
+    "paper2_dicke_indep_cpu_W5_bright_over_dark": 56166.2,
+    "paper3_haberkorn_cpu_vs_gpu_max_diff": 4.82e-07,
+    "paper3_dfs_singlet_drift_cpu": 2.83e-15,
+    "paper4_frohlich_mode1_frac_diff": 0.0,
+    "paper4_frohlich_sact_diff": 0.0,
+    "paper4_frohlich_n1_endpoints_cpu": [
+      2.033,
+      2147.643
+    ],
+    "all_4_papers_cpu_reproduced": true
+  },
+  "check3_math_and_forensic_code_audit": {
+    "catch_a1_legacy_passivity_gain_x": 25.025,
+    "mobius_vs_einstein_fp64_err": 4.58e-16,
+    "mobius_fp64_norm_err": 4.44e-16,
+    "dfs_so3_invariance_fp64_err": 1.11e-16,
+    "dicke_mgs_ortho_fp64_err": 2.22e-16,
+    "dicke_proj_op_norm": 1.0,
+    "forensic_catches_on_carbon": {
+      "catch_c1_c6_ran_with_use_prec_false": true,
+      "catch_c1_c4_prec_capped_035": true,
+      "catch_c2_verdict_prose_eq_differs_from_c6_kernel": true,
+      "catch_c3_frohlich_reason_string_hardcoded_old_n1": true
+    },
+    "carbon_48m_preflight_fixes_verified": {
+      "fix1_tokenizers_1_0_compile_applied": true,
+      "fix2_smollm_empty_streak_guard_applied": true,
+      "fix3_large_batch_hinge_10_m055_applied": true,
+      "all_3_preflight_fixes_live": true
+    },
+    "pass": true
+  },
+  "wall_clock_s": 1.36
+}
