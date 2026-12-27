@@ -1,0 +1,342 @@
+{
+  "audit_target_commit": "37672b3",
+  "audit_env": "cloud_cpu_pure_pytorch_strict_true",
+  "verdict": "PASS_WITH_FOUR_ACTIONABLE_CATCHES",
+  "receipt_audit": {
+    "n_receipts": 3,
+    "all_valid": true,
+    "params_neural_48041055_fix_verified": true,
+    "details": {
+      "bench_round13_track13a_loxo_so3_wy.result_v2.json": {
+        "valid": true,
+        "errors": [],
+        "params_neural": 0
+      },
+      "bench_round13_track13d_dual_d4_silicon.result_v2.json": {
+        "valid": true,
+        "errors": [],
+        "params_neural": 48041055
+      },
+      "live_spinor48m_v31c_dual_d4_l2_carbonbrain_v51_e2e.result_v2.json": {
+        "valid": true,
+        "errors": [],
+        "params_neural": 48041055
+      }
+    }
+  },
+  "wire_and_l2_audit": {
+    "n_linears_verified": 35,
+    "n_weights_bit_verified": 47900160,
+    "cpu_bit_diffs_vs_cloud_kv_o1": 0,
+    "sentinel_0x4888_decoded_q": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "sentinel_0x4888_s_mult": 0.5,
+    "sentinel_0x0000_decoded_q": [
+      -8,
+      -8,
+      -8,
+      -8
+    ],
+    "odd_ku16_layers_padded": [
+      {
+        "layer": "blocks.0.out_field",
+        "N": 1056,
+        "K": 1315,
+        "K_u16_raw": 329,
+        "K_u16_even": 330
+      },
+      {
+        "layer": "blocks.1.out_field",
+        "N": 1056,
+        "K": 1315,
+        "K_u16_raw": 329,
+        "K_u16_even": 330
+      },
+      {
+        "layer": "blocks.2.out_field",
+        "N": 1056,
+        "K": 1315,
+        "K_u16_raw": 329,
+        "K_u16_even": 330
+      },
+      {
+        "layer": "blocks.3.out_field",
+        "N": 1056,
+        "K": 1315,
+        "K_u16_raw": 329,
+        "K_u16_even": 330
+      }
+    ],
+    "cpu_u32_gemv_m1_max_diff": 7.15e-07,
+    "cpu_u32_gemv_m4_max_diff": 1.79e-06,
+    "cpu_body_34_linears_mb": 18.797,
+    "local_body_34_linears_mb": 18.797,
+    "cpu_readout_d4_dh32_mb": 4.156,
+    "local_readout_d4_dh32_mb": 4.156,
+    "cpu_scalars_fp16_mb": 0.132,
+    "local_scalars_fp16_mb": 0.132,
+    "cpu_total_decode_working_set_mb": 23.085,
+    "local_total_decode_working_set_mb": 23.085,
+    "fits_rtx4060_24mb_l2": true,
+    "cpu_mean_inner_fine_shell_pct": 99.23,
+    "local_mean_inner_fine_shell_pct": 99.23,
+    "exact_footprint_match": true
+  },
+  "o1_streaming_audit": {
+    "K_top_1": {
+      "strict_fp32_stream_vs_fp32_seq_max_diff": 1.1e-05,
+      "strict_fp32_top1_match_pct": 100.0,
+      "matched_bf16_stream_vs_bf16_seq_max_diff": 0.125,
+      "repro_local_mismatch_fp32_stream_vs_bf16_seq_max_diff": 0.105,
+      "repro_local_mismatch_top1_match_pct": 100.0,
+      "local_logged_max_logit_diff": 0.167,
+      "cpu_o1_state_kb": 1053.75,
+      "local_o1_state_kb": 1053.75,
+      "exact_state_bytes_match": true,
+      "algorithmically_exact_pass": true
+    },
+    "K_top_2": {
+      "strict_fp32_stream_vs_fp32_seq_max_diff": 2.48e-05,
+      "strict_fp32_top1_match_pct": 100.0,
+      "matched_bf16_stream_vs_bf16_seq_max_diff": 0.219,
+      "repro_local_mismatch_fp32_stream_vs_bf16_seq_max_diff": 0.2,
+      "repro_local_mismatch_top1_match_pct": 98.4,
+      "local_logged_max_logit_diff": 0.159,
+      "cpu_o1_state_kb": 1324.12,
+      "local_o1_state_kb": 1324.12,
+      "exact_state_bytes_match": true,
+      "algorithmically_exact_pass": true
+    }
+  },
+  "quality_bpb_cpu_vs_gpu": {
+    "fp32": {
+      "cpu_wiki_r6_rel062": {
+        "bpb": 1.5656,
+        "ppl": 80.23,
+        "avg_k": 2.003,
+        "mean_tau1": 0.692,
+        "mean_tau2": 0.271,
+        "q90_tau2": 0.3106,
+        "q90_tau2_over_tau1": 0.4964
+      },
+      "local_wiki_r6_rel062": {
+        "bpb": 1.566,
+        "ppl": 80.31,
+        "avg_k": 2.003
+      },
+      "delta_wiki_rel062_bpb": -0.0004,
+      "cpu_multidomain_K1": {
+        "wiki_r6_a2a": 1.5733,
+        "english_stem": 1.8483,
+        "python_code": 3.0811,
+        "symbolic_math": 2.0525
+      },
+      "local_multidomain_K1": {
+        "wiki_r6_a2a": 1.5739,
+        "english_stem": 1.8483,
+        "python_code": 3.0809,
+        "symbolic_math": 2.0527
+      },
+      "max_abs_delta_multidomain_bpb": 0.0006
+    },
+    "uniform_full_pt4_dh32": {
+      "cpu_wiki_r6_rel062": {
+        "bpb": 1.6828,
+        "ppl": 111.41,
+        "avg_k": 2.003,
+        "mean_tau1": 0.7025,
+        "mean_tau2": 0.2985,
+        "q90_tau2": 0.3358,
+        "q90_tau2_over_tau1": 0.5125
+      },
+      "local_wiki_r6_rel062": {
+        "bpb": 1.6821,
+        "ppl": 111.17,
+        "avg_k": 2.0
+      },
+      "delta_wiki_rel062_bpb": 0.0007,
+      "cpu_multidomain_K1": {
+        "wiki_r6_a2a": 1.6966,
+        "english_stem": 1.959,
+        "python_code": 3.3649,
+        "symbolic_math": 2.2424
+      },
+      "local_multidomain_K1": {
+        "wiki_r6_a2a": 1.6846,
+        "english_stem": 1.961,
+        "python_code": 3.4113,
+        "symbolic_math": 2.223
+      },
+      "max_abs_delta_multidomain_bpb": 0.0464
+    },
+    "dual_d4_w4_fp32a_dh32": {
+      "cpu_wiki_r6_rel062": {
+        "bpb": 1.5857,
+        "ppl": 84.87,
+        "avg_k": 2.0,
+        "mean_tau1": 0.6977,
+        "mean_tau2": 0.2786,
+        "q90_tau2": 0.3189,
+        "q90_tau2_over_tau1": 0.5056
+      },
+      "local_wiki_r6_rel062": {
+        "bpb": 1.5857,
+        "ppl": 84.86,
+        "avg_k": 2.0
+      },
+      "delta_wiki_rel062_bpb": 0.0,
+      "cpu_multidomain_K1": {
+        "wiki_r6_a2a": 1.589,
+        "english_stem": 1.8769,
+        "python_code": 3.2052,
+        "symbolic_math": 2.0745
+      },
+      "local_multidomain_K1": {
+        "wiki_r6_a2a": 1.5867,
+        "english_stem": 1.8749,
+        "python_code": 3.2213,
+        "symbolic_math": 2.088
+      },
+      "max_abs_delta_multidomain_bpb": 0.0161
+    },
+    "dual_d4_full_w4a4_dh32": {
+      "cpu_wiki_r6_rel062": {
+        "bpb": 1.5991,
+        "ppl": 88.13,
+        "avg_k": 2.006,
+        "mean_tau1": 0.6974,
+        "mean_tau2": 0.2843,
+        "q90_tau2": 0.3218,
+        "q90_tau2_over_tau1": 0.5078
+      },
+      "local_wiki_r6_rel062": {
+        "bpb": 1.6058,
+        "ppl": 89.79,
+        "avg_k": 2.009
+      },
+      "delta_wiki_rel062_bpb": -0.0067,
+      "cpu_multidomain_K1": {
+        "wiki_r6_a2a": 1.6023,
+        "english_stem": 1.8908,
+        "python_code": 3.2754,
+        "symbolic_math": 2.0953
+      },
+      "local_multidomain_K1": {
+        "wiki_r6_a2a": 1.6109,
+        "english_stem": 1.8968,
+        "python_code": 3.2112,
+        "symbolic_math": 2.0939
+      },
+      "max_abs_delta_multidomain_bpb": 0.0642
+    }
+  },
+  "lyap_and_selfdiag_audit": {
+    "lyap_cpu_9entries": {
+      "wiki_b0_eps005": -0.0047,
+      "wiki_4blk_pooled_eps005": 0.0111,
+      "wiki_4blk_pooled_eps025": -0.0332,
+      "stem_eps005": 0.0333,
+      "stem_eps025": -0.0131,
+      "math_eps005": 0.0454,
+      "math_eps025": -0.0032,
+      "python_code_eps005": 0.164,
+      "python_code_eps025": 0.076
+    },
+    "lyap_local_9entries": {
+      "wiki_b0_eps005": -0.0042,
+      "wiki_4blk_pooled_eps005": 0.0117,
+      "wiki_4blk_pooled_eps025": -0.0333,
+      "stem_eps005": 0.0335,
+      "stem_eps025": -0.0131,
+      "math_eps005": 0.0459,
+      "math_eps025": -0.0033,
+      "python_code_eps005": 0.1644,
+      "python_code_eps025": 0.0759
+    },
+    "max_abs_lyap_delta": 0.0006,
+    "rule5_quant_floor_closed": true,
+    "selfdiag_under_wiki_b0_defects": 0,
+    "selfdiag_under_wiki_4blk_defects": 1,
+    "selfdiag_under_wiki_4blk_rules": [
+      {
+        "rule_id": "LYAP_BLOWUP_EXT_SP",
+        "rationale": "Clamp ext_sp in [-0.50, +1.00] to restore strict geodesic Lyapunov contraction (lyap < 0).",
+        "patch": {
+          "ext_sp_bounds": [
+            -0.5,
+            1.0
+          ]
+        }
+      }
+    ],
+    "selfdiag_under_python_code_defects": 1,
+    "selfdiag_under_python_code_rules": [
+      {
+        "rule_id": "LYAP_BLOWUP_EXT_SP",
+        "rationale": "Clamp ext_sp in [-0.50, +1.00] to restore strict geodesic Lyapunov contraction (lyap < 0).",
+        "patch": {
+          "ext_sp_bounds": [
+            -0.5,
+            1.0
+          ]
+        }
+      }
+    ],
+    "catch3_note": "Local PC properly logged all 9 multidomain_lyap_telemetry entries (exact match, max_delta=0.0006), but bench_round13_track13d_dual_d4_silicon.py:868 still passed single-block wiki_b0_eps005=-0.0042 into apply_selfdiag_5rules so all_green=True. Under 4-block Wiki (+0.0117) or Python Code (+0.1644), Rule #1 (LYAP_BLOWUP_EXT_SP) still triggers (1/5 defects) until v3.2 adds multi-domain Lyapunov hinge / astrocytic gain scaling!"
+  },
+  "amdahl_b1_decode_audit": {
+    "gemv35_bf16_ms": 0.4467,
+    "gemv35_uniform_pt4_ms": 0.7251,
+    "gemv35_dual_d4_ms": 0.2162,
+    "gemv35_savings_vs_bf16_ms": 0.2305,
+    "o1_k1_bf16_ms": 1.615,
+    "o1_k2_bf16_ms": 1.966,
+    "o1_k1_dual_d4_ms": 2.106,
+    "o1_k2_dual_d4_ms": 1.73,
+    "k1_gt_k2_strict_superset_anomaly": true,
+    "k2_actual_speedup_vs_bf16": 1.136,
+    "k2_actual_speedup_vs_pt4": 1.28,
+    "k2_observed_savings_vs_bf16_ms": 0.236,
+    "non_gemv_micro_op_overhead_bf16_k1_ms": 1.1683,
+    "non_gemv_share_of_bf16_k1_pct": 72.3,
+    "expected_steady_clock_d4_k1_ms": 1.3845,
+    "expected_steady_clock_d4_k1_tok_s": 722.3,
+    "non_gemv_share_of_steady_d4_k1_pct": 84.4,
+    "projected_fused_o1_step_d4_k1_ms": 0.3962,
+    "projected_fused_o1_step_d4_k1_tok_s": 2524.0
+  },
+  "track13a_wy_so3_audit": {
+    "cpu_soa16_shared_vs_cloud_exp26a_seq_max_diff": 2.53e-07,
+    "cpu_vtiled15_shared_vs_cloud_exp26a_seq_max_diff": 2.53e-07,
+    "cpu_vtiled15_vs_soa16_perspin_max_diff": 5.96e-08,
+    "cpu_vtiled12_vs_soa16_perspin_max_diff": 5.96e-08,
+    "cpu_omega0_vs_exp26a_max_diff": 1.04e-07,
+    "algebra_exact_pass": true,
+    "sm89_spills_stage1_pullback": 8,
+    "sm89_spills_stage2_wy_prep": 130,
+    "sm89_spills_stage3_soa16": 634,
+    "sm89_spills_stage3_vtiled12": 2,
+    "sm89_spills_stage3_vtiled15": 0,
+    "catch4_tf32_vtiled_bug": "gpu_lab/kernels/triton_wy_loxo_so3.py:349-351 hardcodes input_precision='ieee' on the 3 m_pick tl.dot calls even when DOT_PREC='tf32', throttling zero-spill vtiled_15 down to 5.23ms (53.3% kern) vs 634-spill soa16 at 2.92ms (95.6% kern) on B8x1024 TF32!",
+    "exp26a_synergy_note": "Kernel math is 100% exact (<1e-6), AND zero-spill vtiled_15 is a rock-solid Triton engineering asset; however Cloud Exp 26A proved ungated Right-SO(3) in DeltaNet drops KV Recall to 0.8-4.7%, so keep this kernel shelved for prose-only or content-gated rotor rescue experiments while shipping Loxo-Ewald (+96p) first!"
+  },
+  "live_1m_e2e_verified_summary": {
+    "precision": "dual_d4_l2",
+    "params_neural": 48041055,
+    "peak_vram_mb": 348.7,
+    "ddr5_mib": 138.47,
+    "regB_id_acc_pct": 100.0,
+    "regA_oov_acc_pct": 95.0,
+    "path2a_e2e_acc_pct": 100.0,
+    "path2b_e2e_acc_pct": 100.0,
+    "lyap_int4_step_noise": 0.0155,
+    "selfdiag_live_defects_under_b0": 0,
+    "single_oov_failure_prompt": "Follow the link from Simpsons-951 and find its metric.",
+    "single_oov_failure_caught_by_vitals": true
+  },
+  "wall_s": 45.1
+}
