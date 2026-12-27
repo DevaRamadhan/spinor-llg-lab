@@ -38,7 +38,10 @@ from gpu_lab.kernels.triton_spinor_ops import (
     triton_cluster_delta_scan,
     triton_ewald_scan,
 )
-from gpu_lab.kernels.triton_wy_prefill import triton_wy_cluster_delta_prefill
+from gpu_lab.kernels.triton_wy_prefill import (
+    triton_wy_cluster_delta_prefill,
+    triton_wy_cluster_delta_train,
+)
 
 
 def loxo_ewald_gpu_fast(j_e: torch.Tensor, lam: torch.Tensor, omega: torch.Tensor) -> torch.Tensor:
@@ -211,6 +214,8 @@ class SpinorC3aV32GPU(TiedTrotterSpinorV22GPU):
                     mem = triton_wy_cluster_delta_prefill(q, k, v, beta, gamma, chunk_size=32, input_precision="ieee")
                 elif (not torch.is_grad_enabled()) and self.wy_mode == "wy_tf32" and T >= 64 and use_tri:
                     mem = triton_wy_cluster_delta_prefill(q, k, v, beta, gamma, chunk_size=32, input_precision="tf32")
+                elif self.wy_mode == "wy_train" and T >= 64 and (T % 32 == 0) and use_tri:
+                    mem = triton_wy_cluster_delta_train(q, k, v, beta, gamma, chunk_size=32, input_precision="ieee")
                 else:
                     mem = triton_cluster_delta_scan(q, k, v, beta, gamma)
             mem_gated = (mem.reshape(B, T, g.n_delta_spinors * 3) * og).to(short.dtype)
