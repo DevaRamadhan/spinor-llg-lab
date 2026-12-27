@@ -1,0 +1,192 @@
+{
+  "audit_target": "Local PC 5450d0a + Gemini Carbon round13_part2_carbon (Phase A/B/C)",
+  "verdict": "CONFIRMED_WITH_THREE_SCIENTIFIC_CLARIFICATIONS",
+  "receipts_10_of_10_valid": true,
+  "receipt_details": {
+    "local_pc": {
+      "audit_round13_part1a_exp26c_mup_muon.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "audit_round13_part1b_exp26a_so3_rescue.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "bench_round13_track13a_loxo_so3_wy.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "bench_round13_track13d_dual_d4_silicon.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp27_round13_deep_physics_showdown.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp27b_lindblad_kv_rescue_and_v33_fusion.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "live_spinor48m_v31c_dual_d4_l2_carbonbrain_v51_e2e.result_v2.json": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "gemini_carbon": {
+      "phase_a_gpu_cross_audit.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "phase_b_carbon_wildcard_verification.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "phase_c_championship_bakeoff.result_v2.json": {
+        "valid": true,
+        "errors": []
+      }
+    }
+  },
+  "json_cross_check": {
+    "c3b_d4_w4_bpb": 1.1926,
+    "c3a_d4_w4_bpb": 1.2001,
+    "c1_cloud_d4_w4_bpb": 1.2335,
+    "c2a_local_d4_w4_bpb": 1.1488,
+    "c2b_local_d4_w4_bpb": 1.2062,
+    "c0b_vs_c0a_s3_gain_pts": 54.1,
+    "c3a_vs_c1_d4_gain_bpb": -0.0334,
+    "phase_a1_48m_ckpt_was_unmounted_clean_init": true,
+    "all_headline_numbers_match_raw_json": true
+  },
+  "bloch_ball_confound_verification": {
+    "local_exp27b_inv1b_mean_radius": 0.50979,
+    "carbon_phase_c_c2a_mean_radius": 0.20334,
+    "theoretical_radial_lyap_bias_1_over_4_ln_r": -0.3982,
+    "observed_raw_minus_s2_code_lyap_gap": -0.3657,
+    "c2a_true_s2_code_lyap": 0.0418,
+    "c2a_raw_euclid_code_lyap": -0.3239,
+    "cptp_bloch_ball_max_norm_verified": 0.999767,
+    "carbon_catch_on_local_pc_confirmed": true
+  },
+  "einstein_aberration_conformal_jacobian": {
+    "beta_max": 0.84,
+    "contraction_crossover_cos_theta": -0.5445,
+    "max_s2_unit_norm_drift": 0.0,
+    "probes": {
+      "north_pole_c+1": {
+        "cos_theta": 0.999,
+        "analytical_conformal_factor": 0.295,
+        "numerical_tangent_factor": 0.295,
+        "contracts_tangent": true
+      },
+      "mid_north_c+0.5": {
+        "cos_theta": 0.5,
+        "analytical_conformal_factor": 0.3821,
+        "numerical_tangent_factor": 0.3821,
+        "contracts_tangent": true
+      },
+      "equator_c0": {
+        "cos_theta": 0.0,
+        "analytical_conformal_factor": 0.5426,
+        "numerical_tangent_factor": 0.5426,
+        "contracts_tangent": true
+      },
+      "crossover_c*": {
+        "cos_theta": -0.5445,
+        "analytical_conformal_factor": 1.0,
+        "numerical_tangent_factor": 1.0,
+        "contracts_tangent": false
+      },
+      "south_mid_c-0.8": {
+        "cos_theta": -0.8,
+        "analytical_conformal_factor": 1.6542,
+        "numerical_tangent_factor": 1.6542,
+        "contracts_tangent": false
+      },
+      "south_pole_c-1": {
+        "cos_theta": -0.999,
+        "analytical_conformal_factor": 3.3735,
+        "numerical_tangent_factor": 3.3735,
+        "contracts_tangent": false
+      }
+    }
+  },
+  "yang_mills_wilson_ewald_cpu_proof": {
+    "fwd_max_err": 2.62e-06,
+    "bwd_max_err": 1.67e-05,
+    "exact_pass": true
+  },
+  "three_way_lyapunov_and_ktop_symmetry_audit": {
+    "c1_cloud": {
+      "lyap_fixed_s0_true_s2_carbon_metric": -0.1519,
+      "lyap_fixed_s0_raw_euclid": -0.1519,
+      "lyap_e2e_perturbed_s0_true_s2": -0.1031,
+      "lyap_layer1_internal_noise_true_s2_per_layer": -0.1386,
+      "e2e_minus_fixed_anchor_gap": 0.0488,
+      "carrier_radius_min_mean_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "purity_p_min_mean_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ktop_overthinking_nll": {
+        "K1_nll": 4.8106,
+        "K2_nll": 4.8195,
+        "K4_nll": 4.8397,
+        "K4_minus_K1_drift": 0.0291
+      }
+    },
+    "c2a_local": {
+      "lyap_fixed_s0_true_s2_carbon_metric": -0.1016,
+      "lyap_fixed_s0_raw_euclid": -0.1813,
+      "lyap_e2e_perturbed_s0_true_s2": -0.0532,
+      "lyap_layer1_internal_noise_true_s2_per_layer": -0.0719,
+      "e2e_minus_fixed_anchor_gap": 0.0484,
+      "carrier_radius_min_mean_max": [
+        0.513,
+        0.7515,
+        0.8905
+      ],
+      "purity_p_min_mean_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "ktop_overthinking_nll": {
+        "K1_nll": 4.8089,
+        "K2_nll": 4.8099,
+        "K4_nll": 4.816,
+        "K4_minus_K1_drift": 0.0071
+      }
+    },
+    "c3a_carbon": {
+      "lyap_fixed_s0_true_s2_carbon_metric": -0.3003,
+      "lyap_fixed_s0_raw_euclid": -0.3003,
+      "lyap_e2e_perturbed_s0_true_s2": -0.1109,
+      "lyap_layer1_internal_noise_true_s2_per_layer": -0.2854,
+      "e2e_minus_fixed_anchor_gap": 0.1894,
+      "carrier_radius_min_mean_max": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "purity_p_min_mean_max": [
+        0.3904,
+        0.6742,
+        0.8629
+      ],
+      "ktop_overthinking_nll": {
+        "K1_nll": 4.7929,
+        "K2_nll": 4.7872,
+        "K4_nll": 4.7835,
+        "K4_minus_K1_drift": -0.0094
+      }
+    }
+  },
+  "wall_s": 58.7
+}
