@@ -221,6 +221,8 @@ def resolve_hardware_profile(
             vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024.0 ** 3)
             if vram_gb <= 10.5:
                 prof = "rtx4060"
+            elif vram_gb <= 18.0:
+                prof = "t4"
             elif vram_gb <= 26.5:
                 prof = "l4"
             elif vram_gb <= 50.0:
@@ -236,6 +238,9 @@ def resolve_hardware_profile(
     if prof == "rtx4060":
         b_micro = max(1, 4 // scale_div)
         ab_micro = max(1, 4 // scale_div)
+    elif prof == "t4":
+        b_micro = max(1, 8 // scale_div)
+        ab_micro = max(1, 8 // scale_div)
     elif prof == "l4":
         b_micro = max(1, 16 // scale_div)
         ab_micro = max(1, 8 // scale_div)
@@ -546,10 +551,17 @@ def build_round14_scientific_corpus(
     """
     os.makedirs(data_dir, exist_ok=True)
     meta_p = os.path.join(data_dir, "meta.json")
-    if os.path.exists(meta_p):
+    if os.path.exists(meta_p) and os.path.exists(os.path.join(data_dir, "train_mixed_ids.bin")):
         print(f"[Corpus] Reusing existing Round 14 scientific corpus in {data_dir}", flush=True)
         with open(meta_p, "r", encoding="utf-8") as f:
             return json.load(f)
+
+    try:
+        from gpu_lab.build_round14_450m_corpus_fast import build_fast_round14_corpus
+        print("[Corpus] Using 689ef14 Zero-Zip-Hang Low-RAM Fast Corpus Builder (`hf_hub_download` + `uint16` + `encode_batch`)!", flush=True)
+        return build_fast_round14_corpus(data_dir, tok_path, target_mb=target_mb, seed=seed)
+    except Exception as e:
+        print(f"[Corpus] Fast corpus builder unavailable ({e}); falling back to inline streaming builder.", flush=True)
 
     from datasets import load_dataset
     from tokenizers import Tokenizer
@@ -1187,12 +1199,12 @@ def main():
     ap.add_argument("--skip-stage1", action="store_true")
     ap.add_argument("--skip-stage2", action="store_true")
     ap.add_argument("--scale-preset", type=str, default="48m", choices=["48m", "150m", "500m"], help="Scale-invariant Spinor-μP preset")
-    ap.add_argument("--hardware-profile", type=str, default="auto", choices=["auto", "manual", "rtx4060", "l4", "a100", "h100"],
-                    help="Auto-selects VRAM-safe micro-batch keeping exact 32,768 tok/step across RTX 4060 / L4 / A100 / H100")
+    ap.add_argument("--hardware-profile", type=str, default="auto", choices=["auto", "manual", "rtx4060", "t4", "l4", "a100", "h100"],
+                    help="Auto-selects VRAM-safe micro-batch keeping exact 32,768 tok/step across RTX 4060 / T4 / L4 / A100 / H100")
     ap.add_argument("--out-dir", type=str, default="/content/drive/MyDrive/Spinor-LLG-Lab/round14_48m_v32")
     ap.add_argument("--data-dir", type=str, default="/content/data_round14_450m")
     ap.add_argument("--corpus-mb", type=float, default=1400.0)
-    ap.add_argument("--steps", type=int, default=13500, help="13,500 x 32,768 = 442.4M tokens (~45-70m H100 / ~90m A100 / ~3.5-4.5h L4 / ~6.5-8h RTX4060 w/ T-warmup)")
+    ap.add_argument("--steps", type=int, default=13500, help="13,500 x 32,768 = 442.4M tokens (~25-40m H100 / ~45-65m A100 / ~2.5-3.5h L4 w/ wy_train + T-warmup)")
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--grad-accum", type=int, default=1)
     ap.add_argument("--seq-len", type=int, default=1024)
@@ -1207,8 +1219,8 @@ def main():
     ap.add_argument("--hinge-every", type=int, default=10, help="Unsupervised perturbed_s0 contraction hinge cadence (tightened from 15->10 per Carbon Stage 14.5B B=32 audit)")
     ap.add_argument("--hinge-weight", type=float, default=1.50, help="Nudged 0.50->1.50 per Round 14.5C (0fdefe8) eps=0.05 stem/math perturbed_s0 safeguard")
     ap.add_argument("--hinge-target", type=float, default=-0.055)
-    ap.add_argument("--train-wy-mode", type=str, default="seq", choices=["seq", "wy_train"], help="Cluster-Delta training scan mode ('wy_train' enables Local PC fused 2-kernel analytical WY backward if present)")
-    ap.add_argument("--save-every", type=int, default=2000)
+    ap.add_argument("--train-wy-mode", type=str, default="wy_train", choices=["seq", "wy_train"], help="Cluster-Delta training scan mode ('wy_train' = 689ef14 fused 2-kernel analytical WY backward, 1.16e-6 parity)")
+    ap.add_argument("--save-every", type=int, default=1000)
     ap.add_argument("--agent-steps", type=int, default=1600)
     ap.add_argument("--agent-batch-size", type=int, default=16)
     ap.add_argument("--agent-grad-accum", type=int, default=1)
