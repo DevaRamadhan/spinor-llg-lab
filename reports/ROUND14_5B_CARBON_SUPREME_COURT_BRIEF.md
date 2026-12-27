@@ -50,25 +50,40 @@ Before we spend paid Colab H100/A100 compute pretraining `Spinor-48M` on 450M to
 2. Verify mathematically on GPU (a) exact `O(1)` streaming parity (`< 1e-5`) of `Claustrum_Only`, (b) true sequential zero-`sqrt` `Rank2_SO(3g)_Cayley_Only` (`0.0` norm drift over 1,000 steps), and (c) Cirno's `sqrt`-free `Spin⁺(D, 1)` Möbius / `C^∞` passive `ε`-Loxo-Rel identities!
 3. Emit `results/colab/round14_5_carbon/phase_a_audit.json` + `.result_v2.json`.
 
-### Phase B — Carbon's Own First-Principles Neuro-Physics Wildcard(s) (~5 min)
-1. Independently examine human neurobiology + Cirno's abstract + `Spinor C3a` and derive **1–2 genuine unified mathematical challengers** (NO bolted-on heuristics!) strictly obeying:
-   - Exact compact-manifold norm conservation (`max |‖s⃗‖₂ - 1| <= 1e-5`),
-   - Exact `O(1)` streaming state (`0` KV cache, `< 1.25 MB` projected at `48M`),
-   - Strict 4-domain Dual-Lyapunov contraction (`fixed_s0 < 0` AND `perturbed_s0 < 0`),
-   - Fast fused GPU training (`>= 90%` of `C0` throughput).
-2. Unit-test forward/backward stability, `O(1)` streaming equivalence, and adversarial corner cases (`‖ω‖=0`, collinear, antiparallel) before entering Phase C.
-3. Emit `results/colab/round14_5_carbon/phase_b_wildcard_verify.json` + `.result_v2.json`.
+### Phase B — Mandatory Literature-First Quantum Neurobiology Gauntlet (`B1 → B2`, ~10 min)
 
-### Phase C — Definitive `8.02M`-Param (`H=128`) Multi-Domain GPU Championship Bake-Off (~18–30 min)
-Train **6–7 strictly matched contenders** at **`H=128, L=4` (`~8.02M` params, `~12M–16M` tokens/arm)** on a matched multi-domain mixture (`WikiText-103 + Python Code + Symbolic Math`, exact same seed, data stream, `Unclamped Spinor-μP Hybrid Muon+AdamW`, `arm2` looping `loop_start=0.50`, unsupervised `perturbed_s0` contraction hinge) PLUS matched `4×` OOD `S₃` and `4×` OOD KV Overwrites:
-1. **`C0: Locked Spinor C3a v3.2`** (`8,019,841` params — the defending Round 13 Champion!)
+> **HARD SCIENTIFIC GATE (NO UNGROUNDED INVENTIONS!):** Before inventing any new unified formula, Carbon MUST first study, cite, and faithfully reproduce **established peer-reviewed Quantum Biology / Open-Quantum Neurobiology physics**—explicitly passing **Tegmark's (2000) warm-brain decoherence critique** (*Phys. Rev. E* 61, 4194: fragile macroscopic unitary superposition fails at $310\text{ K}$, so ONLY **open-system, noise-assisted, collective radiative, or symmetry-protected spin mechanisms** are admissible!).
+
+#### Phase B1 — Peer-Reviewed Paper Extraction & Standalone Physical Reproduction (MANDATORY FIRST!)
+1. **Literature Survey & Selection:** Select **at least 2 real, peer-reviewed papers** (verifying exact authors, journal, year, DOI/arXiv, and master equation — you may use web search/arXiv if available in Colab, or draw from verified canonical literature below and any additional established papers you identify):
+   - **Microtubule Tryptophan Dicke Superradiance & Subradiant Dark Memory:** Babcock et al., *"Ultraviolet Superradiance from Mega-Networks of Tryptophan in Biological Architectures"*, *J. Phys. Chem. B* **128**(17), 4035–4046 (2024); Celardo et al., *New J. Phys.* **21**, 023005 (2019). *Math bridge:* Non-Hermitian collective dipole coupling splits modes into fast **superradiant bright broadcast** ($\Gamma_{\text{bright}} \propto N$, global workspace!) + $N-R$ **subradiant dark protected memory modes** ($\Gamma_{\text{dark}} \approx 0$)!
+   - **Environment-Assisted Quantum Transport (ENAQT):** Plenio & Huelga, *"Dephasing-assisted transport: quantum networks and biomolecules"*, *New J. Phys.* **10**, 113019 (2008); Rebentrost et al., *New J. Phys.* **11**, 033003 (2009); Caruso et al., *J. Chem. Phys.* **131**, 105106 (2009). *Math bridge:* Optimal transport occurs at an **inverted-U resonance** where dephasing/damping matches local frequency detuning ($\gamma^* \sim \Delta\omega$), beating both zero damping (Anderson/Wannier–Stark localization) and excess damping (Quantum Zeno freeze)!
+   - **Radical-Pair Spin Chemistry & Decoherence-Free Subspaces (DFS) / Nuclear-Spin Cognition:** Ritz, Adem & Schulten, *Biophys. J.* **78**, 707–718 (2000); Rodgers & Hore, *PNAS* **106**, 353–360 (2009); Lambert et al., *Nature Physics* **9**, 10–18 (2013); Fisher, *"Quantum Cognition: The possibility of processing with nuclear spins in the brain"*, *Annals of Physics* **362**, 593–602 (2015); Lidar, Chuang & Whaley, *Phys. Rev. Lett.* **81**, 2594 (1998). *Math bridge:* Paired spins $(\vec{s}_{2k}, \vec{s}_{2k+1}) \in S^2 \times S^2$ gate downstream dynamics via $SO(3)$-invariant **Singlet–Triplet Haberkorn projection** $P_S = \frac{1 - \vec{s}_A\cdot\vec{s}_B}{2}$, forming a **Decoherence-Free Subspace** immune to common-mode thermal/4-bit quantization noise!
+   - **Ion-Channel Vibronic Selectivity & Fröhlich Condensation:** Vaziri & Plenio, *New J. Phys.* **12**, 085001 (2010) (KcsA $K^+$ channel resonant selectivity); Fröhlich, *Int. J. Quantum Chem.* **2**, 641–649 (1968) (metabolic driven-dissipative mode condensation).
+2. **Faithful Standalone Toy Reproduction (`phase_b1_paper_repro.json` + `.result_v2.json`):** BEFORE touching `Spinor C3a`, write clean PyTorch GPU unit simulations of the **exact standalone physical equations from your chosen papers** and numerically prove each paper's signature effect (e.g., ENAQT inverted-U transport peak vs $\gamma$; Dicke bright $\Gamma_{\text{bright}}$ vs protected dark $\Gamma_{\text{dark}}$ spectral gap under disorder; Haberkorn singlet–triplet yield modulation + DFS common-mode noise invariance). Document any paper whose mechanism does NOT cleanly map to `O(1)` compact-manifold dynamics and reject it honestly!
+
+#### Phase B2 — First-Principles Translation & Unified Synthesis onto `(S²)ᴴ` (`C5` & `C6`)
+ONLY *after* Phase B1's standalone physics proof passes, build **2 clean, zero-scaffolding `(S²)ᴴ` challengers**:
+- **`C5` (Faithful Paper-Derived Quantum-Neuro Organ):** Direct, minimal, exact translation of the strongest Phase B1 mechanism onto `Spinor C3a` (ZERO bolted-on MLP hacks!).
+- **`C6` (Carbon's Unified Neuro-Quantum Synthesis):** Carbon's own unified mathematical formula synthesizing the Phase B1 physical law with the best verified geometry from Stage 14.5A / Cirno's abstract (e.g., Dicke bright/dark superradiance unifying Claustrum + subradiant memory, OR ENAQT detuning-matched damping + DFS singlet–triplet gating inside `sqrt`-free `Spin⁺(D,1)` Möbius!).
+- Both `C5` and `C6` MUST pass unit verification BEFORE Phase C:
+  - Exact compact-manifold norm conservation (`max |‖s⃗‖₂ - 1| <= 1e-5`),
+  - Exact `O(1)` streaming equivalence (`< 1e-5` vs parallel/chunk scan, `0` KV cache, `< 1.25 MB` projected at `48M`),
+  - Forward/backward stability on adversarial corners (`‖ω‖=0`, collinear, antiparallel),
+  - Fast GPU training (`>= 90%` of `C0` throughput) and projected `48M` `Dual-D₄` working set `< 24.0 MB`.
+- Emit `results/colab/round14_5_carbon/phase_b2_wildcard_verify.json` + `.result_v2.json`.
+
+### Phase C — Definitive `8.02M`-Param (`H=128`) Multi-Domain GPU Championship Bake-Off (~20–35 min)
+Train **7 strictly matched contenders** at **`H=128, L=4` (`~8.02M` params, `~12M–16M` tokens/arm)** on a matched multi-domain mixture (`WikiText-103 + Python Code + Symbolic Math`, exact same seed, data stream, `Unclamped Spinor-μP Hybrid Muon+AdamW`, `arm2` looping `loop_start=0.50`, unsupervised `perturbed_s0` contraction hinge) PLUS matched `4×` OOD `S₃` and `4×` OOD KV Overwrites:
+1. **`C0: Locked Spinor C3a v3.2`** (`8,019,841` params — defending Round 13 Champion!)
 2. **`C1: Cloud p1ab_thalamus_gaba`** (reference — check if `5.15M` reversal persists at `8.02M`)
 3. **`C2: Isolated Local Claustrum_Only`** (Rank-4 Sakaguchi–Kuramoto Conductor ONLY — ZERO Thalamus, ZERO GABA, clean variance-preserving scaling `1 / sqrt(R)` or `sqrt(H / R)`!)
 4. **`C3: Isolated True Zero-`sqrt` Sequential `Rank2_SO(3g)_Cayley_Only`** (true sequential geodesic rotation `m_t = C(b_t, m_{t-1}, τ) m_{t-1}` — ZERO Euclidean EMA, ZERO `.norm()`, ZERO Vainberg GABA!)
 5. **`C4: Cirno-Abstract Unification`** (`sqrt`-free `Spin⁺(D, 1)` Möbius + `C^∞` passive `ε`-Loxo-Rel + Haar `D / √d_h`!)
-6. **`C5` (& optional `C6`): Gemini Carbon's Own Independent Brain-Organ Wildcard(s)!**
+6. **`C5: Direct Peer-Reviewed Quantum-Neuro Paper Mechanism`** (from Phase B1/B2!)
+7. **`C6: Gemini Carbon's Unified Neuro-Quantum Synthesis`** (from Phase B2!)
 
-### Mandatory 6-Axis Supreme Court Scoring Rubric (ALL 6 Must Be Reported!)
+### Mandatory 7-Axis Supreme Court Scoring Rubric (ALL 7 Must Be Reported!)
 | Axis | Metric | Hard Pass / Promotion Gate vs `C0 (C3a v3.2)` |
 |---|---|---|
 | **1. Multi-Domain 4-Bit `Dual-D₄` BPB** | Mean `Dual-D₄` BPB (`K=1`, `K=2`, `AutoHalt` across Wiki + Code + Math) | Must strictly beat `C0` (`Δ <= -0.005 bpb`) with `Dual-D₄` drift `<= +0.015` |
@@ -76,12 +91,13 @@ Train **6–7 strictly matched contenders** at **`H=128, L=4` (`~8.02M` params, 
 | **3. Strict 4-Domain Dual-Lyapunov & Manifold** | `fixed_s0 < 0` AND `perturbed_s0 < 0` across all 4 domains, `max |‖s‖-1| <= 1e-5`, `dead_purity <= 1%` | **Hard Gate (`0/5 ALL GREEN` in `SelfDiag v3.2`)** |
 | **4. Multi-Tick Stability (`K=1 → 2 → 8`)** | `K=2 <= K=1` AND `rel_halt_eps=0.62` rescues `K=8` cleanly | **Hard Gate** |
 | **5. Real GPU Speed & `O(1)` Budget** | Train `tok/s` (`>= 90%` of `C0`) + `48M`-projected `O(1)` state (`< 1.25 MB`) + `Dual-D₄` L2 working set (`< 24.0 MB` RTX 4060!) | **Hard Gate (`< 24 MB` L2 cap is sacred!)** |
-| **6. Mathematical Elegance (Zero Scaffolding)** | Single clean differential-geometric / variational principle, exact `O(1)` streaming parity | Qualitative Supreme Judge audit |
+| **6. Mathematical Elegance (Zero Scaffolding)** | Single clean differential-geometric / open-quantum variational principle, exact `O(1)` streaming parity | Qualitative Supreme Judge audit |
+| **7. Post-Training Physics-Survival & Ablation** | Prove the paper's physical signature **actually stayed alive** in the trained `8.02M` weights (e.g., non-zero bright/dark spectral gap, active ENAQT detuning correlation, or measurable DFS 4-bit invariance — NOT zeroed out by SGD! Plus zero-out ablation at inference) | **Hard Anti-Cargo-Cult Gate** |
 
 ### Final Deliverable (Before Destroying Colab VM!)
-1. `results/colab/round14_5_carbon/phase_c_championship.json` + `.result_v2.json`
-2. Multi-panel visually verified figure `results/colab/round14_5_carbon/round14_5b_carbon_championship.png`
-3. Concise final verdict report `reports/round14_5b_carbon_verdict.md` declaring **ONE undisputed decision**:
-   - **OPTION A (`LOCK Spinor-48M v3.2 PURE + Pillars 2–3 Brain OS`):** If NO challenger beats `C0` cleanly across all 6 axes → immediately green-light our ready-to-run `cloud_lab/colab/run_round14_48m_v32_colab.py`!
-   - **OPTION B (`PROMOTE Spinor-48M v3.3 + Pillars 2–3 Brain OS`):** If one isolated organ or Carbon wildcard decisively beats `C0` across ALL 6 axes → specify its exact `48M` param count, `< 24 MB` L2 budget, and Triton fusion spec so we upgrade the `48M` runner cleanly!
+1. Four validated Schema v2.0 receipts (`phase_a_audit`, `phase_b1_paper_repro`, `phase_b2_wildcard_verify`, `phase_c_championship`) in `results/colab/round14_5_carbon/`
+2. Multi-panel visually verified figure `results/colab/round14_5_carbon/round14_5b_carbon_championship.png` (including a dedicated Phase B1 physical-signature panel!)
+3. Concise final verdict report `reports/round14_5b_carbon_verdict.md` (with full peer-reviewed bibliography + Tegmark decoherence analysis + post-training Axis #7 ablation) declaring **ONE undisputed decision**:
+   - **OPTION A (`LOCK Spinor-48M v3.2 PURE + Pillars 2–3 Brain OS`):** If NO challenger beats `C0` cleanly across all 7 axes → immediately green-light our ready-to-run `cloud_lab/colab/run_round14_48m_v32_colab.py`!
+   - **OPTION B (`PROMOTE Spinor-48M v3.3 + Pillars 2–3 Brain OS`):** If one isolated organ, paper mechanism, or Carbon synthesis decisively beats `C0` across ALL 7 axes → specify its exact `48M` param count, `< 24 MB` L2 budget, and Triton fusion spec so we upgrade the `48M` runner cleanly!
 4. Run **Cell 4** of the Colab notebook to back up ALL artifacts safely to Google Drive `/MyDrive/Spinor-LLG-Lab/round14_5b_carbon/` before shutting down the VM!
