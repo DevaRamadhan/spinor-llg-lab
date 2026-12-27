@@ -1205,8 +1205,9 @@ def main():
     ap.add_argument("--v3-loop-start", type=float, default=0.50, help="Early-plateau arm2 K_top in {1,2} activation")
     ap.add_argument("--lambda-fp-stage1", type=float, default=0.05)
     ap.add_argument("--hinge-every", type=int, default=10, help="Unsupervised perturbed_s0 contraction hinge cadence (tightened from 15->10 per Carbon Stage 14.5B B=32 audit)")
-    ap.add_argument("--hinge-weight", type=float, default=0.50)
+    ap.add_argument("--hinge-weight", type=float, default=1.50, help="Nudged 0.50->1.50 per Round 14.5C (0fdefe8) eps=0.05 stem/math perturbed_s0 safeguard")
     ap.add_argument("--hinge-target", type=float, default=-0.055)
+    ap.add_argument("--train-wy-mode", type=str, default="seq", choices=["seq", "wy_train"], help="Cluster-Delta training scan mode ('wy_train' enables Local PC fused 2-kernel analytical WY backward if present)")
     ap.add_argument("--save-every", type=int, default=2000)
     ap.add_argument("--agent-steps", type=int, default=1600)
     ap.add_argument("--agent-batch-size", type=int, default=16)
@@ -1286,6 +1287,8 @@ def main():
     # STAGE 1: 4-Domain Scientific Pretraining (T-Warmup + Zero-Sync + Fused Muon)
     # -------------------------------------------------------------------------
     if not args.skip_stage1:
+        if hasattr(model, "set_c3a_exec_mode"):
+            model.set_c3a_exec_mode(args.train_wy_mode, use_fused_c3a=True)
         opt = V32HybridMuonAdamW(model, base_lr=args.base_lr, muon_lr=args.muon_lr, wd=args.wd)
         mtp_head = ZeroInfMTP2Head(model.d_model, rank=max(128, model.d_model // 4)).to(device) if args.mtp_weight > 0.0 else None
         opt_mtp = (
@@ -1308,8 +1311,8 @@ def main():
         print(
             f"=== Round 14.1 Stage 1: Spinor-{args.scale_preset.upper()} v3.2 ({n_params:,}p, {env_name}, prof={resolved_prof}, "
             f"steps={start_step}->{args.steps}, B_full={args.batch_size}x{args.grad_accum}x{args.seq_len}={toks_per_step:,} tok/step, "
-            f"T-warmup={args.seq_short}->{args.seq_len}@{int(args.seq_warmup_frac*args.steps)}, mtp={args.mtp_weight}, "
-            f"arm2@{loop_step}, hinge={args.hinge_every}/{args.hinge_target}) ===",
+            f"T-warmup={args.seq_short}->{args.seq_len}@{int(args.seq_warmup_frac*args.steps)}, wy={args.train_wy_mode}, mtp={args.mtp_weight}, "
+            f"arm2@{loop_step}, hinge={args.hinge_every}/{args.hinge_target}/w={args.hinge_weight}) ===",
             flush=True,
         )
         t0 = time.perf_counter()
@@ -1420,9 +1423,12 @@ def main():
                 torch.save(opt.state_dict(), latest_opt_path)
                 print(f"  [S1] Crash-safe model+optimizer checkpoint saved -> {latest_s1_path} (step {step+1})", flush=True)
 
-        # Explicitly discard training-only mtp_head (ZERO inference bytes!)
-        del mtp_head, opt_mtp
+        # Explicitly discard training-only mtp_head + Stage-1 optimizer/SWA (~700 MB VRAM freed before eval on 8 GB RTX 4060!)
+        del mtp_head, opt_mtp, opt
         swa.apply_to(model)
+        del swa
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
         apply_contraction_guard_v31(model, max_v_id_skip=1.50, max_alpha_res=1.25, ext_sp_bounds=(-0.50, 1.00))
         s1_wall = round(time.perf_counter() - t0, 1)
         if hasattr(model, "set_c3a_exec_mode"):
@@ -1482,10 +1488,10 @@ def main():
         reload_s1 = verify_v32_strict_cpu_reload(base_ckpt_path)
 
         rec_s1 = make_receipt_v2(
-            sprint="round14_48m_v32_colab",
-            experiment="round14_stage1_48m_v32_c3a_pretrain",
+            sprint=f"round14_{args.scale_preset}_v32",
+            experiment=f"round14_stage1_{args.scale_preset}_v32_c3a_pretrain",
             env=env_name,
-            model="spinor_48m_v32_c3a_base",
+            model=f"spinor_{args.scale_preset}_v32_c3a_base",
             seed=args.seed,
             params_neural=int(n_params),
             train_seq_len=args.seq_len,
@@ -1515,7 +1521,7 @@ def main():
         )
         ok1, err1 = validate_receipt_v2(rec_s1)
         assert ok1, f"Stage-1 receipt invalid: {err1}"
-        save_receipt_v2(rec_s1, os.path.join(args.out_dir, "trotter_4x1_v32_bpe_48m_base_s42.result_v2.json"))
+        save_receipt_v2(rec_s1, os.path.join(args.out_dir, f"trotter_4x1_v32_bpe_{args.scale_preset}_base_s42.result_v2.json"))
         summary["stage1"] = {
             "wall_s": s1_wall,
             "ckpt_mb": sz_s1,
@@ -1531,7 +1537,7 @@ def main():
     # -------------------------------------------------------------------------
     if not args.skip_stage2:
         if hasattr(model, "set_c3a_exec_mode"):
-            model.set_c3a_exec_mode("seq", use_fused_c3a=True)
+            model.set_c3a_exec_mode(args.train_wy_mode, use_fused_c3a=True)
         opt_a = V32HybridMuonAdamW(model, base_lr=args.agent_base_lr, muon_lr=args.agent_muon_lr, wd=0.02)
         swa_a = SWAAccumulator()
         rng_a = np.random.default_rng(args.seed + 1402)
@@ -1625,12 +1631,17 @@ def main():
                     flush=True,
                 )
 
+        del opt_a
         swa_a.apply_to(model)
+        del swa_a
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
         apply_contraction_guard_v31(model, max_v_id_skip=1.50, max_alpha_res=1.25, ext_sp_bounds=(-0.50, 1.00))
         s2_wall = round(time.perf_counter() - t1, 1)
         if hasattr(model, "set_c3a_exec_mode"):
             model.set_c3a_exec_mode("wy_ieee", use_fused_c3a=True)
 
+        eval_bs = 4 if resolved_prof == "rtx4060" else 16
         eval_agent: Dict[str, Any] = {}
         for reg_name, pref_pool, base_seed in [("regime_a_oov", test_prefixes, 6777), ("regime_b_id", train_prefixes, 7777)]:
             eval_agent[reg_name] = {}
@@ -1640,7 +1651,7 @@ def main():
                 eps_ev = [sample_round11_tool_episode(tok, pref_pool, 100, 999, prose_pool, ep_rng, ns_lo, ns_hi, forced_type=fams[i % 5]) for i in range(n_ep)]
                 eval_agent[reg_name][sc_name] = {}
                 for kt in (1, 2):
-                    r_ev = evaluate_closed_loop_agent_v32(model, tok, eps_ev, prose_pool, ns_lo, ns_hi, device, K_top=kt)
+                    r_ev = evaluate_closed_loop_agent_v32(model, tok, eps_ev, prose_pool, ns_lo, ns_hi, device, K_top=kt, batch_size=eval_bs)
                     eval_agent[reg_name][sc_name][f"K{kt}"] = r_ev
                     print(f"  [S2 Eval | {reg_name:12s} | {sc_name} | K={kt}] all={100*r_ev['all_acc']:5.1f}% | {r_ev['by_type']}", flush=True)
 
@@ -1655,7 +1666,7 @@ def main():
             torch.cuda.empty_cache()
 
         selfdiag_s2 = audit_selfdiag_v32_4domain(model, tok, device, bf16_bpb=prose_ret, d4_bpb=d4_ag_bpb, k8_rel_bpb=prose_k8)
-        agent_ckpt_path = os.path.join(args.out_dir, "trotter_4x1_v32_bpe_48m_agent_s42.pt")
+        agent_ckpt_path = os.path.join(args.out_dir, f"trotter_4x1_v32_bpe_{args.scale_preset}_agent_s42.pt")
         sz_s2 = save_v32_dedup_checkpoint(model, agent_ckpt_path, {
             "stage": "stage2_agent",
             "seed": args.seed,
@@ -1668,10 +1679,10 @@ def main():
         reload_s2 = verify_v32_strict_cpu_reload(agent_ckpt_path)
 
         rec_s2 = make_receipt_v2(
-            sprint="round14_48m_v32_colab",
-            experiment="round14_stage2_48m_v32_c3a_tool_agent",
+            sprint=f"round14_{args.scale_preset}_v32",
+            experiment=f"round14_stage2_{args.scale_preset}_v32_c3a_tool_agent",
             env=env_name,
-            model="spinor_48m_v32_c3a_agent",
+            model=f"spinor_{args.scale_preset}_v32_c3a_agent",
             seed=args.seed,
             params_neural=int(n_params),
             train_seq_len=args.agent_seq_len,
@@ -1698,7 +1709,7 @@ def main():
         )
         ok2, err2 = validate_receipt_v2(rec_s2)
         assert ok2, f"Stage-2 receipt invalid: {err2}"
-        save_receipt_v2(rec_s2, os.path.join(args.out_dir, "trotter_4x1_v32_bpe_48m_agent_s42.result_v2.json"))
+        save_receipt_v2(rec_s2, os.path.join(args.out_dir, f"trotter_4x1_v32_bpe_{args.scale_preset}_agent_s42.result_v2.json"))
         summary["stage2"] = {
             "wall_s": s2_wall,
             "ckpt_mb": sz_s2,
@@ -1709,7 +1720,7 @@ def main():
             "selfdiag_v32": selfdiag_s2,
         }
 
-    sum_p = os.path.join(args.out_dir, "round14_48m_v32_summary.json")
+    sum_p = os.path.join(args.out_dir, f"round14_{args.scale_preset}_v32_summary.json")
     with open(sum_p, "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=2)
     print(f"=== ROUND 14.1 SPINOR-48M v3.2 COMPLETE! Summary -> {sum_p} ===", flush=True)
