@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_local",
+  "experiment": "round14_5_track_l1_unified_free_energy_controller",
+  "env": "local_pc_rtx4060_sm89_real_48m_v31c",
+  "model": "spinor_48m_unified_free_energy_controller",
+  "seed": 14511,
+  "params_neural": 48041055,
+  "params_q15_kb": 93830.19,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 512,
+  "K_train": 2,
+  "steps": 0,
+  "wall_clock_s": 9.95,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 3620.5,
+  "peak_vram_mb": 853.8,
+  "metrics": {
+    "g0_static_overall_acc_pct": 36.67,
+    "g1_static_overall_acc_pct": 73.33,
+    "g2_static_overall_acc_pct": 100.0,
+    "fe_researcher_overall_acc_pct": 96.67,
+    "fe_researcher_hard_acc_pct": 100.0,
+    "fe_researcher_pct_of_g2_latency": 53.8,
+    "fe_researcher_speedup_vs_g2_x": 1.86,
+    "phi_homeo_real_v31c_live": 0.684346,
+    "phi_homeo_healthy_v32": 0.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "pareto_pass": true,
+    "summary_json": "results/gpu/round14_5_local/brain_os_free_energy_l1.json"
+  }
+}
