@@ -1,0 +1,67 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round13_part1_hostile_gpu_audit",
+  "experiment": "round13_part1b_hostile_gpu_audit_exp26a",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "loxo_rescue_spinor_H64_prose_H32_converged_kv_s3",
+  "seed": 13101,
+  "params_neural": 2866609,
+  "params_q15_kb": 5598.85,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 1,
+  "steps": 1000,
+  "wall_clock_s": 852.2,
+  "tokens_per_sec_train": 19749.3,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "arm0_prose_bf16": 1.8599,
+    "arm1_loxo_ewald_prose_bf16": 1.8558,
+    "arm2_right_so3_naive_prose_bf16": 1.8518,
+    "arm3_right_so3_sparse_prose_bf16": 1.8195,
+    "arm4_left_key_holo_prose_bf16": 1.8198,
+    "arm0_kv_id12": 100.0,
+    "arm1_kv_id12": 100.0,
+    "arm2_kv_id12": 100.0,
+    "arm3_kv_id12": 100.0,
+    "arm4_kv_id12": 99.61,
+    "arm1_kv_ood32": 100.0,
+    "arm2_kv_ood32": 100.0,
+    "arm3_kv_ood32": 100.0,
+    "arm4_kv_ood32": 94.14,
+    "arm1_kv_dist12": 100.0,
+    "arm2_kv_dist12": 100.0,
+    "arm3_kv_dist12": 100.0,
+    "arm4_kv_dist12": 76.95,
+    "arm1_s3_ood56": 36.76,
+    "arm2_s3_ood56": 43.58,
+    "arm3_s3_ood56": 32.95,
+    "arm4_s3_ood56": 26.86
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "unit_tests_all_exact_pass": true,
+    "lyap_wiki4_by_arm": {
+      "arm0_v22_static": -0.0478,
+      "arm1_loxo_ewald_static_delta": -0.0438,
+      "arm2_loxo_ewald_right_so3_naive": -0.0669,
+      "arm3_loxo_ewald_right_so3_sparse_gated": -0.0649,
+      "arm4_loxo_ewald_left_key_so3_holonomy": -0.0673
+    },
+    "lyap_code_by_arm": {
+      "arm0_v22_static": 0.132,
+      "arm1_loxo_ewald_static_delta": 0.0743,
+      "arm2_loxo_ewald_right_so3_naive": 0.0934,
+      "arm3_loxo_ewald_right_so3_sparse_gated": 0.0956,
+      "arm4_loxo_ewald_left_key_so3_holonomy": 0.1118
+    }
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round13_local/audit_round13_part1b_exp26a_so3_rescue.json"
+  }
+}

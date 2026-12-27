@@ -1,0 +1,87 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round13_part2_deep_physics_showdown",
+  "experiment": "round13_exp27b_lindblad_kv_rescue_and_v33_fusion",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "lindblad_v33_grand_fusion_H96_5.15M_4arm_kv_rescue",
+  "seed": 13501,
+  "params_neural": 5156217,
+  "params_q15_kb": 10070.74,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 1,
+  "steps": 1000,
+  "wall_clock_s": 918.6,
+  "tokens_per_sec_train": 8288.1,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "inv1b_lindblad_gentle_init_bf16": 1.7285,
+    "inv1c_lindblad_loc_only_bf16": 1.7518,
+    "inv1d_lindblad_annular_shell_bf16": 1.7344,
+    "v33_grand_fusion_bf16": 1.7389,
+    "inv1b_lindblad_gentle_init_d4_w4": 1.7356,
+    "inv1c_lindblad_loc_only_d4_w4": 1.7586,
+    "inv1d_lindblad_annular_shell_d4_w4": 1.741,
+    "v33_grand_fusion_d4_w4": 1.745,
+    "inv1b_lindblad_gentle_init_lyap_code": -0.0995,
+    "inv1c_lindblad_loc_only_lyap_code": -0.0659,
+    "inv1d_lindblad_annular_shell_lyap_code": -0.0944,
+    "v33_grand_fusion_lyap_code": -0.0494,
+    "inv1b_lindblad_gentle_init_kv_ood32": 100.0,
+    "inv1c_lindblad_loc_only_kv_ood32": 100.0,
+    "inv1d_lindblad_annular_shell_kv_ood32": 100.0,
+    "v33_grand_fusion_kv_ood32": 100.0,
+    "inv1b_lindblad_gentle_init_kv_dist12": 100.0,
+    "inv1c_lindblad_loc_only_kv_dist12": 100.0,
+    "inv1d_lindblad_annular_shell_kv_dist12": 100.0,
+    "v33_grand_fusion_kv_dist12": 100.0,
+    "inv1b_lindblad_gentle_init_s3_ood56": 37.35,
+    "inv1c_lindblad_loc_only_s3_ood56": 29.65,
+    "inv1d_lindblad_annular_shell_s3_ood56": 28.93,
+    "v33_grand_fusion_s3_ood56": 29.24
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_4_domains_lyap_negative": {
+      "inv1b_lindblad_gentle_init": true,
+      "inv1c_lindblad_loc_only": true,
+      "inv1d_lindblad_annular_shell": true,
+      "v33_grand_fusion": true
+    },
+    "cptp_bloch_ball_bounds": {
+      "inv1b_lindblad_gentle_init": {
+        "min": 0.00415,
+        "mean": 0.50979,
+        "max": 0.9754,
+        "cptp_valid": true
+      },
+      "inv1c_lindblad_loc_only": {
+        "min": 0.01893,
+        "mean": 0.85486,
+        "max": 0.99957,
+        "cptp_valid": true
+      },
+      "inv1d_lindblad_annular_shell": {
+        "min": 0.01516,
+        "mean": 0.51487,
+        "max": 0.97936,
+        "cptp_valid": true
+      },
+      "v33_grand_fusion": {
+        "min": 0.03388,
+        "mean": 0.78774,
+        "max": 0.99763,
+        "cptp_valid": true
+      }
+    },
+    "best_dual_d4_arm": "inv1b_lindblad_gentle_init"
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round13_local/exp27b_lindblad_kv_rescue_and_v33_fusion.json"
+  }
+}

@@ -1,0 +1,125 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round13_part2_deep_physics_showdown",
+  "experiment": "round13_exp27_part1c_and_part2_deep_physics_showdown",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "deep_physics_spinor_H96_5.5M_8arm_showdown_vs_v32",
+  "seed": 13501,
+  "params_neural": 5154553,
+  "params_q15_kb": 10067.49,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 1,
+  "steps": 1000,
+  "wall_clock_s": 1248.7,
+  "tokens_per_sec_train": 14027.4,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "arm0_v32_no_astro_bf16": 1.7715,
+    "arm0b_v32_astro_only_bf16": 1.7702,
+    "arm1_v32_cloud_locked_bf16": 1.7781,
+    "inv1_lindblad_bloch_ball_bf16": 1.7216,
+    "inv2_strang_alfven_precess_bf16": 1.7769,
+    "inv3_holographic_ads_rg_bf16": 1.7696,
+    "inv4_dendritic_hopfield_bf16": 1.7717,
+    "inv5_sparse_right_so3_bf16": 1.7843,
+    "arm0_v32_no_astro_d4_w4": 1.7796,
+    "arm0b_v32_astro_only_d4_w4": 1.7798,
+    "arm1_v32_cloud_locked_d4_w4": 1.7871,
+    "inv1_lindblad_bloch_ball_d4_w4": 1.7303,
+    "inv2_strang_alfven_precess_d4_w4": 1.7909,
+    "inv3_holographic_ads_rg_d4_w4": 1.7804,
+    "inv4_dendritic_hopfield_d4_w4": 1.7786,
+    "inv5_sparse_right_so3_d4_w4": 1.7933,
+    "arm0_v32_no_astro_lyap_code": 0.0271,
+    "arm0b_v32_astro_only_lyap_code": 0.0444,
+    "arm1_v32_cloud_locked_lyap_code": -0.065,
+    "inv1_lindblad_bloch_ball_lyap_code": -0.2643,
+    "inv2_strang_alfven_precess_lyap_code": -0.059,
+    "inv3_holographic_ads_rg_lyap_code": -0.044,
+    "inv4_dendritic_hopfield_lyap_code": -0.046,
+    "inv5_sparse_right_so3_lyap_code": -0.0505,
+    "arm0_v32_no_astro_kv_ood32": 99.61,
+    "arm0b_v32_astro_only_kv_ood32": 99.22,
+    "arm1_v32_cloud_locked_kv_ood32": 100.0,
+    "inv1_lindblad_bloch_ball_kv_ood32": 13.28,
+    "inv2_strang_alfven_precess_kv_ood32": 100.0,
+    "inv3_holographic_ads_rg_kv_ood32": 100.0,
+    "inv4_dendritic_hopfield_kv_ood32": 99.61,
+    "inv5_sparse_right_so3_kv_ood32": 100.0,
+    "arm0_v32_no_astro_s3_ood56": 30.82,
+    "arm0b_v32_astro_only_s3_ood56": 28.6,
+    "arm1_v32_cloud_locked_s3_ood56": 26.87,
+    "inv1_lindblad_bloch_ball_s3_ood56": 41.33,
+    "inv2_strang_alfven_precess_s3_ood56": 29.6,
+    "inv3_holographic_ads_rg_s3_ood56": 35.56,
+    "inv4_dendritic_hopfield_s3_ood56": 30.92,
+    "inv5_sparse_right_so3_s3_ood56": 30.1
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "conservation_proofs_pass": true,
+    "all_4_domains_lyap_negative": {
+      "arm0_v32_no_astro": false,
+      "arm0b_v32_astro_only": false,
+      "arm1_v32_cloud_locked": true,
+      "inv1_lindblad_bloch_ball": true,
+      "inv2_strang_alfven_precess": true,
+      "inv3_holographic_ads_rg": true,
+      "inv4_dendritic_hopfield": true,
+      "inv5_sparse_right_so3": true
+    },
+    "state_norm_bounds": {
+      "arm0_v32_no_astro": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "arm0b_v32_astro_only": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "arm1_v32_cloud_locked": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "inv1_lindblad_bloch_ball": {
+        "min": 0.01283,
+        "mean": 0.47208,
+        "max": 0.96149
+      },
+      "inv2_strang_alfven_precess": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "inv3_holographic_ads_rg": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "inv4_dendritic_hopfield": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      },
+      "inv5_sparse_right_so3": {
+        "min": 1.0,
+        "mean": 1.0,
+        "max": 1.0
+      }
+    },
+    "best_bf16_arm": "inv1_lindblad_bloch_ball",
+    "best_dual_d4_arm": "inv1_lindblad_bloch_ball"
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round13_local/exp27_round13_deep_physics_showdown.json"
+  }
+}

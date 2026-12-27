@@ -1,0 +1,67 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round13_part1_hostile_gpu_audit",
+  "experiment": "round13_part1a_hostile_gpu_audit_exp26c",
+  "env": "local_pc_rtx4060_sm89_wsl2",
+  "model": "spinor_mup_v22_H48_H144_H352_and_H96_1000step_muon",
+  "seed": 13101,
+  "params_neural": 5153401,
+  "params_q15_kb": 10065.24,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 1,
+  "steps": 1000,
+  "wall_clock_s": 553.2,
+  "tokens_per_sec_train": 45370.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "p1_sp_drift_octaves_H48_H352": 2.585,
+    "p1_cloud_mup_adamw_drift_octaves": 0.0,
+    "p1_fixed_mup_adamw_drift_octaves": 0.0,
+    "p1_cloud_mup_muon_drift_octaves": 0.0,
+    "p1_sp_H352_best_bpb": 2.5401,
+    "p1_cloud_mup_adamw_H352_best_bpb": 2.4762,
+    "p1_fixed_mup_adamw_H352_best_bpb": 2.5449,
+    "p1_cloud_mup_muon_H352_best_bpb": 2.4417,
+    "p2_sp_adamw_bf16_bpb": 1.8394,
+    "p2_cloud_mup_adamw_bf16_bpb": 1.8212,
+    "p2_muon_0027_bf16_bpb": 1.7869,
+    "p2_muon_0045_bf16_bpb": 1.7932,
+    "p2_riemannian_muon_bf16_bpb": 1.8012,
+    "p2_muon_0027_dual_d4_w4_drift": 0.0068,
+    "p2_muon_0045_dual_d4_w4_drift": 0.0059,
+    "p2_riemannian_muon_dual_d4_w4_drift": 0.0047,
+    "p2_muon_0045_speedup_x": 1.19,
+    "p2_riemannian_muon_speedup_x": 1.17,
+    "p2_muon_0045_lyap_wiki4": -0.0904,
+    "p2_muon_0045_lyap_code": -0.018,
+    "p2_riemannian_muon_lyap_wiki4": -0.0796,
+    "p2_riemannian_muon_lyap_code": 0.0068
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "winner": "arm2_cloud_muon_0027_wd005",
+    "lyap_by_arm_wiki4": {
+      "arm0_sp_adamw": -0.0447,
+      "arm1_cloud_mup_adamw": -0.0525,
+      "arm2_cloud_muon_0027_wd005": -0.0901,
+      "arm3_cloud_muon_0045_wd005": -0.0904,
+      "arm4_riemannian_tangent_muon": -0.0796
+    },
+    "lyap_by_arm_code": {
+      "arm0_sp_adamw": 0.0769,
+      "arm1_cloud_mup_adamw": 0.0755,
+      "arm2_cloud_muon_0027_wd005": -0.0263,
+      "arm3_cloud_muon_0045_wd005": -0.018,
+      "arm4_riemannian_tangent_muon": 0.0068
+    }
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round13_local/audit_round13_part1a_exp26c_mup_muon.json"
+  }
+}
