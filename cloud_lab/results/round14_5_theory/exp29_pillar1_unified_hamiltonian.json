@@ -1,0 +1,381 @@
+{
+  "experiment": "exp29_pillar1_unified_hamiltonian",
+  "lm_suite": {
+    "c0_v32_control": {
+      "desc": "Locked C3a v3.2 Control",
+      "params": 233225,
+      "ms_per_step": 565.9,
+      "overhead_pct_vs_c0": 0.0,
+      "bpb_K1": 2.8825,
+      "bpb_K2": 2.879,
+      "bpb_K4": 2.8828,
+      "bpb_K8": 2.8881,
+      "bpb_autohalt": 2.8788,
+      "autohalt_avg_K": 2.016,
+      "dual_d4_K1_bpb": 2.8931,
+      "dual_d4_drift": 0.0106,
+      "worst_fixed_s0": -0.269,
+      "worst_perturbed_s0": -0.0876,
+      "dual_lyap_all_neg": true,
+      "max_s2_norm_err": 1.19e-07,
+      "mean_head_abs_cos": 0.5029,
+      "purity_b3_med": 0.7049,
+      "lyap_by_domain": {
+        "wiki": {
+          "fixed_s0": -0.2846,
+          "perturbed_s0": -0.0989,
+          "layer1_kick": -0.2321,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5005,
+          "purity_b3_med": 0.7076
+        },
+        "code": {
+          "fixed_s0": -0.279,
+          "perturbed_s0": -0.099,
+          "layer1_kick": -0.229,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.504,
+          "purity_b3_med": 0.7035
+        },
+        "math": {
+          "fixed_s0": -0.269,
+          "perturbed_s0": -0.0876,
+          "layer1_kick": -0.2198,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5042,
+          "purity_b3_med": 0.7035
+        }
+      }
+    },
+    "p1a_thalamus_apical": {
+      "desc": "Pillar 1a: Bidirectional Thalamus + Apical/Basal Gate",
+      "params": 233513,
+      "ms_per_step": 605.8,
+      "overhead_pct_vs_c0": 7.1,
+      "bpb_K1": 2.8713,
+      "bpb_K2": 2.8732,
+      "bpb_K4": 2.88,
+      "bpb_K8": 2.8877,
+      "bpb_autohalt": 2.8728,
+      "autohalt_avg_K": 2.018,
+      "dual_d4_K1_bpb": 2.8885,
+      "dual_d4_drift": 0.0172,
+      "worst_fixed_s0": -0.2715,
+      "worst_perturbed_s0": -0.0893,
+      "dual_lyap_all_neg": true,
+      "max_s2_norm_err": 1.19e-07,
+      "mean_head_abs_cos": 0.4966,
+      "purity_b3_med": 0.7061,
+      "lyap_by_domain": {
+        "wiki": {
+          "fixed_s0": -0.2844,
+          "perturbed_s0": -0.1001,
+          "layer1_kick": -0.2324,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.4982,
+          "purity_b3_med": 0.706
+        },
+        "code": {
+          "fixed_s0": -0.2854,
+          "perturbed_s0": -0.1032,
+          "layer1_kick": -0.2398,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.4965,
+          "purity_b3_med": 0.7042
+        },
+        "math": {
+          "fixed_s0": -0.2715,
+          "perturbed_s0": -0.0893,
+          "layer1_kick": -0.2263,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.495,
+          "purity_b3_med": 0.7081
+        }
+      }
+    },
+    "p1b_gaba_antiferro": {
+      "desc": "Pillar 1b: Signed Ferro/Antiferro GABA Lateral Exchange",
+      "params": 234005,
+      "ms_per_step": 599.8,
+      "overhead_pct_vs_c0": 6.0,
+      "bpb_K1": 2.8719,
+      "bpb_K2": 2.8688,
+      "bpb_K4": 2.8747,
+      "bpb_K8": 2.8825,
+      "bpb_autohalt": 2.8687,
+      "autohalt_avg_K": 2.021,
+      "dual_d4_K1_bpb": 2.8857,
+      "dual_d4_drift": 0.0138,
+      "worst_fixed_s0": -0.2334,
+      "worst_perturbed_s0": -0.0702,
+      "dual_lyap_all_neg": true,
+      "max_s2_norm_err": 1.19e-07,
+      "mean_head_abs_cos": 0.5038,
+      "purity_b3_med": 0.7058,
+      "lyap_by_domain": {
+        "wiki": {
+          "fixed_s0": -0.2826,
+          "perturbed_s0": -0.1007,
+          "layer1_kick": -0.2333,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.4977,
+          "purity_b3_med": 0.7053
+        },
+        "code": {
+          "fixed_s0": -0.2595,
+          "perturbed_s0": -0.09,
+          "layer1_kick": -0.2326,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5067,
+          "purity_b3_med": 0.7051
+        },
+        "math": {
+          "fixed_s0": -0.2334,
+          "perturbed_s0": -0.0702,
+          "layer1_kick": -0.2139,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.507,
+          "purity_b3_med": 0.7069
+        }
+      }
+    },
+    "p1ab_thalamus_gaba": {
+      "desc": "Pillar 1ab: Bidirectional Thalamus + Signed GABA (No NE/ACh)",
+      "params": 234293,
+      "ms_per_step": 613.1,
+      "overhead_pct_vs_c0": 8.3,
+      "bpb_K1": 2.8707,
+      "bpb_K2": 2.8693,
+      "bpb_K4": 2.8777,
+      "bpb_K8": 2.8875,
+      "bpb_autohalt": 2.8688,
+      "autohalt_avg_K": 2.031,
+      "dual_d4_K1_bpb": 2.8787,
+      "dual_d4_drift": 0.008,
+      "worst_fixed_s0": -0.2605,
+      "worst_perturbed_s0": -0.084,
+      "dual_lyap_all_neg": true,
+      "max_s2_norm_err": 1.19e-07,
+      "mean_head_abs_cos": 0.4994,
+      "purity_b3_med": 0.7024,
+      "lyap_by_domain": {
+        "wiki": {
+          "fixed_s0": -0.2863,
+          "perturbed_s0": -0.1019,
+          "layer1_kick": -0.2339,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.498,
+          "purity_b3_med": 0.7063
+        },
+        "code": {
+          "fixed_s0": -0.2642,
+          "perturbed_s0": -0.0936,
+          "layer1_kick": -0.2281,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5006,
+          "purity_b3_med": 0.6989
+        },
+        "math": {
+          "fixed_s0": -0.2605,
+          "perturbed_s0": -0.084,
+          "layer1_kick": -0.2099,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.4995,
+          "purity_b3_med": 0.702
+        }
+      }
+    },
+    "p1c_thermo_neuromod": {
+      "desc": "Pillar 1c: Global Thermodynamic ACh + NE + 5-HT",
+      "params": 233261,
+      "ms_per_step": 608.3,
+      "overhead_pct_vs_c0": 7.5,
+      "bpb_K1": 2.8947,
+      "bpb_K2": 2.8953,
+      "bpb_K4": 2.9019,
+      "bpb_K8": 2.9114,
+      "bpb_autohalt": 2.8963,
+      "autohalt_avg_K": 2.07,
+      "dual_d4_K1_bpb": 2.9026,
+      "dual_d4_drift": 0.0079,
+      "worst_fixed_s0": -0.2321,
+      "worst_perturbed_s0": -0.0664,
+      "dual_lyap_all_neg": true,
+      "max_s2_norm_err": 1.19e-07,
+      "mean_head_abs_cos": 0.5033,
+      "purity_b3_med": 0.7003,
+      "lyap_by_domain": {
+        "wiki": {
+          "fixed_s0": -0.2842,
+          "perturbed_s0": -0.094,
+          "layer1_kick": -0.2282,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5003,
+          "purity_b3_med": 0.7035
+        },
+        "code": {
+          "fixed_s0": -0.2321,
+          "perturbed_s0": -0.0701,
+          "layer1_kick": -0.2167,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5052,
+          "purity_b3_med": 0.6975
+        },
+        "math": {
+          "fixed_s0": -0.2423,
+          "perturbed_s0": -0.0664,
+          "layer1_kick": -0.2067,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5043,
+          "purity_b3_med": 0.6998
+        }
+      }
+    },
+    "p1d_unified_pillar1": {
+      "desc": "Pillar 1d: Complete Unified Pillar 1 Hamiltonian (P1a+P1b+P1c)",
+      "params": 234329,
+      "ms_per_step": 686.3,
+      "overhead_pct_vs_c0": 21.3,
+      "bpb_K1": 2.9018,
+      "bpb_K2": 2.9022,
+      "bpb_K4": 2.9135,
+      "bpb_K8": 2.9251,
+      "bpb_autohalt": 2.9038,
+      "autohalt_avg_K": 2.078,
+      "dual_d4_K1_bpb": 2.904,
+      "dual_d4_drift": 0.0022,
+      "worst_fixed_s0": -0.2549,
+      "worst_perturbed_s0": -0.0751,
+      "dual_lyap_all_neg": true,
+      "max_s2_norm_err": 1.19e-07,
+      "mean_head_abs_cos": 0.5017,
+      "purity_b3_med": 0.6988,
+      "lyap_by_domain": {
+        "wiki": {
+          "fixed_s0": -0.2945,
+          "perturbed_s0": -0.1006,
+          "layer1_kick": -0.2316,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.4964,
+          "purity_b3_med": 0.7027
+        },
+        "code": {
+          "fixed_s0": -0.2612,
+          "perturbed_s0": -0.0844,
+          "layer1_kick": -0.2214,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5041,
+          "purity_b3_med": 0.6962
+        },
+        "math": {
+          "fixed_s0": -0.2549,
+          "perturbed_s0": -0.0751,
+          "layer1_kick": -0.2083,
+          "s2_norm_max_err": 1.19e-07,
+          "mean_head_abs_cos": 0.5045,
+          "purity_b3_med": 0.6975
+        }
+      }
+    }
+  },
+  "ood_algo_suite": {
+    "c0_v32_control": {
+      "s3_1x_acc_pct": 38.48,
+      "s3_4x_ood_acc_pct": 20.97,
+      "kv_1x_acc_pct": 77.34,
+      "kv_4x_ood_acc_pct": 41.41
+    },
+    "p1a_thalamus_apical": {
+      "s3_1x_acc_pct": 46.29,
+      "s3_4x_ood_acc_pct": 34.72,
+      "kv_1x_acc_pct": 66.41,
+      "kv_4x_ood_acc_pct": 39.84
+    },
+    "p1b_gaba_antiferro": {
+      "s3_1x_acc_pct": 35.94,
+      "s3_4x_ood_acc_pct": 22.07,
+      "kv_1x_acc_pct": 73.44,
+      "kv_4x_ood_acc_pct": 50.78
+    },
+    "p1ab_thalamus_gaba": {
+      "s3_1x_acc_pct": 35.16,
+      "s3_4x_ood_acc_pct": 20.95,
+      "kv_1x_acc_pct": 78.91,
+      "kv_4x_ood_acc_pct": 58.59
+    },
+    "p1c_thermo_neuromod": {
+      "s3_1x_acc_pct": 43.65,
+      "s3_4x_ood_acc_pct": 31.79,
+      "kv_1x_acc_pct": 71.88,
+      "kv_4x_ood_acc_pct": 51.56
+    },
+    "p1d_unified_pillar1": {
+      "s3_1x_acc_pct": 45.9,
+      "s3_4x_ood_acc_pct": 35.99,
+      "kv_1x_acc_pct": 73.44,
+      "kv_4x_ood_acc_pct": 46.09
+    }
+  },
+  "gate_14_5_inbrain": {
+    "c0_v32_control": {
+      "desc": "Locked C3a v3.2 Control",
+      "delta_dual_d4_bpb_vs_c0": 0.0,
+      "delta_k2_bpb_vs_c0": 0.0,
+      "delta_s3_4x_vs_c0": 0.0,
+      "delta_kv_4x_vs_c0": 0.0,
+      "physics_gate_pass": true,
+      "promoted_to_stage14_5b_gpu_gate": false
+    },
+    "p1a_thalamus_apical": {
+      "desc": "Pillar 1a: Bidirectional Thalamus + Apical/Basal Gate",
+      "delta_dual_d4_bpb_vs_c0": -0.0046,
+      "delta_k2_bpb_vs_c0": -0.0058,
+      "delta_s3_4x_vs_c0": 13.75,
+      "delta_kv_4x_vs_c0": -1.57,
+      "physics_gate_pass": true,
+      "promoted_to_stage14_5b_gpu_gate": true
+    },
+    "p1b_gaba_antiferro": {
+      "desc": "Pillar 1b: Signed Ferro/Antiferro GABA Lateral Exchange",
+      "delta_dual_d4_bpb_vs_c0": -0.0074,
+      "delta_k2_bpb_vs_c0": -0.0102,
+      "delta_s3_4x_vs_c0": 1.1,
+      "delta_kv_4x_vs_c0": 9.37,
+      "physics_gate_pass": true,
+      "promoted_to_stage14_5b_gpu_gate": true
+    },
+    "p1c_thermo_neuromod": {
+      "desc": "Pillar 1c: Global Thermodynamic ACh + NE + 5-HT",
+      "delta_dual_d4_bpb_vs_c0": 0.0095,
+      "delta_k2_bpb_vs_c0": 0.0163,
+      "delta_s3_4x_vs_c0": 10.82,
+      "delta_kv_4x_vs_c0": 10.15,
+      "physics_gate_pass": true,
+      "promoted_to_stage14_5b_gpu_gate": false
+    },
+    "p1ab_thalamus_gaba": {
+      "desc": "Pillar 1ab: Bidirectional Thalamus + Signed GABA (No NE/ACh)",
+      "delta_dual_d4_bpb_vs_c0": -0.0144,
+      "delta_k2_bpb_vs_c0": -0.0097,
+      "delta_s3_4x_vs_c0": -0.02,
+      "delta_kv_4x_vs_c0": 17.18,
+      "physics_gate_pass": true,
+      "promoted_to_stage14_5b_gpu_gate": true
+    },
+    "p1d_unified_pillar1": {
+      "desc": "Pillar 1d: Complete Unified Pillar 1 Hamiltonian (P1a+P1b+P1c)",
+      "delta_dual_d4_bpb_vs_c0": 0.0109,
+      "delta_k2_bpb_vs_c0": 0.0232,
+      "delta_s3_4x_vs_c0": 15.02,
+      "delta_kv_4x_vs_c0": 4.68,
+      "physics_gate_pass": true,
+      "promoted_to_stage14_5b_gpu_gate": false
+    }
+  },
+  "promoted_challengers": [
+    "p1a_thalamus_apical",
+    "p1b_gaba_antiferro",
+    "p1ab_thalamus_gaba"
+  ],
+  "wall_s": 373.5
+}

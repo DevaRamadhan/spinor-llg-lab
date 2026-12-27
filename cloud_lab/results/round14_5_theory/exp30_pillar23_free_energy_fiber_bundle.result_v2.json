@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_cloud_theory",
+  "experiment": "exp30_pillar23_free_energy_fiber_bundle",
+  "env": "cloud_cpu_pure_pytorch",
+  "model": "pillar23_free_energy_quotient_sc049",
+  "seed": 30100,
+  "params_neural": 66000,
+  "params_q15_kb": 128.91,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 16,
+  "K_train": 1,
+  "steps": 120,
+  "wall_clock_s": 105.5,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "loqo_keyA_top1_pct": 50.0,
+    "loqo_pillar3_quotient_32B_top1_pct": 84.4,
+    "loqo_pillar3_quotient_32B_top3_pct": 90.6,
+    "loqo_pillar3_quotient_32B_mrr": 0.8759,
+    "cooling_oracle_false_rej_pct": 100.0,
+    "free_energy_hard_acc_pct": 96.67,
+    "free_energy_pct_of_gear3_cost": 50.2,
+    "shy_10cycle_max_2d_interf": 4.81e-08,
+    "shy_10cycle_weight_kurtosis": -0.347,
+    "shy_10cycle_dual_d4_mse": 8.532e-05
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_3_parts_pass": true,
+    "exact_zero_forgetting_10cycles": true,
+    "da_rpe_beats_uniform": true,
+    "shy_reduces_d4_mse": true
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "cloud_lab/results/round14_5_theory/exp30_pillar23_free_energy_fiber_bundle.json"
+  }
+}

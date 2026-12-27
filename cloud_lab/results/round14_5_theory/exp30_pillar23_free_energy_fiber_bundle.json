@@ -1,0 +1,192 @@
+{
+  "experiment": "exp30_pillar23_free_energy_fiber_bundle",
+  "part30a_neural_loqo_keyB_and_rem": {
+    "n_texts_pure_zero_oracle": 64,
+    "key_A_topical_32B_unseen_para": {
+      "cross_domain_top1_pct": 50.0,
+      "cross_domain_top3_pct": 71.9,
+      "cross_domain_mrr": 0.6385,
+      "unmasked_same_domain_trap_pct": 18.8
+    },
+    "naive_contrastive_32B_loqo": {
+      "cross_domain_top1_pct": 84.4,
+      "cross_domain_top3_pct": 84.4,
+      "cross_domain_mrr": 0.8576,
+      "unmasked_same_domain_trap_pct": 3.1
+    },
+    "pillar3_gauge_quotient_32B_loqo": {
+      "cross_domain_top1_pct": 84.4,
+      "cross_domain_top3_pct": 90.6,
+      "cross_domain_mrr": 0.8759,
+      "unmasked_same_domain_trap_pct": 0.0
+    },
+    "rem_high_keyB_low_keyA_top12_precision_pct": 100.0,
+    "cooling_oracle_true_verified_pct": 100.0,
+    "cooling_oracle_false_rejected_pct": 100.0,
+    "pass": true
+  },
+  "part30b_free_energy_controller_pareto": {
+    "policies": {
+      "always_gear1_d4_k1": {
+        "overall_acc_pct": 64.75,
+        "hard_and_highstakes_acc_pct": 15.83,
+        "mean_compute_cost_x": 1.0,
+        "pct_of_gear3_cost": 20.0,
+        "gear_dist_pct": [
+          100.0,
+          0.0,
+          0.0
+        ]
+      },
+      "always_gear2_d4_ddr5": {
+        "overall_acc_pct": 87.25,
+        "hard_and_highstakes_acc_pct": 63.33,
+        "mean_compute_cost_x": 2.2,
+        "pct_of_gear3_cost": 44.0,
+        "gear_dist_pct": [
+          0.0,
+          100.0,
+          0.0
+        ]
+      },
+      "always_gear3_bf16_sympy": {
+        "overall_acc_pct": 98.5,
+        "hard_and_highstakes_acc_pct": 96.67,
+        "mean_compute_cost_x": 5.0,
+        "pct_of_gear3_cost": 100.0,
+        "gear_dist_pct": [
+          0.0,
+          0.0,
+          100.0
+        ]
+      },
+      "pillar2_fe_frugal_lam024": {
+        "overall_acc_pct": 92.0,
+        "hard_and_highstakes_acc_pct": 79.17,
+        "mean_compute_cost_x": 1.926,
+        "pct_of_gear3_cost": 38.5,
+        "gear_dist_pct": [
+          45.0,
+          45.5,
+          9.5
+        ]
+      },
+      "pillar2_free_energy_ctrl": {
+        "overall_acc_pct": 97.25,
+        "hard_and_highstakes_acc_pct": 96.67,
+        "mean_compute_cost_x": 2.509,
+        "pct_of_gear3_cost": 50.2,
+        "gear_dist_pct": [
+          44.2,
+          25.8,
+          30.0
+        ]
+      },
+      "pillar2_fe_deep_lam008": {
+        "overall_acc_pct": 97.25,
+        "hard_and_highstakes_acc_pct": 96.67,
+        "mean_compute_cost_x": 2.925,
+        "pct_of_gear3_cost": 58.5,
+        "gear_dist_pct": [
+          33.5,
+          26.2,
+          40.2
+        ]
+      }
+    },
+    "homeostatic_potential_checks": {
+      "healthy_equilibrium": {
+        "phi_homeo": 0.0,
+        "needs_offline_repair": false,
+        "dominant_drive": "epistemic_rem_explore"
+      },
+      "lyap_defect_triggered": {
+        "phi_homeo": 0.009,
+        "needs_offline_repair": true,
+        "dominant_drive": "lyap_stabilize"
+      },
+      "epistemic_curiosity_triggered": {
+        "phi_homeo": 0.28125,
+        "needs_offline_repair": true,
+        "dominant_drive": "epistemic_rem_explore"
+      }
+    },
+    "pass": true
+  },
+  "part30c_10cycle_da_rpe_and_nullspace_shy": {
+    "n_protected_linears": 32,
+    "n_cycles": 10,
+    "arms": {
+      "vanilla_sc049": {
+        "final_cum_2d_subspace_interference": 7.99e-08,
+        "mean_10cycle_hard_loss_fp32": 4.0088,
+        "final_all10_hard_loss_fp32": 4.054,
+        "final_all10_hard_loss_dual_d4": 4.0539,
+        "final_dual_d4_loss_drift": -0.0001,
+        "final_weight_kurtosis_k4": -0.2707,
+        "final_dual_d4_weight_mse": 0.0001554,
+        "hard_loss_by_cycle": [
+          3.9877,
+          4.0671,
+          4.0196,
+          4.0185,
+          4.02,
+          3.9813,
+          3.9966,
+          3.9807,
+          3.9905,
+          4.0264
+        ]
+      },
+      "sc049_plus_da_rpe": {
+        "final_cum_2d_subspace_interference": 7.9e-08,
+        "mean_10cycle_hard_loss_fp32": 3.8839,
+        "final_all10_hard_loss_fp32": 3.9774,
+        "final_all10_hard_loss_dual_d4": 3.9773,
+        "final_dual_d4_loss_drift": -0.0001,
+        "final_weight_kurtosis_k4": -0.2823,
+        "final_dual_d4_weight_mse": 0.0001761,
+        "hard_loss_by_cycle": [
+          3.8978,
+          3.9692,
+          3.9082,
+          3.9043,
+          3.8781,
+          3.8336,
+          3.9261,
+          3.8731,
+          3.8355,
+          3.8133
+        ]
+      },
+      "sc049_da_rpe_plus_nullspace_shy": {
+        "final_cum_2d_subspace_interference": 4.81e-08,
+        "mean_10cycle_hard_loss_fp32": 3.9018,
+        "final_all10_hard_loss_fp32": 3.9708,
+        "final_all10_hard_loss_dual_d4": 3.9714,
+        "final_dual_d4_loss_drift": 0.0006,
+        "final_weight_kurtosis_k4": -0.347,
+        "final_dual_d4_weight_mse": 8.532e-05,
+        "hard_loss_by_cycle": [
+          3.9299,
+          4.0001,
+          3.9381,
+          3.9286,
+          3.8909,
+          3.8547,
+          3.936,
+          3.8931,
+          3.824,
+          3.8223
+        ]
+      }
+    },
+    "da_rpe_improves_hard_mastery": true,
+    "shy_reduces_weight_kurtosis_vs_da_only": true,
+    "shy_reduces_d4_weight_mse_vs_da_only": true,
+    "exact_zero_forgetting_all_arms": true,
+    "pass": true
+  },
+  "all_3_parts_pass": true,
+  "wall_s": 105.5
+}

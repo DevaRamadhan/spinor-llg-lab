@@ -1,0 +1,48 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_cloud_theory",
+  "experiment": "exp29_pillar1_unified_hamiltonian",
+  "env": "cloud_cpu_pure_pytorch",
+  "model": "spinor_pillar1_hamiltonian_h24",
+  "seed": 14529,
+  "params_neural": 234293,
+  "params_q15_kb": 457.6,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 64,
+  "K_train": 2,
+  "steps": 140,
+  "wall_clock_s": 373.5,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "c0_dual_d4_bpb": 2.8931,
+    "p1a_thalamus_dual_d4_bpb": 2.8885,
+    "p1b_gaba_dual_d4_bpb": 2.8857,
+    "p1c_neuromod_dual_d4_bpb": 2.9026,
+    "p1ab_thalamus_gaba_dual_d4_bpb": 2.8787,
+    "p1d_unified_dual_d4_bpb": 2.904,
+    "c0_s3_4x_pct": 20.97,
+    "c0_kv_4x_pct": 41.41,
+    "best_d4_arm_bpb": 2.8787,
+    "n_promoted_challengers": 3
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.084,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_6_arms_dual_lyap_negative": true,
+    "max_s2_norm_err": 1.19e-07
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "cloud_lab/results/round14_5_theory/exp29_pillar1_unified_hamiltonian.json",
+    "best_d4_arm": "p1ab_thalamus_gaba",
+    "promoted_challengers": [
+      "p1a_thalamus_apical",
+      "p1b_gaba_antiferro",
+      "p1ab_thalamus_gaba"
+    ]
+  }
+}
