@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_cloud_audit",
+  "experiment": "audit_round14_5_stage14_5a_1bee15b_pure_cpu",
+  "env": "cloud_cpu_cleanroom_zero_gpulab_imports",
+  "model": "stage14_5a_hostile_audit_7receipts",
+  "seed": 14502,
+  "params_neural": 48161578,
+  "params_q15_kb": 94065.58,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 64,
+  "K_train": 1,
+  "steps": 1000,
+  "wall_clock_s": 0.38,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "gpu_receipts_valid_count": 7,
+    "l0_stream_speedup_x": 6.17,
+    "l3a_dual_d4_drift_cut_x": 12.16,
+    "l3a_dual_d4_mse_cut_pct": -42.5,
+    "cpu_oblique_erasure_err_f64": 2e-16,
+    "cpu_oblique_Q_interf_f64": 1.88e-17,
+    "cpu_rank2_cayley_dense_diff": 3.33e-16,
+    "cpu_rank2_cayley_1000step_norm_err": 0.0,
+    "cpu_claustrum_o1_diff": 1.49e-08
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_3_checks_pass": true,
+    "all_9_gpu_organ_arms_all_green": true,
+    "collinear_oblique_forget_fail_closed": true,
+    "rank2_cayley_adversarial_3corner_pass": true
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "cloud_lab/results/round14_5_audit/audit_round14_5_stage14_5a_1bee15b.json",
+    "verdict": "PASS_WITH_THREE_ACTIONABLE_NOTES_AND_TWO_MUTUAL_CATCHES"
+  }
+}

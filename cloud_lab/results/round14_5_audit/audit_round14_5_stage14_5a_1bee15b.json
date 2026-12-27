@@ -1,0 +1,93 @@
+{
+  "audit_target_commits": [
+    "5e72e86",
+    "d11113c",
+    "1bee15b"
+  ],
+  "verdict": "PASS_WITH_THREE_ACTIONABLE_NOTES_AND_TWO_MUTUAL_CATCHES",
+  "all_checks_pass": true,
+  "check1_receipts_and_cross_json": {
+    "n_valid_receipts": 7,
+    "n_total_receipts": 7,
+    "all_7_valid": true,
+    "receipt_status": {
+      "demo_spinor48m_v32_live_track_l0": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_free_energy_l1": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_entorhinal_dmn_l2": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_lifelong_neurogenesis_l3": {
+        "valid": true,
+        "errors": []
+      },
+      "brain_os_solis_unlearning_mitosis_l3c": {
+        "valid": true,
+        "errors": []
+      },
+      "exp31_local_brain_organ_unification": {
+        "valid": true,
+        "errors": []
+      },
+      "exp31b_vainberg_and_rank2_cayley_sod": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "git_hygiene": {
+      "n_changed_files": 21,
+      "zero_conflict_paths_only": true,
+      "zero_binary_checkpoints": true
+    },
+    "verified_arithmetic": {
+      "l0_stream_speedup_vs_484_5": 6.17,
+      "l0_live_wiki4_bpb_measured": true,
+      "l1_fe_pct_of_g2_calc": 53.8,
+      "l1_fe_pct_matches_53_8": true,
+      "l2_1m_l3_swar_p95_ms": 0.0537,
+      "l3a_dual_d4_drift_cut_x": 12.16,
+      "l3a_dual_d4_mse_cut_pct": -42.5,
+      "l3b_zero_leak_and_prune": true,
+      "l3c_oblique_forget_rel_err": 3.44e-16,
+      "l3c_mitosis_cycle": 7,
+      "exp31_31b_all_9_arms_all_green": true,
+      "exp31_l4b_beats_c0_bf16_k2": true,
+      "exp31_c0_wins_dual_d4_k1_overall": true
+    },
+    "pass": true
+  },
+  "check2_oblique_forget_cpu": {
+    "oblique_erasure_rel_err_f64": 2e-16,
+    "oblique_protected_Q_interf_f64": 1.88e-17,
+    "naive_orth_residual_rel_err_f64": 0.5483,
+    "collinear_adversary_perp_ratio": 1.77e-16,
+    "collinear_adversary_blocked": true,
+    "pass": true
+  },
+  "check3_rank2_cayley_and_claustrum_cpu": {
+    "rank2_cayley_fp64_vs_dense_diff": 3.33e-16,
+    "rank2_cayley_1000step_fp32_norm_err": 0.0,
+    "rank2_cayley_3corner_adversarial_exact": true,
+    "claustrum_o1_toeplitz_vs_stream_diff": 1.49e-08,
+    "claustrum_o1_state_bytes_per_block": 48,
+    "pass": true
+  },
+  "bidirectional_audit_catches": {
+    "local_pc_valid_catches_on_cloud_acknowledged": [
+      "Exp 30A LOQO multi-seed basis stacking + synthetic keyword encoder -> real 48M single-basis LOQO established cleanly by Track L2.",
+      "Exp 29 150K -> 5.15M scale reversal on cloud_p1ab_thalamus_gaba + .item() EMA detach -> fixed by Toeplitz EMA & proved c0 beats p1ab at 5.15M."
+    ],
+    "cloud_hostile_catches_on_1bee15b": [
+      "Catch #1 (Track L1): brain_os_free_energy.py passed stratum-tagged `novelty` constants (0.12/0.58/0.88) and modeled boolean outcomes on DDR5/hard strata; production FreeEnergyController must derive `novelty` purely from unsupervised live signals (1 - max_sim_A / polyphase variance).",
+      "Catch #2 (Track L4e): exp31b `_rank2_cayley_context_field` used Euclidean Toeplitz EMA + two `.norm()` (sqrt) ops + bundled Vainberg GABA instead of true sequential zero-sqrt isolated Rank-2 SO(D) geodesic context -> isolate in Stage 14.5B Carbon!",
+      "Catch #3 (Track L4b): `local_L4b_claustrum_kuramoto` beat c0 on BF16 (-0.0066 bpb K2) despite bundled Thalamus+GABA drag and `H/R = 24x` hub amplification (which likely drove its +0.0143 Dual-D4 drift) -> test isolated `Claustrum_Only` with `sqrt(H/R)` / `1.0` scaling in Stage 14.5B Carbon!"
+    ]
+  },
+  "wall_s": 0.38
+}
