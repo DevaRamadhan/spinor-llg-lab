@@ -226,7 +226,7 @@ def _dual_d4_gemv_kernel(
         x3 = tl.load(base_x + k4 + 3, mask=mask_ku, other=0.0).to(tl.float32)
 
         # Coalesced uint16 load: [BLOCK_N, BLOCK_KU] (64 x 2B = 128B full L2 cache line per row!)
-        w = tl.load(base_w + offs_ku[None, :], mask=mask_n[:, None] & mask_ku[None, :], other=0).to(tl.int32)
+        w = tl.load(base_w + offs_ku[None, :], mask=mask_n[:, None] & mask_ku[None, :], other=0x4888).to(tl.int32)
 
         # Bit-exact Zero-LUT Conway-Sloane D_4 coset unpack + branchless dual-shell scale
         u0 = w & 0xF
@@ -291,7 +291,7 @@ def _dual_d4_gemv_splitk_kernel(
         x2 = tl.load(base_x + k4 + 2, mask=mask_ku, other=0.0).to(tl.float32)
         x3 = tl.load(base_x + k4 + 3, mask=mask_ku, other=0.0).to(tl.float32)
 
-        w = tl.load(base_w + offs_ku[None, :], mask=mask_n[:, None] & mask_ku[None, :], other=0).to(tl.int32)
+        w = tl.load(base_w + offs_ku[None, :], mask=mask_n[:, None] & mask_ku[None, :], other=0x4888).to(tl.int32)
         u0 = w & 0xF
         u1 = (w >> 4) & 0xF
         u2 = (w >> 8) & 0xF

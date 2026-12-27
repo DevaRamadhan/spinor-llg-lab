@@ -1,0 +1,140 @@
+{
+  "experiment": "round14_track14a_c3a_fused_triton_kernel",
+  "hardware": "NVIDIA GeForce RTX 4060 (8,188 MiB, SM 8.9)",
+  "unit_tests": {
+    "loxo_ewald_fused": {
+      "fwd_max_diff": 8.34e-07,
+      "bwd_max_diffs": {
+        "j_e": 6.93e-07,
+        "lam": 6.87e-05,
+        "omega": 4.58e-05
+      },
+      "bwd_rel_diffs": {
+        "j_e": 2.08e-07,
+        "lam": 1.03e-06,
+        "omega": 1.2e-06
+      },
+      "pass": true
+    },
+    "dm_tripartite_ema": {
+      "fwd_a_dm_max_diff": 4.77e-07,
+      "fwd_e_tri_max_diff": 7.15e-07,
+      "bwd_max_diffs": {
+        "s": 4.77e-07,
+        "a_sp": 4.77e-07,
+        "dm_scale": 3.81e-06
+      },
+      "pass": true
+    },
+    "c3a_llb_zeeman_tick": {
+      "fwd_s_next_max_diff": 4.47e-07,
+      "fwd_p_next_max_diff": 2.98e-07,
+      "fwd_m_next_max_diff": 2.98e-07,
+      "s2_norm_max_err": 1.19e-07,
+      "max_bwd_diff_all_14_tensors": 6.68e-06,
+      "bwd_diffs": {
+        "s": 6.68e-06,
+        "p": 1.43e-06,
+        "f_in": 1.55e-06,
+        "e_tri": 2.09e-07,
+        "h_anc": 1.19e-06,
+        "s0_bnd": 4.47e-07,
+        "ext": 6.2e-06,
+        "raw_alpha": 6.2e-06,
+        "raw_zeta": 7.15e-07,
+        "raw_rap": 3.58e-06,
+        "tri_th": 7.15e-07,
+        "tri_rk": 4.47e-07,
+        "raw_g1": 1.43e-06,
+        "raw_gphi": 4.17e-07
+      },
+      "pass": true
+    },
+    "full_4layer_c3a_model": {
+      "full_4layer_logit_max_diff": 9.54e-07,
+      "full_4layer_state_max_diff": 3.58e-07,
+      "full_4layer_purity_max_diff": 7.15e-07,
+      "full_4layer_s2_norm_err": 1.19e-07,
+      "full_4layer_max_param_grad_diff": 1.19e-07,
+      "worst_grad_param": "embed.weight",
+      "pass": true
+    }
+  },
+  "bench_8m_H128_B32x256": {
+    "params_v22": 8013121,
+    "params_c3a": 8019841,
+    "v22_baseline": {
+      "B_micro": 32,
+      "T": 256,
+      "grad_accum": 1,
+      "ms_per_step": 110.03,
+      "tok_per_sec": 74451.5,
+      "peak_vram_mb": 2215.8
+    },
+    "c3a_unfused": {
+      "B_micro": 32,
+      "T": 256,
+      "grad_accum": 1,
+      "ms_per_step": 466.15,
+      "tok_per_sec": 17573.7,
+      "peak_vram_mb": 5505.5
+    },
+    "c3a_fused_triton": {
+      "B_micro": 32,
+      "T": 256,
+      "grad_accum": 1,
+      "ms_per_step": 120.24,
+      "tok_per_sec": 68131.2,
+      "peak_vram_mb": 2336.2
+    },
+    "fused_speedup_vs_unfused_x": 3.88,
+    "fused_retention_vs_v22_pct": 91.5
+  },
+  "bench_48m_H352_T1024": {
+    "params_48m_v32": 48116649,
+    "c3a_unfused_b2x1024_ga4": {
+      "B_micro": 2,
+      "T": 1024,
+      "grad_accum": 4,
+      "ms_per_step": 1618.23,
+      "tok_per_sec": 5062.3,
+      "peak_vram_mb": 4441.3
+    },
+    "c3a_fused_b2x1024_ga4": {
+      "B_micro": 2,
+      "T": 1024,
+      "grad_accum": 4,
+      "ms_per_step": 428.32,
+      "tok_per_sec": 19125.9,
+      "peak_vram_mb": 2174.4
+    },
+    "c3a_fused_b4x1024_ga2": {
+      "B_micro": 4,
+      "T": 1024,
+      "grad_accum": 2,
+      "ms_per_step": 440.43,
+      "tok_per_sec": 18600.0,
+      "peak_vram_mb": 3458.9
+    },
+    "c3a_fused_b8x1024_ga1": {
+      "B_micro": 8,
+      "T": 1024,
+      "grad_accum": 1,
+      "ms_per_step": 455.65,
+      "tok_per_sec": 17978.6,
+      "peak_vram_mb": 5879.6
+    },
+    "fused_speedup_vs_unfused_x": 3.78,
+    "dual_d4_l2_audit": {
+      "n_linears_packed": 33,
+      "body_34_linears_mb": 18.835,
+      "readout_d4_dh32_mb": 4.156,
+      "scalars_and_convs_fp16_mb": 0.169,
+      "total_decode_working_set_mb": 23.16,
+      "fits_rtx4060_24mb_l2": true,
+      "embed_lookup_fp16_mb": 16.5,
+      "mean_inner_fine_shell_pct": 73.87
+    }
+  },
+  "wall_s": 35.4
+}
