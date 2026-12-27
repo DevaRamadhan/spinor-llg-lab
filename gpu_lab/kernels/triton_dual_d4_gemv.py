@@ -332,7 +332,7 @@ def _dual_d4_unpack_kernel(
     w = tl.load(
         w_u16_ptr + offs_n[:, None] * stride_wn + offs_ku[None, :],
         mask=mask_n[:, None] & mask_ku[None, :],
-        other=0,
+        other=0x4888,
     ).to(tl.int32)
     sw = tl.load(sw_ptr + offs_n, mask=mask_n, other=0.0).to(tl.float32)[:, None] if PER_CHAN_W else tl.load(sw_ptr).to(tl.float32)
 

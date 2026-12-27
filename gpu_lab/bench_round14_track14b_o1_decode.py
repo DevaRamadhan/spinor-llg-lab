@@ -40,6 +40,7 @@ from gpu_lab.kernels.triton_dual_d4_gemv import (  # noqa: E402
     convert_v22_to_dual_d4,
     pack_dual_shell_d4_u16_matrix,
     triton_dual_d4_gemv,
+    triton_dual_d4_unpack,
 )
 from gpu_lab.kernels.triton_o1_decode_step import FusedStreamingSpinorC3aDecoder  # noqa: E402
 from gpu_lab.models_c3a_v32 import SpinorC3aV32GPU  # noqa: E402
@@ -47,18 +48,43 @@ from gpu_lab.models_c3a_v32 import SpinorC3aV32GPU  # noqa: E402
 
 @torch.no_grad()
 def test_dual_d4_sentinel_hygiene(device: torch.device) -> Dict[str, Any]:
-    """Verify `other=0x4888` fix in fallback & split-K Dual-Shell D4 kernels prevents masked-lane NaN poisoning."""
+    """Verify `other=0x4888` / `0x48884888` & `offs < K` masking across ALL Dual-Shell D4 kernels
+    under ADVERSARIAL `NaN` / `+Inf` / `-Inf` padding injected strictly beyond `K` in backing memory!
+    """
     torch.manual_seed(1411)
     N, K = 37, 131  # intentionally non-multiple of 4 & non-power-of-2!
     w = torch.randn((N, K), device=device, dtype=torch.float32) * 0.2
-    x = torch.randn((1, K), device=device, dtype=torch.float32)
+
+    # Explicitly allocate backing buffer with NaN / +Inf / -Inf directly beyond K!
+    x_backing = torch.full((1, K + 64), float("nan"), device=device, dtype=torch.float32)
+    x_backing[0, K + 1 : K + 16] = float("inf")
+    x_backing[0, K + 16 : K + 32] = float("-inf")
+    x_backing[0, :K] = torch.randn((K,), device=device, dtype=torch.float32)
+    x = x_backing[:, :K]  # contiguous view with poisoned memory immediately past K!
+    assert x.data_ptr() == x_backing.data_ptr() and x.is_contiguous()
+
     w_u16, s_w, _ = pack_dual_shell_d4_u16_matrix(w, per_channel=False)
+    # Also test unpack kernel (`other=0x4888`) as exact reference!
+    w_unp = triton_dual_d4_unpack(w_u16, s_w, K, per_channel=False, out_dtype=torch.float32)
+    assert torch.isfinite(w_unp).all(), "Unpack produced NaN/Inf!"
+    y_ref = x @ w_unp.T
+
     y_std = triton_dual_d4_gemv(x, w_u16, s_w, None, K, per_channel=False, out_dtype=torch.float32, split_k=1, use_u32=False)
     y_sk = triton_dual_d4_gemv(x, w_u16, s_w, None, K, per_channel=False, out_dtype=torch.float32, split_k=4, use_u32=False)
-    assert torch.isfinite(y_std).all() and torch.isfinite(y_sk).all()
-    diff = float((y_std - y_sk).abs().max().item())
-    assert diff < 1e-5
-    return {"fallback_vs_splitk_max_diff": float(f"{diff:.2e}"), "sentinel_0x4888_finite": True}
+    y_u32 = triton_dual_d4_gemv(x, w_u16, s_w, None, K, per_channel=False, out_dtype=torch.float32, split_k=1, use_u32=True)
+
+    assert torch.isfinite(y_std).all() and torch.isfinite(y_sk).all() and torch.isfinite(y_u32).all()
+    diff_sk = float((y_std - y_sk).abs().max().item())
+    diff_u32 = float((y_std - y_u32).abs().max().item())
+    diff_ref = float((y_std - y_ref).abs().max().item())
+    assert diff_sk < 1e-5 and diff_u32 < 1e-5 and diff_ref < 1e-5
+    return {
+        "adversarial_nan_inf_beyond_K_injected": True,
+        "fallback_vs_splitk_max_diff": float(f"{diff_sk:.2e}"),
+        "fallback_vs_u32_max_diff": float(f"{diff_u32:.2e}"),
+        "fallback_vs_unpack_ref_max_diff": float(f"{diff_ref:.2e}"),
+        "sentinel_0x4888_finite": True,
+    }
 
 
 @torch.no_grad()

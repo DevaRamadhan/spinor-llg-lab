@@ -3,7 +3,10 @@
   "hardware": "NVIDIA GeForce RTX 4060 (8,188 MiB, SM 8.9)",
   "params_48m_v32": 48116649,
   "sentinel_hygiene": {
+    "adversarial_nan_inf_beyond_K_injected": true,
     "fallback_vs_splitk_max_diff": 4.77e-07,
+    "fallback_vs_u32_max_diff": 9.54e-07,
+    "fallback_vs_unpack_ref_max_diff": 7.15e-07,
     "sentinel_0x4888_finite": true
   },
   "fp32_o1_streaming_parity": {
@@ -31,52 +34,52 @@
   "bf16": {
     "gemv_33": {
       "n_linears": 33,
-      "graph_ms": 0.5011,
-      "graph_tok_s": 1995.4
+      "graph_ms": 0.5014,
+      "graph_tok_s": 1994.6
     },
     "e2e_k1": {
       "K_top": 1,
       "state_kb": 1092.5,
-      "graph_ms_per_tok": 0.5431,
-      "graph_tok_s": 1841.2,
+      "graph_ms_per_tok": 0.5427,
+      "graph_tok_s": 1842.8,
       "vram_allocated_mb": 170.1
     },
     "e2e_k2": {
       "K_top": 2,
       "state_kb": 1365.62,
-      "graph_ms_per_tok": 0.6561,
-      "graph_tok_s": 1524.1,
+      "graph_ms_per_tok": 0.6564,
+      "graph_tok_s": 1523.6,
       "vram_allocated_mb": 170.4
     },
-    "non_gemv_k1_ms": 0.042
+    "non_gemv_k1_ms": 0.0413
   },
   "dual_d4_l2": {
     "gemv_33": {
       "n_linears": 33,
-      "graph_ms": 0.2069,
-      "graph_tok_s": 4833.7
+      "graph_ms": 0.2138,
+      "graph_tok_s": 4678.3
     },
     "e2e_k1": {
       "K_top": 1,
       "state_kb": 1092.5,
-      "graph_ms_per_tok": 0.2604,
-      "graph_tok_s": 3841.0,
+      "graph_ms_per_tok": 0.263,
+      "graph_tok_s": 3802.0,
       "vram_allocated_mb": 76.9
     },
     "e2e_k2": {
       "K_top": 2,
       "state_kb": 1365.62,
-      "graph_ms_per_tok": 0.3152,
-      "graph_tok_s": 3172.5,
+      "graph_ms_per_tok": 0.3154,
+      "graph_tok_s": 3170.1,
       "vram_allocated_mb": 77.2
     },
-    "non_gemv_k1_ms": 0.0535
+    "non_gemv_k1_ms": 0.0492
   },
   "speedups": {
-    "gemv_d4_vs_bf16_x": 2.42,
-    "e2e_k1_d4_vs_bf16_x": 2.09,
+    "gemv_d4_vs_bf16_x": 2.35,
+    "e2e_k1_d4_vs_bf16_x": 2.06,
     "e2e_k2_d4_vs_bf16_x": 2.08,
-    "non_gemv_collapse_vs_r13_1168ms_x": 21.83
+    "non_gemv_collapse_vs_r13_1168ms_x": 23.74
   },
-  "wall_s": 16.5
+  "wall_s": 10.9
 }

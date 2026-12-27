@@ -1,0 +1,107 @@
+{
+  "experiment": "round14_1b_carbonbrain_v53_westworld_1m",
+  "hardware": "Ryzen 7600X (32 MB L3) + 32 GB DDR5 (Numba JIT SWAR)",
+  "n_docs": 1000000,
+  "ram_1m_v53_breakdown": {
+    "bytes_per_doc_core": 180,
+    "key_A_132B_topical_mib": 125.89,
+    "key_B_32B_structural_L3_mib": 30.52,
+    "key_B_fits_32mb_l3": true,
+    "westworld_16B_header_mib": 15.26,
+    "core_180B_total_mib": 171.66,
+    "coarse_centroids_mib": 0.164,
+    "v43_rare_stem_csr_mib": 11.44,
+    "v43_eviction_bloom_mib": 1.125,
+    "total_unified_v53_ddr5_mib": 184.39,
+    "pct_of_32gb_ddr5": 0.563
+  },
+  "westworld_adversarial_1m": {
+    "n_queries": 128,
+    "naive_trapped_by_stale_pct": 100.0,
+    "v53_current_vs_superseded_acc_pct": 100.0,
+    "by_kind": {
+      "stale_closer_trap": {
+        "passed": 64,
+        "total": 64,
+        "acc_pct": 100.0
+      },
+      "multihop_R8_R11_R14": {
+        "passed": 32,
+        "total": 32,
+        "acc_pct": 100.0
+      },
+      "fresh_current_ctrl": {
+        "passed": 32,
+        "total": 32,
+        "acc_pct": 100.0
+      }
+    },
+    "median_ms": 0.1113,
+    "p95_ms": 0.1299,
+    "under_0p15ms_p95": true,
+    "sample_renders": [
+      {
+        "kind": "stale_closer_trap",
+        "status": "SUPERSEDED_RESOLVED",
+        "formatted_prefix": "[t=R12, SUPERSEDED by R14] -> [t=R14, CURRENT]",
+        "chain_hops": 1,
+        "lat_ms": 0.109
+      },
+      {
+        "kind": "multihop_R8_R11_R14",
+        "status": "SUPERSEDED_RESOLVED",
+        "formatted_prefix": "[t=R8, SUPERSEDED by R11] -> [t=R14, CURRENT]",
+        "chain_hops": 2,
+        "lat_ms": 0.1054
+      },
+      {
+        "kind": "fresh_current_ctrl",
+        "status": "ACTIVE_SEMANTIC_HIT",
+        "formatted_prefix": "[t=R14, CURRENT]",
+        "chain_hops": 0,
+        "lat_ms": 0.1139
+      }
+    ]
+  },
+  "four_domain_keyB_32B_L3_1m": {
+    "n_concepts": 32,
+    "n_distractors_in_table": 999968,
+    "cross_domain_top1_pct": 100.0,
+    "cross_domain_top3_pct": 100.0,
+    "cross_domain_mrr": 1.0,
+    "median_ms": 0.0546,
+    "p95_ms": 0.0691,
+    "under_0p15ms_p95": true,
+    "sample_analogies": [
+      {
+        "query": "[physics] LLG Gilbert Damping",
+        "top1_match": "[math] Lyapunov Contraction Certificate",
+        "sim_B_32B": 0.9062,
+        "tag": "[t=R14, CURRENT]",
+        "lat_ms": 0.0573
+      },
+      {
+        "query": "[physics] SU(2) Cayley Spinor Rotation",
+        "top1_match": "[math] SO(3) Lie Group Geodesic Flow",
+        "sim_B_32B": 0.8984,
+        "tag": "[t=R14, CURRENT]",
+        "lat_ms": 0.057
+      },
+      {
+        "query": "[physics] Renormalization Group Scale Hierarchy",
+        "top1_match": "[math] Log-Spaced Exponential Decay Basis",
+        "sim_B_32B": 0.9219,
+        "tag": "[t=R14, CURRENT]",
+        "lat_ms": 0.0558
+      },
+      {
+        "query": "[physics] Mutually Orthogonal Eigenmodes",
+        "top1_match": "[math] Two-Pass Gram-Schmidt Null-Space Projection",
+        "sim_B_32B": 0.8906,
+        "tag": "[t=R14, CURRENT]",
+        "lat_ms": 0.0651
+      }
+    ]
+  },
+  "wall_s": 0.45
+}

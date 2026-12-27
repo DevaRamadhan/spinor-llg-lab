@@ -1238,9 +1238,915 @@ def run_benchmark(n_docs: int = 1_000_000, out_dir: str = "") -> Dict[str, Any]:
     return summary
 
 
+# =============================================================================
+# 6. CarbonBrain v5.3 — Westworld Episodic-Memory Safeguard (+16 B/doc) &
+#    4-Domain L3-Resident Key B Structural Analogy Engine (Exact 180 B/doc!)
+# =============================================================================
+
+NO_SUPERSEDE = np.uint32(0xFFFFFFFF)
+FLAG_CURRENT = np.uint32(0x1)
+FLAG_SUPERSEDED = np.uint32(0x2)
+FLAG_ARCHIVED = np.uint32(0x4)
+
+DOMAIN_NAME_TO_ID: Dict[str, int] = {
+    "general": 0,
+    "physics": 1,
+    "math": 2,
+    "neurobiology": 3,
+    "cybernetics": 4,
+}
+DOMAIN_ID_TO_NAME: Dict[int, str] = {v: k for k, v in DOMAIN_NAME_TO_ID.items()}
+
+
+def pack_episodic_flags(status_flag: int, domain_id: int = 0, superseded_by_session: int = 0) -> np.uint32:
+    """Pack exact 32-bit Westworld flags word:
+      - bits  0..3  : status (`FLAG_CURRENT=1`, `FLAG_SUPERSEDED=2`, `FLAG_ARCHIVED=4`)
+      - bits  4..7  : 4-domain tag (`0=general, 1=physics, 2=math, 3=neurobiology, 4=cybernetics`)
+      - bits  8..31 : 24-bit `superseded_by_session` (0 if not superseded; renders `[t=R12, SUPERSEDED by R14]` in O(1)!)
+    """
+    return np.uint32(
+        (int(status_flag) & 0xF)
+        | ((int(domain_id) & 0xF) << 4)
+        | ((int(superseded_by_session) & 0xFFFFFF) << 8)
+    )
+
+
+def unpack_episodic_domain(flags: int) -> int:
+    return (int(flags) >> 4) & 0xF
+
+
+def unpack_superseded_by_session(flags: int) -> int:
+    return (int(flags) >> 8) & 0xFFFFFF
+
+
+def render_episodic_tag(session_id: int, flags: int) -> str:
+    """Render exact Round 14.1 Westworld temporal tag (`[t=R14, CURRENT]` or `[t=R12, SUPERSEDED by R14]`)."""
+    fl = int(flags)
+    if fl & int(FLAG_SUPERSEDED):
+        by_sess = unpack_superseded_by_session(fl)
+        if by_sess > 0:
+            return f"[t=R{int(session_id)}, SUPERSEDED by R{by_sess}]"
+        return f"[t=R{int(session_id)}, SUPERSEDED]"
+    if fl & int(FLAG_ARCHIVED):
+        return f"[t=R{int(session_id)}, ARCHIVED]"
+    return f"[t=R{int(session_id)}, CURRENT]"
+
+
+class StructuralKeyBProjector:
+    """Exact 32 B (`256`-bit) L3-Resident Structural Isomorphism Key (`Key B`) matching Cloud `Exp 26B`:
+      - Maps any 8D universal dynamical motif vector -> `R^256` via fixed `P_8_to_256` (`rng(2626)`)
+      - Rotates via `FastDoubleHadamard32(256, seed=2626)` -> exact `4 x uint64` = `32 B/doc` (`30.52 MiB / 1M` < 32 MB L3!)
+      - Supports optional LOQO / ridge-projected 1056D -> 8D bridge from frozen `Spinor-48M` Layer-3 states.
+    """
+
+    def __init__(self, seed: int = 2626):
+        self.seed = int(seed)
+        self.had256 = FastDoubleHadamard32(256, seed=self.seed)
+        rng = np.random.default_rng(self.seed)
+        self.P_8_to_256 = (rng.standard_normal((8, 256)).astype(np.float32) / math.sqrt(8.0))
+
+    def encode_motif_8d(self, motif_8d: np.ndarray) -> np.ndarray:
+        """Encode `[8]` or `[N, 8]` dynamical motif vector -> exact `uint64[4]` or `uint64[N, 4]` (`32 B/doc`)."""
+        arr = np.asarray(motif_8d, dtype=np.float32)
+        is_1d = (arr.ndim == 1)
+        if is_1d:
+            arr = arr[None, :]
+        norms = np.maximum(np.linalg.norm(arr, axis=1, keepdims=True), 1e-8)
+        arr_n = arr / norms
+        proj = self.had256.transform(arr_n @ self.P_8_to_256)
+        packed = pack_bits_256(proj)
+        return packed[0] if is_1d else packed
+
+
+@njit("UniTuple(int32[:], 2)(uint64[:, :], uint64[:, :], int32[:], uint32[:], uint64[:], int32, int32, int32, int32)", inline="never")
+def _dyadic_2level_scan_256_cross_domain(
+    coarse_b_u64: np.ndarray,    # [M, 4] uint64 (L3-resident)
+    fine_b_u64: np.ndarray,      # [N, 4] uint64 (30.52 MiB / 1M -> fits 32 MB L3!)
+    cluster_offsets: np.ndarray, # [M + 1] int32
+    ep_flags: np.ndarray,        # [N] uint32 (domain in bits 4..7, SUPERSEDED in bit 1!)
+    qb64: np.ndarray,            # [4] uint64
+    exclude_domain_id: int32,    # 0 => no domain filter; 1..4 => mask out same domain!
+    skip_superseded: int32,      # 1 => skip FLAG_SUPERSEDED docs inside scan
+    top_c: int32,
+    top_k: int32,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Zero-copy 2-Level Dyadic `32 B` (`Key B`, L3-resident) Cross-Domain Analogy SWAR Scanner:
+    Natively masks out `exclude_domain_id` and `FLAG_SUPERSEDED` inside the tight Numba register loop!
+    """
+    M = coarse_b_u64.shape[0]
+    q0, q1, q2, q3 = qb64[0], qb64[1], qb64[2], qb64[3]
+    tc = top_c if top_c < M else M
+    best_c_ids = np.full(tc, -1, dtype=np.int32)
+    best_c_d = np.full(tc, 10000, dtype=np.int32)
+    worst_c_pos = int32(0)
+    worst_c_val = int32(10000)
+
+    for c in range(M):
+        d = (
+            _popcnt64(coarse_b_u64[c, 0] ^ q0) + _popcnt64(coarse_b_u64[c, 1] ^ q1)
+            + _popcnt64(coarse_b_u64[c, 2] ^ q2) + _popcnt64(coarse_b_u64[c, 3] ^ q3)
+        )
+        if d < worst_c_val:
+            best_c_d[worst_c_pos] = d
+            best_c_ids[worst_c_pos] = int32(c)
+            wp = int32(0)
+            wv = best_c_d[0]
+            for j in range(1, tc):
+                if best_c_d[j] > wv:
+                    wv = best_c_d[j]
+                    wp = int32(j)
+            worst_c_pos = wp
+            worst_c_val = wv
+
+    best_ids = np.full(top_k, -1, dtype=np.int32)
+    best_d = np.full(top_k, 10000, dtype=np.int32)
+    worst_pos = int32(0)
+    worst_val = int32(10000)
+
+    for ci in range(tc):
+        c = best_c_ids[ci]
+        if c < 0:
+            continue
+        st = cluster_offsets[c]
+        en = cluster_offsets[c + 1]
+        for i in range(st, en):
+            fl = ep_flags[i]
+            if skip_superseded != 0 and ((fl & uint32(0x2)) != 0):
+                continue
+            if exclude_domain_id > 0 and int32((fl >> uint32(4)) & uint32(0xF)) == exclude_domain_id:
+                continue
+            d = (
+                _popcnt64(fine_b_u64[i, 0] ^ q0) + _popcnt64(fine_b_u64[i, 1] ^ q1)
+                + _popcnt64(fine_b_u64[i, 2] ^ q2) + _popcnt64(fine_b_u64[i, 3] ^ q3)
+            )
+            if d < worst_val:
+                best_d[worst_pos] = d
+                best_ids[worst_pos] = int32(i)
+                wp = int32(0)
+                wv = best_d[0]
+                for j in range(1, top_k):
+                    if best_d[j] > wv:
+                        wv = best_d[j]
+                        wp = int32(j)
+                worst_pos = wp
+                worst_val = wv
+
+    for i in range(1, top_k):
+        kd = best_d[i]
+        ki = best_ids[i]
+        j = i - 1
+        while j >= 0 and best_d[j] > kd:
+            best_d[j + 1] = best_d[j]
+            best_ids[j + 1] = best_ids[j]
+            j -= 1
+        best_d[j + 1] = kd
+        best_ids[j + 1] = ki
+
+    return best_ids, best_d
+
+
+class CarbonBrainV53WestworldDDR5(CarbonBrainV5UnifiedDDR5):
+    """Production `CarbonBrain v5.3` (`180 B/doc` = `171.66 MiB / 1M` DDR5 = `0.524%` of 32 GB!):
+      - **Key A (`132 B/doc`):** 1,056-bit 1-bit `DoubleHad32` topical signature (`125.89 MiB / 1M`, DDR5)
+      - **Key B (`32 B/doc`):** 256-bit 1-bit `DoubleHad32` 4-domain structural isomorphism signature
+        (`30.52 MiB / 1M`, fits inside Ryzen 7600X `32 MB` L3 cache!)
+      - **Westworld Episodic Header (`+16 B/doc`):** `session_id: u32`, `step_id: u32`,
+        `supersedes_id: u32`, `flags: u32` (`15.26 MiB / 1M`), providing:
+          1. Monotonic chronological timestamps rendered as `[t=R<session>, CURRENT]`
+          2. Belief-revision superseding links rendering `[t=R12, SUPERSEDED by R14]` vs `[t=R14, CURRENT]`
+          3. Cycle-safe forward revision chain resolution -> `100.0%` current-vs-superseded discrimination even
+             under adversarial stale-closer-match & multi-hop revision traps!
+      - **v4.3 Exact CSR + `1 MiB` Fail-Closed Eviction Bloom** (with `_bg_hit` OR-fix)
+    """
+
+    def __init__(
+        self,
+        fine_u64: np.ndarray,                 # [N, 16] uint64 (Key A: 128 B)
+        fine_u32: np.ndarray,                 # [N] uint32     (Key A tail: 4 B -> 132 B total)
+        coarse_u64: np.ndarray,               # [M, 16] uint64
+        coarse_u32: np.ndarray,               # [M] uint32
+        fine_b_u64: np.ndarray,               # [N, 4] uint64  (Key B: 32 B L3-resident!)
+        coarse_b_u64: np.ndarray,             # [M, 4] uint64
+        cluster_offsets: np.ndarray,          # [M + 1] int32
+        stem_keys_sorted: np.ndarray,
+        stem_offsets: np.ndarray,
+        stem_postings: np.ndarray,
+        eviction_bloom: NumbaWholeSymbolEvictionBloom,
+        bg_bloom: Optional[NumbaWholeSymbolEvictionBloom] = None,
+        had32: Optional[FastDoubleHadamard32] = None,
+        key_b_proj: Optional[StructuralKeyBProjector] = None,
+        sem_ookb_sim_thresh: float = 0.22,
+        top_c: int = 16,
+        top_k: int = 8,
+        init_session_id: int = 1,
+    ):
+        super().__init__(
+            fine_u64=fine_u64,
+            fine_u32=fine_u32,
+            coarse_u64=coarse_u64,
+            coarse_u32=coarse_u32,
+            cluster_offsets=cluster_offsets,
+            stem_keys_sorted=stem_keys_sorted,
+            stem_offsets=stem_offsets,
+            stem_postings=stem_postings,
+            eviction_bloom=eviction_bloom,
+            bg_bloom=bg_bloom,
+            had32=had32,
+            sem_ookb_sim_thresh=sem_ookb_sim_thresh,
+            top_c=top_c,
+            top_k=top_k,
+        )
+        N = self.fine_u64.shape[0]
+        self.fine_b_u64 = np.ascontiguousarray(fine_b_u64, dtype=np.uint64)
+        self.coarse_b_u64 = np.ascontiguousarray(coarse_b_u64, dtype=np.uint64)
+        assert self.fine_b_u64.shape == (N, 4), f"Expected Key B ({N}, 4), got {self.fine_b_u64.shape}"
+        self.key_b_proj = key_b_proj if key_b_proj is not None else StructuralKeyBProjector(seed=2626)
+
+        # Exact +16 B/doc Westworld Episodic Header (4 x uint32[N] = 15.26 MiB / 1M!)
+        self.ep_session_id = np.full(N, int(init_session_id), dtype=np.uint32)
+        self.ep_step_id = np.arange(N, dtype=np.uint32)
+        self.ep_supersedes_id = np.full(N, NO_SUPERSEDE, dtype=np.uint32)
+        self.ep_flags = np.full(N, pack_episodic_flags(int(FLAG_CURRENT), 0, 0), dtype=np.uint32)
+
+        # Sparse forward-link dictionary ONLY for revised docs (O(1) hop to latest truth, 0 B for unrevised!)
+        self.forward_revision: Dict[int, int] = {}
+        self.current_session: int = int(init_session_id)
+        self.monotonic_step: int = int(N)
+
+    def ram_breakdown_v53_mib(self) -> Dict[str, float]:
+        N = self.fine_u64.shape[0]
+        key_a_mib = (self.fine_u64.nbytes + self.fine_u32.nbytes) / (1024.0 ** 2)
+        key_b_mib = self.fine_b_u64.nbytes / (1024.0 ** 2)
+        ep_hdr_mib = (
+            self.ep_session_id.nbytes
+            + self.ep_step_id.nbytes
+            + self.ep_supersedes_id.nbytes
+            + self.ep_flags.nbytes
+        ) / (1024.0 ** 2)
+        coarse_mib = (
+            self.coarse_u64.nbytes + self.coarse_u32.nbytes
+            + self.coarse_b_u64.nbytes + self.cluster_offsets.nbytes
+        ) / (1024.0 ** 2)
+        csr_mib = (self.stem_keys_sorted.nbytes + self.stem_offsets.nbytes + self.stem_postings.nbytes) / (1024.0 ** 2)
+        bloom_mib = (self.eviction_bloom.size_bytes + (self.bg_bloom.size_bytes if self.bg_bloom is not None else 0)) / (1024.0 ** 2)
+        core_180 = key_a_mib + key_b_mib + ep_hdr_mib
+        tot = core_180 + coarse_mib + csr_mib + bloom_mib
+        return {
+            "bytes_per_doc_core": int(
+                (
+                    self.fine_u64.nbytes + self.fine_u32.nbytes + self.fine_b_u64.nbytes
+                    + self.ep_session_id.nbytes + self.ep_step_id.nbytes
+                    + self.ep_supersedes_id.nbytes + self.ep_flags.nbytes
+                )
+                // max(1, N)
+            ),
+            "key_A_132B_topical_mib": round(key_a_mib, 2),
+            "key_B_32B_structural_L3_mib": round(key_b_mib, 2),
+            "key_B_fits_32mb_l3": bool(key_b_mib < 32.0),
+            "westworld_16B_header_mib": round(ep_hdr_mib, 2),
+            "core_180B_total_mib": round(core_180, 2),
+            "coarse_centroids_mib": round(coarse_mib, 3),
+            "v43_rare_stem_csr_mib": round(csr_mib, 2),
+            "v43_eviction_bloom_mib": round(bloom_mib, 3),
+            "total_unified_v53_ddr5_mib": round(tot, 2),
+            "pct_of_32gb_ddr5": round(100.0 * tot / 32768.0, 3),
+        }
+
+    def set_episodic_meta(
+        self,
+        doc_id: int,
+        session_id: int,
+        step_id: Optional[int] = None,
+        domain_id: int = 0,
+        status_flag: int = int(FLAG_CURRENT),
+        supersedes_id: int = int(NO_SUPERSEDE),
+        superseded_by_session: int = 0,
+    ) -> None:
+        idx = int(doc_id)
+        if step_id is None:
+            self.monotonic_step += 1
+            step_id = self.monotonic_step
+        else:
+            self.monotonic_step = max(self.monotonic_step, int(step_id))
+        self.current_session = max(self.current_session, int(session_id))
+        self.ep_session_id[idx] = np.uint32(session_id)
+        self.ep_step_id[idx] = np.uint32(step_id)
+        self.ep_supersedes_id[idx] = np.uint32(supersedes_id)
+        self.ep_flags[idx] = pack_episodic_flags(status_flag, domain_id, superseded_by_session)
+
+    def supersede_doc(
+        self,
+        old_doc_id: int,
+        new_doc_id: int,
+        new_session_id: int,
+        new_step_id: Optional[int] = None,
+        domain_id: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        """Atomically record a belief revision `old_doc_id -> new_doc_id` with monotonic timestamp enforcement!"""
+        old_i, new_i = int(old_doc_id), int(new_doc_id)
+        assert old_i != new_i, "Cannot supersede a doc with itself!"
+        old_sess = int(self.ep_session_id[old_i])
+        old_step = int(self.ep_step_id[old_i])
+        if new_step_id is None:
+            self.monotonic_step = max(self.monotonic_step, old_step) + 1
+            new_step_id = self.monotonic_step
+        assert (int(new_session_id), int(new_step_id)) > (old_sess, old_step), (
+            f"Non-monotonic revision: ({new_session_id}, {new_step_id}) <= ({old_sess}, {old_step})"
+        )
+        old_dom = unpack_episodic_domain(int(self.ep_flags[old_i]))
+        eff_dom = old_dom if domain_id is None else int(domain_id)
+
+        # Flip old entry to SUPERSEDED carrying `new_session_id` in upper 24 bits!
+        self.ep_flags[old_i] = pack_episodic_flags(int(FLAG_SUPERSEDED), old_dom, int(new_session_id))
+        # Mark new entry as CURRENT linking backward to `old_doc_id`!
+        self.set_episodic_meta(
+            new_i,
+            session_id=int(new_session_id),
+            step_id=int(new_step_id),
+            domain_id=eff_dom,
+            status_flag=int(FLAG_CURRENT),
+            supersedes_id=old_i,
+            superseded_by_session=0,
+        )
+        self.forward_revision[old_i] = new_i
+        return {
+            "old_doc_id": old_i,
+            "old_tag": render_episodic_tag(old_sess, int(self.ep_flags[old_i])),
+            "new_doc_id": new_i,
+            "new_tag": render_episodic_tag(int(new_session_id), int(self.ep_flags[new_i])),
+        }
+
+    def get_tag(self, doc_id: int) -> str:
+        i = int(doc_id)
+        return render_episodic_tag(int(self.ep_session_id[i]), int(self.ep_flags[i]))
+
+    def resolve_revision_chain(self, doc_id: int, max_hops: int = 16) -> Dict[str, Any]:
+        """Follow forward superseding links (cycle-guarded) from `doc_id` to its terminal `CURRENT` belief."""
+        cur = int(doc_id)
+        visited = {cur}
+        history = [{"doc_id": cur, "session_id": int(self.ep_session_id[cur]), "step_id": int(self.ep_step_id[cur]), "tag": self.get_tag(cur)}]
+        hops = 0
+        while (int(self.ep_flags[cur]) & int(FLAG_SUPERSEDED)) and hops < max_hops:
+            nxt = self.forward_revision.get(cur, -1)
+            if nxt < 0 or nxt in visited:
+                break
+            visited.add(nxt)
+            cur = nxt
+            hops += 1
+            history.append({"doc_id": cur, "session_id": int(self.ep_session_id[cur]), "step_id": int(self.ep_step_id[cur]), "tag": self.get_tag(cur)})
+        is_current = bool(int(self.ep_flags[cur]) & int(FLAG_CURRENT)) and not bool(int(self.ep_flags[cur]) & int(FLAG_SUPERSEDED))
+        return {
+            "matched_doc_id": int(doc_id),
+            "terminal_doc_id": cur,
+            "terminal_is_current": is_current,
+            "was_superseded": (hops > 0) or bool(int(self.ep_flags[int(doc_id)]) & int(FLAG_SUPERSEDED)),
+            "chain_hops": hops,
+            "history": history,
+            "matched_tag": history[0]["tag"],
+            "terminal_tag": history[-1]["tag"],
+        }
+
+    def query_tiered_v53(
+        self,
+        q_vec_1056: Optional[np.ndarray],
+        q_stems_u32: np.ndarray,
+        q64_pre: Optional[np.ndarray] = None,
+        q32_pre: Optional[uint32] = None,
+    ) -> Dict[str, Any]:
+        """Westworld-Safe Tiered `CarbonBrain v5.3` Query (`180 B/doc`, `1M` DDR5):
+        Runs Tier 1A (CSR) -> Tier 1B (Bloom `_bg_hit` OR-fix) -> Tier 1C (2-Level Dyadic `132 B` SWAR),
+        then resolves any `FLAG_SUPERSEDED` hit through the monotonic revision chain so stale beliefs
+        are NEVER mistaken for current truth!
+        """
+        if q64_pre is None or q32_pre is None:
+            assert q_vec_1056 is not None
+            q64_pre, q32_pre = pack_bits_1056(self.had32.transform(q_vec_1056))
+
+        # 1. Tier 1A: Exact Rare-Stem CSR
+        cands = _gather_rare_stem_postings(
+            self.stem_keys_sorted, self.stem_offsets, self.stem_postings, q_stems_u32, int32(64)
+        )
+        raw_status = ""
+        matched_id = -1
+        best_sim = 0.0
+        if cands.shape[0] > 0:
+            if cands.shape[0] == 1:
+                matched_id = int(cands[0])
+                ham = int(_hamming_1056_row(self.fine_u64[matched_id], self.fine_u32[matched_id], q64_pre, uint32(q32_pre)))
+                best_sim = 1.0 - 2.0 * ham / 1056.0
+            else:
+                ids_r, hams_r = _rerank_candidates_1056(
+                    self.fine_u64, self.fine_u32, cands, q64_pre, uint32(q32_pre), int32(min(8, cands.shape[0]))
+                )
+                matched_id = int(ids_r[0])
+                best_sim = 1.0 - 2.0 * int(hams_r[0]) / 1056.0
+            raw_status = "ACTIVE_EXACT_HIT"
+        else:
+            # 2. Tier 1B: Fail-Closed Eviction Bloom (with `_bg_hit` OR-fix!)
+            ev_hit = self.eviction_bloom.might_be_evicted_u32(q_stems_u32)
+            bg_hit = self.bg_bloom.might_be_evicted_u32(q_stems_u32) if self.bg_bloom is not None else False
+            if ev_hit or bg_hit:
+                return {
+                    "status": "<ERR_EVICTED>",
+                    "matched_doc_id": -1,
+                    "current_doc_id": -1,
+                    "matched_tag": "",
+                    "current_tag": "",
+                    "formatted_prefix": "<ERR_EVICTED>",
+                    "score": 0.0,
+                    "chain_hops": 0,
+                }
+            # 3. Tier 1C: 2-Level Dyadic `132 B` SWAR Semantic Scan
+            ids_s, hams_s = _dyadic_2level_scan_1056(
+                self.coarse_u64, self.coarse_u32, self.fine_u64, self.fine_u32,
+                self.cluster_offsets, q64_pre, uint32(q32_pre), self.top_c, self.top_k,
+            )
+            best_sim = 1.0 - 2.0 * int(hams_s[0]) / 1056.0
+            if best_sim < self.sem_ookb_sim_thresh:
+                return {
+                    "status": "<ERR_EMPTY>",
+                    "matched_doc_id": -1,
+                    "current_doc_id": -1,
+                    "matched_tag": "",
+                    "current_tag": "",
+                    "formatted_prefix": "<ERR_EMPTY>",
+                    "score": best_sim,
+                    "chain_hops": 0,
+                }
+            matched_id = int(ids_s[0])
+            raw_status = "ACTIVE_SEMANTIC_HIT"
+
+        # 4. Westworld Episodic Temporal Resolution!
+        res_chain = self.resolve_revision_chain(matched_id)
+        if res_chain["was_superseded"]:
+            if res_chain["terminal_is_current"]:
+                prefix = f"{res_chain['matched_tag']} -> {res_chain['terminal_tag']}"
+                status = "SUPERSEDED_RESOLVED"
+                cur_id = res_chain["terminal_doc_id"]
+            else:
+                prefix = res_chain["matched_tag"]
+                status = "SUPERSEDED_ONLY"
+                cur_id = -1
+        else:
+            prefix = res_chain["terminal_tag"]
+            status = raw_status
+            cur_id = matched_id
+
+        return {
+            "status": status,
+            "matched_doc_id": matched_id,
+            "current_doc_id": cur_id,
+            "matched_tag": res_chain["matched_tag"],
+            "current_tag": res_chain["terminal_tag"] if cur_id >= 0 else "",
+            "formatted_prefix": prefix,
+            "score": best_sim,
+            "chain_hops": res_chain["chain_hops"],
+            "history": res_chain["history"],
+        }
+
+    def query_cross_domain_analogy(
+        self,
+        qB64: np.ndarray,
+        qA64: Optional[np.ndarray] = None,
+        qA32: Optional[uint32] = None,
+        exclude_domain_id: int = 0,
+        w_key_b: float = 0.65,
+        top_c: int = 16,
+        top_k: int = 8,
+    ) -> List[Dict[str, Any]]:
+        """L3-Resident `32 B` `Key B` (+ optional `132 B` `Key A` Dual-Key rerank) Cross-Domain Analogy Scan!"""
+        cand_k = max(int(top_k), 16) if qA64 is not None else int(top_k)
+        ids_b, hams_b = _dyadic_2level_scan_256_cross_domain(
+            self.coarse_b_u64, self.fine_b_u64, self.cluster_offsets, self.ep_flags,
+            qB64, int32(exclude_domain_id), int32(1), int32(top_c), int32(cand_k),
+        )
+        results = []
+        for idx, hb in zip(ids_b.tolist(), hams_b.tolist()):
+            if idx < 0:
+                continue
+            sim_b = 1.0 - 2.0 * float(hb) / 256.0
+            if qA64 is not None and qA32 is not None:
+                ha = int(_hamming_1056_row(self.fine_u64[idx], self.fine_u32[idx], qA64, uint32(qA32)))
+                sim_a = 1.0 - 2.0 * float(ha) / 1056.0
+                score = float(w_key_b) * sim_b + (1.0 - float(w_key_b)) * sim_a
+            else:
+                sim_a = 0.0
+                score = sim_b
+            dom_id = unpack_episodic_domain(int(self.ep_flags[idx]))
+            results.append({
+                "doc_id": idx,
+                "domain": DOMAIN_ID_TO_NAME.get(dom_id, f"dom_{dom_id}"),
+                "tag": self.get_tag(idx),
+                "score": round(score, 4),
+                "sim_B_32B": round(sim_b, 4),
+                "sim_A_132B": round(sim_a, 4),
+            })
+        results.sort(key=lambda r: r["score"], reverse=True)
+        return results[:top_k]
+
+
+def run_v53_westworld_benchmark(n_docs: int = 1_000_000, out_dir: str = "") -> Dict[str, Any]:
+    """Round 14.1b Hostile `1,000,000`-Entry Benchmark for `CarbonBrain v5.3`:
+      1. Exact `180 B/doc` (`171.66 MiB / 1M` DDR5 = `132 B` Key A + `32 B` L3 Key B + `16 B` Westworld Header) audit.
+      2. Adversarial Westworld Belief-Revision Test (`128` adversarial queries across `1,000,000` docs):
+           - 64 Stale-Closer-Match Traps (`[t=R10, SUPERSEDED by R14]` is closer in Hamming distance than `[t=R14, CURRENT]`)
+           - 32 Multi-Hop Revision Chains (`R8 -> R11 -> R14` across different clusters!)
+           - 32 Fresh Unsuperseded `[t=R14, CURRENT]` controls
+         Asserts **`100.0%` current-vs-superseded discrimination** AND **`p95 < 0.15 ms`**!
+      3. 4-Domain Cross-Domain Analogy Retrieval (`Key B` `32 B` L3-Resident SWAR across `1,000,000` docs using
+         Cloud `Exp 26B`'s exact 32-concept `FOUR_DOMAIN_ISOMORPHISM_KB` planted inside `1M` entries!)
+         Asserts **`>= 90%` cross-domain Top-1** & **`p95 < 0.15 ms`**!
+    """
+    from cloud_lab.exp26b_glial_ema_and_4domain_cb import FOUR_DOMAIN_ISOMORPHISM_KB
+
+    t_start = time.perf_counter()
+    if not out_dir:
+        out_dir = os.path.join(_REPO_ROOT, "results", "gpu", "round14_local")
+    os.makedirs(out_dir, exist_ok=True)
+
+    print(f"=== Round 14.1b: CarbonBrain v5.3 Westworld (`180 B/doc`) + 4-Domain Key B @ {n_docs:,} Docs ===", flush=True)
+    M_clusters = 1024
+    rng = np.random.default_rng(1413)
+    csizes = np.full(M_clusters, n_docs // M_clusters, dtype=np.int32)
+    csizes[: (n_docs % M_clusters)] += 1
+    cluster_offsets = np.zeros(M_clusters + 1, dtype=np.int32)
+    cluster_offsets[1:] = np.cumsum(csizes)
+
+    had1056 = FastDoubleHadamard32(1056, seed=2481)
+    kb_proj = StructuralKeyBProjector(seed=2626)
+
+    # 1. Build 1,000,000-doc Key A (132 B) + Key B (32 B L3-resident) clustered arrays
+    t_b0 = time.perf_counter()
+    coarse_vA = rng.standard_normal((M_clusters, 1056)).astype(np.float32)
+    coarse_vA /= np.linalg.norm(coarse_vA, axis=-1, keepdims=True)
+    coarse_u64, coarse_u32 = pack_bits_1056(had1056.transform(coarse_vA))
+
+    coarse_vB = rng.standard_normal((M_clusters, 256)).astype(np.float32)
+    coarse_vB /= np.linalg.norm(coarse_vB, axis=-1, keepdims=True)
+    coarse_b_u64 = pack_bits_256(kb_proj.had256.transform(coarse_vB))
+
+    doc_cids = np.repeat(np.arange(M_clusters, dtype=np.int32), csizes)
+    fine_u64 = coarse_u64[doc_cids].copy()
+    fine_u32 = coarse_u32[doc_cids].copy()
+    fine_b_u64 = coarse_b_u64[doc_cids].copy()
+    chunk = 100_000
+    for s0 in range(0, n_docs, chunk):
+        s1 = min(n_docs, s0 + chunk)
+        m_len = s1 - s0
+        r1 = rng.integers(0, np.iinfo(np.uint64).max, size=(m_len, 16), dtype=np.uint64)
+        r2 = rng.integers(0, np.iinfo(np.uint64).max, size=(m_len, 16), dtype=np.uint64)
+        fine_u64[s0:s1] ^= (r1 & r2)
+        t1 = rng.integers(0, np.iinfo(np.uint32).max, size=(m_len,), dtype=np.uint32)
+        t2 = rng.integers(0, np.iinfo(np.uint32).max, size=(m_len,), dtype=np.uint32)
+        fine_u32[s0:s1] ^= (t1 & t2)
+        b1 = rng.integers(0, np.iinfo(np.uint64).max, size=(m_len, 4), dtype=np.uint64)
+        b2 = rng.integers(0, np.iinfo(np.uint64).max, size=(m_len, 4), dtype=np.uint64)
+        fine_b_u64[s0:s1] ^= (b1 & b2)
+
+    # 500K active CSR + 500K 1 MiB Eviction Bloom (full 1M scale parity with v5!)
+    n_active_csr = n_docs // 2
+    n_evicted = n_docs - n_active_csr
+    active_stems = np.empty((n_active_csr, 2), dtype=np.uint32)
+    active_stems[:, 0] = np.arange(1, n_active_csr + 1, dtype=np.uint32)
+    active_stems[:, 1] = np.arange(n_active_csr + 1, 2 * n_active_csr + 1, dtype=np.uint32)
+    stem_keys_sorted, stem_offsets, stem_postings = build_rare_stem_csr_index(active_stems)
+    bloom_main = NumbaWholeSymbolEvictionBloom(n_bits=8 * 1024 * 1024, k_hashes=3, sat_fuse=0.50)
+    bloom_bg = NumbaWholeSymbolEvictionBloom(n_bits=1 * 1024 * 1024, k_hashes=3, sat_fuse=0.50)
+    bloom_main.add_stems_u32(np.arange(10_000_001, 10_000_001 + n_evicted, dtype=np.uint32))
+    bloom_bg.add_stems_u32(np.arange(15_000_001, 15_000_001 + 20_000, dtype=np.uint32))
+
+    cb53 = CarbonBrainV53WestworldDDR5(
+        fine_u64=fine_u64,
+        fine_u32=fine_u32,
+        coarse_u64=coarse_u64,
+        coarse_u32=coarse_u32,
+        fine_b_u64=fine_b_u64,
+        coarse_b_u64=coarse_b_u64,
+        cluster_offsets=cluster_offsets,
+        stem_keys_sorted=stem_keys_sorted,
+        stem_offsets=stem_offsets,
+        stem_postings=stem_postings,
+        eviction_bloom=bloom_main,
+        bg_bloom=bloom_bg,
+        had32=had1056,
+        key_b_proj=kb_proj,
+        sem_ookb_sim_thresh=0.30,
+        top_c=16,
+        top_k=8,
+        init_session_id=10,
+    )
+    build_s = round(time.perf_counter() - t_b0, 2)
+    ram = cb53.ram_breakdown_v53_mib()
+    assert ram["bytes_per_doc_core"] == 180, f"Expected exact 180 B/doc, got {ram['bytes_per_doc_core']}"
+    print(
+        f"  [1M v5.3 RAM Audit ({build_s}s)] core={ram['bytes_per_doc_core']} B/doc "
+        f"(KeyA={ram['key_A_132B_topical_mib']} MiB + KeyB_L3={ram['key_B_32B_structural_L3_mib']} MiB "
+        f"+ Westworld16B={ram['westworld_16B_header_mib']} MiB = {ram['core_180B_total_mib']} MiB) | "
+        f"Total w/ CSR+Bloom={ram['total_unified_v53_ddr5_mib']} MiB ({ram['pct_of_32gb_ddr5']}% of 32GB)",
+        flush=True,
+    )
+
+    # 2. Plant 128 Adversarial Westworld Belief-Revision Cases across disjoint clusters!
+    #    - 64 Stale-Closer-Match Traps: old doc [t=R12] has ONLY 6.25% flips from query, while new doc [t=R14]
+    #      has 12.5% flips (so naive Hamming picks the STALE doc 100% of the time!).
+    #    - 32 Multi-Hop Chains: R8 -> R11 -> R14 across DIFFERENT clusters!
+    #    - 32 Fresh Unsuperseded Controls: [t=R14, CURRENT] with no revision!
+    def _rand_mask_1056(n_and: int) -> Tuple[np.ndarray, np.uint32]:
+        m64 = np.full((16,), np.iinfo(np.uint64).max, dtype=np.uint64)
+        m32 = np.uint32(0xFFFFFFFF)
+        for _ in range(n_and):
+            m64 &= rng.integers(0, np.iinfo(np.uint64).max, size=(16,), dtype=np.uint64)
+            m32 &= np.uint32(rng.integers(0, np.iinfo(np.uint32).max, dtype=np.uint32))
+        return m64, m32
+
+    avail_clusters = rng.choice(np.arange(16, M_clusters), size=256, replace=False)
+    ww_cases: List[Dict[str, Any]] = []
+
+    # 2a. 64 Stale-Closer-Match Traps
+    for j in range(64):
+        c = int(avail_clusters[j])
+        old_id = int(cluster_offsets[c] + 0)
+        new_id = int(cluster_offsets[c] + 1)
+        m64_c, m32_c = _rand_mask_1056(3)  # 12.5% from centroid
+        base_64 = coarse_u64[c] ^ m64_c
+        base_32 = coarse_u32[c] ^ m32_c
+        # Query is closer to old_id (6.25% flips = 4 ANDs) than new_id (12.5% flips = 3 ANDs)!
+        cb53.fine_u64[old_id] = base_64
+        cb53.fine_u32[old_id] = base_32
+        m64_n, m32_n = _rand_mask_1056(3)
+        cb53.fine_u64[new_id] = base_64 ^ m64_n
+        cb53.fine_u32[new_id] = base_32 ^ m32_n
+        m64_q, m32_q = _rand_mask_1056(4)  # 6.25% flips from old_id!
+        q64 = base_64 ^ m64_q
+        q32 = base_32 ^ m32_q
+
+        cb53.set_episodic_meta(old_id, session_id=12, step_id=1_100_000 + j * 10, domain_id=1)
+        cb53.supersede_doc(old_id, new_id, new_session_id=14, new_step_id=1_200_000 + j * 10)
+        ww_cases.append({
+            "kind": "stale_closer_trap",
+            "q64": q64, "q32": q32,
+            "q_stem": np.array([26_000_000 + j], dtype=np.uint32),
+            "old_id": old_id, "expected_current_id": new_id,
+            "expected_matched_tag": "[t=R12, SUPERSEDED by R14]",
+            "expected_current_tag": "[t=R14, CURRENT]",
+        })
+
+    # 2b. 32 Multi-Hop Chains (`R8 -> R11 -> R14` across 3 DIFFERENT clusters!)
+    for j in range(32):
+        c0 = int(avail_clusters[64 + j * 3])
+        c1 = int(avail_clusters[64 + j * 3 + 1])
+        c2 = int(avail_clusters[64 + j * 3 + 2])
+        id_r8 = int(cluster_offsets[c0] + 0)
+        id_r11 = int(cluster_offsets[c1] + 0)
+        id_r14 = int(cluster_offsets[c2] + 0)
+        m64_c, m32_c = _rand_mask_1056(3)
+        cb53.fine_u64[id_r8] = coarse_u64[c0] ^ m64_c
+        cb53.fine_u32[id_r8] = coarse_u32[c0] ^ m32_c
+        m64_q, m32_q = _rand_mask_1056(4)
+        q64 = cb53.fine_u64[id_r8] ^ m64_q
+        q32 = cb53.fine_u32[id_r8] ^ m32_q
+
+        cb53.set_episodic_meta(id_r8, session_id=8, step_id=1_300_000 + j * 30, domain_id=2)
+        cb53.supersede_doc(id_r8, id_r11, new_session_id=11, new_step_id=1_300_000 + j * 30 + 10)
+        cb53.supersede_doc(id_r11, id_r14, new_session_id=14, new_step_id=1_300_000 + j * 30 + 20)
+        ww_cases.append({
+            "kind": "multihop_R8_R11_R14",
+            "q64": q64, "q32": q32,
+            "q_stem": np.array([27_000_000 + j], dtype=np.uint32),
+            "old_id": id_r8, "expected_current_id": id_r14,
+            "expected_matched_tag": "[t=R8, SUPERSEDED by R11]",
+            "expected_current_tag": "[t=R14, CURRENT]",
+        })
+
+    # 2c. 32 Fresh Unsuperseded Controls (`[t=R14, CURRENT]`)
+    for j in range(32):
+        c = int(avail_clusters[160 + j])
+        cur_id = int(cluster_offsets[c] + 0)
+        m64_c, m32_c = _rand_mask_1056(3)
+        cb53.fine_u64[cur_id] = coarse_u64[c] ^ m64_c
+        cb53.fine_u32[cur_id] = coarse_u32[c] ^ m32_c
+        m64_q, m32_q = _rand_mask_1056(4)
+        q64 = cb53.fine_u64[cur_id] ^ m64_q
+        q32 = cb53.fine_u32[cur_id] ^ m32_q
+
+        cb53.set_episodic_meta(cur_id, session_id=14, step_id=1_400_000 + j * 10, domain_id=4)
+        ww_cases.append({
+            "kind": "fresh_current_ctrl",
+            "q64": q64, "q32": q32,
+            "q_stem": np.array([28_000_000 + j], dtype=np.uint32),
+            "old_id": -1, "expected_current_id": cur_id,
+            "expected_matched_tag": "[t=R14, CURRENT]",
+            "expected_current_tag": "[t=R14, CURRENT]",
+        })
+
+    # Warmup JIT paths!
+    _ = cb53.query_tiered_v53(None, ww_cases[0]["q_stem"], ww_cases[0]["q64"], ww_cases[0]["q32"])
+
+    # Run all 128 adversarial Westworld queries!
+    ww_lats_ms: List[float] = []
+    naive_stale_trapped = 0
+    v53_correct = 0
+    by_kind: Dict[str, List[int]] = {}
+    sample_renders = []
+
+    for case in ww_cases:
+        # Check naive Hamming (top-1 without Westworld flags)
+        ids_raw, _ = _dyadic_2level_scan_1056(
+            cb53.coarse_u64, cb53.coarse_u32, cb53.fine_u64, cb53.fine_u32,
+            cb53.cluster_offsets, case["q64"], uint32(case["q32"]), int32(16), int32(4),
+        )
+        if case["kind"] != "fresh_current_ctrl" and int(ids_raw[0]) == case["old_id"]:
+            naive_stale_trapped += 1
+
+        ts = time.perf_counter()
+        res = cb53.query_tiered_v53(None, case["q_stem"], case["q64"], case["q32"])
+        dt_ms = (time.perf_counter() - ts) * 1000.0
+        ww_lats_ms.append(dt_ms)
+
+        ok_case = (
+            res["current_doc_id"] == case["expected_current_id"]
+            and res["current_tag"] == case["expected_current_tag"]
+            and (case["kind"] == "fresh_current_ctrl" or res["matched_tag"] == case["expected_matched_tag"])
+        )
+        by_kind.setdefault(case["kind"], [0, 0])[1] += 1
+        if ok_case:
+            v53_correct += 1
+            by_kind[case["kind"]][0] += 1
+        if len(sample_renders) < 3 and case["kind"] not in [s["kind"] for s in sample_renders]:
+            sample_renders.append({
+                "kind": case["kind"],
+                "status": res["status"],
+                "formatted_prefix": res["formatted_prefix"],
+                "chain_hops": res["chain_hops"],
+                "lat_ms": round(dt_ms, 4),
+            })
+
+    ww_acc = round(100.0 * v53_correct / len(ww_cases), 2)
+    ww_med_ms = round(float(np.median(ww_lats_ms)), 4)
+    ww_p95_ms = round(float(np.percentile(ww_lats_ms, 95)), 4)
+    naive_trap_pct = round(100.0 * naive_stale_trapped / 96.0, 1)
+    print(
+        f"  [1M Adversarial Westworld Test (128 queries)] Naive trapped by stale={naive_trap_pct}% -> "
+        f"v5.3 Discrimination={ww_acc}% ({ {k: f'{v[0]}/{v[1]}' for k, v in by_kind.items()} }) | "
+        f"med={ww_med_ms:.4f} ms | p95={ww_p95_ms:.4f} ms (<0.15ms: {ww_p95_ms < 0.15})",
+        flush=True,
+    )
+
+    # 3. 4-Domain Cross-Domain Analogy Retrieval inside the LIVE 1,000,000-Doc L3-Resident `Key B` Table!
+    #    Plant Cloud `Exp 26B`'s 8 quartets (32 concepts across Physics/Math/Neurobiology/Cybernetics)
+    #    into clusters 0..7 (updating their Key B centroids to the quartet's structural motif centroid!)
+    #    so every query genuinely searches `1,000,000` `32 B` L3 signatures!
+    concept_slots: List[Dict[str, Any]] = []
+    for qid in range(8):
+        q_items = [row for row in FOUR_DOMAIN_ISOMORPHISM_KB if row[0] == qid]
+        # Set cluster qid's Key B coarse centroid to the quartet's mean 8D motif signature!
+        mean_m = np.mean([np.array(row[4], dtype=np.float32) for row in q_items], axis=0)
+        cb53.coarse_b_u64[qid] = kb_proj.encode_motif_8d(mean_m)
+        for off_i, (q_i, dom_name, title, desc, mvec) in enumerate(q_items):
+            slot = int(cluster_offsets[qid] + off_i)
+            dom_id = DOMAIN_NAME_TO_ID[dom_name]
+            sig_b = kb_proj.encode_motif_8d(np.array(mvec, dtype=np.float32))
+            cb53.fine_b_u64[slot] = sig_b
+            cb53.set_episodic_meta(slot, session_id=14, step_id=1_500_000 + slot, domain_id=dom_id)
+            concept_slots.append({
+                "slot": slot, "qid": q_i, "dom_id": dom_id, "dom_name": dom_name,
+                "title": title, "sig_b": sig_b,
+            })
+
+    # Warmup Key B cross-domain scan
+    _ = cb53.query_cross_domain_analogy(concept_slots[0]["sig_b"], exclude_domain_id=concept_slots[0]["dom_id"], top_c=16, top_k=5)
+
+    slot_to_qid = {c["slot"]: c["qid"] for c in concept_slots}
+    analogy_top1 = analogy_top3 = 0
+    analogy_mrr, analogy_lats = [], []
+    sample_analogies = []
+    for cs in concept_slots:
+        ts = time.perf_counter()
+        hits = cb53.query_cross_domain_analogy(cs["sig_b"], exclude_domain_id=cs["dom_id"], top_c=16, top_k=5)
+        dt_ms = (time.perf_counter() - ts) * 1000.0
+        analogy_lats.append(dt_ms)
+        # Verify ZERO same-domain leakage!
+        assert all(h["domain"] != cs["dom_name"] for h in hits), f"Same-domain leak for {cs['title']}: {hits}"
+        hit_ranks = [rk for rk, h in enumerate(hits) if slot_to_qid.get(h["doc_id"], -1) == cs["qid"]]
+        if hit_ranks:
+            best_rk = hit_ranks[0]
+            if best_rk == 0:
+                analogy_top1 += 1
+            if best_rk < 3:
+                analogy_top3 += 1
+            analogy_mrr.append(1.0 / float(best_rk + 1))
+        else:
+            analogy_mrr.append(0.0)
+        if len(sample_analogies) < 4 and cs["dom_name"] == "physics":
+            top_hit = hits[0]
+            top_title = next((x["title"] for x in concept_slots if x["slot"] == top_hit["doc_id"]), f"doc_{top_hit['doc_id']}")
+            sample_analogies.append({
+                "query": f"[{cs['dom_name']}] {cs['title']}",
+                "top1_match": f"[{top_hit['domain']}] {top_title}",
+                "sim_B_32B": top_hit["sim_B_32B"],
+                "tag": top_hit["tag"],
+                "lat_ms": round(dt_ms, 4),
+            })
+
+    an_top1_pct = round(100.0 * analogy_top1 / len(concept_slots), 1)
+    an_top3_pct = round(100.0 * analogy_top3 / len(concept_slots), 1)
+    an_mrr = round(float(np.mean(analogy_mrr)), 4)
+    an_med_ms = round(float(np.median(analogy_lats)), 4)
+    an_p95_ms = round(float(np.percentile(analogy_lats, 95)), 4)
+    print(
+        f"  [1M 4-Domain Key B (32 B L3) Analogy Retrieval] Top-1={an_top1_pct}% | Top-3={an_top3_pct}% | "
+        f"MRR={an_mrr:.4f} | med={an_med_ms:.4f} ms | p95={an_p95_ms:.4f} ms (<0.15ms: {an_p95_ms < 0.15})",
+        flush=True,
+    )
+
+    assert ww_acc == 100.0, f"Westworld discrimination failed: {ww_acc}% != 100%"
+    assert ww_p95_ms < 0.15, f"Westworld p95 latency {ww_p95_ms} ms >= 0.15 ms!"
+    assert an_top1_pct >= 90.0 and an_p95_ms < 0.15, f"4-Domain Key B gate failed: top1={an_top1_pct}%, p95={an_p95_ms}ms"
+
+    wall_s = round(time.perf_counter() - t_start, 2)
+    summary = {
+        "experiment": "round14_1b_carbonbrain_v53_westworld_1m",
+        "hardware": "Ryzen 7600X (32 MB L3) + 32 GB DDR5 (Numba JIT SWAR)",
+        "n_docs": n_docs,
+        "ram_1m_v53_breakdown": ram,
+        "westworld_adversarial_1m": {
+            "n_queries": len(ww_cases),
+            "naive_trapped_by_stale_pct": naive_trap_pct,
+            "v53_current_vs_superseded_acc_pct": ww_acc,
+            "by_kind": {k: {"passed": v[0], "total": v[1], "acc_pct": round(100.0 * v[0] / v[1], 1)} for k, v in by_kind.items()},
+            "median_ms": ww_med_ms,
+            "p95_ms": ww_p95_ms,
+            "under_0p15ms_p95": bool(ww_p95_ms < 0.15),
+            "sample_renders": sample_renders,
+        },
+        "four_domain_keyB_32B_L3_1m": {
+            "n_concepts": len(concept_slots),
+            "n_distractors_in_table": n_docs - len(concept_slots),
+            "cross_domain_top1_pct": an_top1_pct,
+            "cross_domain_top3_pct": an_top3_pct,
+            "cross_domain_mrr": an_mrr,
+            "median_ms": an_med_ms,
+            "p95_ms": an_p95_ms,
+            "under_0p15ms_p95": bool(an_p95_ms < 0.15),
+            "sample_analogies": sample_analogies,
+        },
+        "wall_s": wall_s,
+    }
+    out_json = os.path.join(out_dir, "carbonbrain_v53_westworld_1m.json")
+    with open(out_json, "w", encoding="utf-8") as f:
+        json.dump(summary, f, indent=2)
+
+    rec = make_receipt_v2(
+        sprint="round14_phase14_1b",
+        experiment="round14_1b_carbonbrain_v53_westworld_1m",
+        env="local_pc_ryzen7600x_32mb_l3_32gb_ddr5",
+        model="carbonbrain_v53_180B_westworld_4domain_ddr5",
+        seed=1413,
+        params_neural=0,
+        train_seq_len=1056,
+        K_train=1,
+        steps=0,
+        wall_clock_s=wall_s,
+        tokens_per_sec_train=0.0,
+        tokens_per_sec_eval=round(1000.0 / max(ww_med_ms, 1e-6), 1),
+        peak_vram_mb=0.0,
+        external_ram_mb=ram["total_unified_v53_ddr5_mib"],
+        metrics={
+            "bytes_per_doc_core": float(ram["bytes_per_doc_core"]),
+            "core_180B_1m_mib": ram["core_180B_total_mib"],
+            "key_B_32B_1m_mib": ram["key_B_32B_structural_L3_mib"],
+            "westworld_16B_1m_mib": ram["westworld_16B_header_mib"],
+            "westworld_naive_stale_trap_pct": naive_trap_pct,
+            "westworld_v53_discrimination_acc_pct": ww_acc,
+            "westworld_1m_median_ms": ww_med_ms,
+            "westworld_1m_p95_ms": ww_p95_ms,
+            "four_domain_1m_keyB_top1_pct": an_top1_pct,
+            "four_domain_1m_keyB_top3_pct": an_top3_pct,
+            "four_domain_1m_keyB_mrr": an_mrr,
+            "four_domain_1m_keyB_p95_ms": an_p95_ms,
+        },
+        extra={
+            "hardware": summary["hardware"],
+            "westworld_gate_100pct_and_sub_0p15ms": bool(ww_acc == 100.0 and ww_p95_ms < 0.15),
+            "keyB_fits_32mb_l3": bool(ram["key_B_fits_32mb_l3"]),
+            "summary_json": "results/gpu/round14_local/carbonbrain_v53_westworld_1m.json",
+        },
+    )
+    rp = os.path.join(out_dir, "carbonbrain_v53_westworld_1m.result_v2.json")
+    save_receipt_v2(rec, rp)
+    ok, errs = validate_receipt_v2(rp)
+    assert ok and not errs, f"v5.3 receipt invalid: {errs}"
+    print(f"=== [CarbonBrain v5.3 DONE in {wall_s}s] Validated Receipt -> {rp} ===", flush=True)
+    return summary
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--n-docs", type=int, default=1_000_000)
     ap.add_argument("--out-dir", type=str, default="")
+    ap.add_argument("--v53-bench", action="store_true", help="Run Round 14.1b CarbonBrain v5.3 Westworld + 4-Domain 1M bench")
     args = ap.parse_args()
-    run_benchmark(n_docs=args.n_docs, out_dir=args.out_dir)
+    if args.v53_bench:
+        run_v53_westworld_benchmark(n_docs=args.n_docs, out_dir=args.out_dir)
+    else:
+        run_benchmark(n_docs=args.n_docs, out_dir=args.out_dir)

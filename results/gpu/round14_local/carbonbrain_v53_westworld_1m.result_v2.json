@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_phase14_1b",
+  "experiment": "round14_1b_carbonbrain_v53_westworld_1m",
+  "env": "local_pc_ryzen7600x_32mb_l3_32gb_ddr5",
+  "model": "carbonbrain_v53_180B_westworld_4domain_ddr5",
+  "seed": 1413,
+  "params_neural": 0,
+  "params_q15_kb": 0.0,
+  "external_ram_mb": 184.39,
+  "train_seq_len": 1056,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 0.45,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 8984.7,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "bytes_per_doc_core": 180.0,
+    "core_180B_1m_mib": 171.66,
+    "key_B_32B_1m_mib": 30.52,
+    "westworld_16B_1m_mib": 15.26,
+    "westworld_naive_stale_trap_pct": 100.0,
+    "westworld_v53_discrimination_acc_pct": 100.0,
+    "westworld_1m_median_ms": 0.1113,
+    "westworld_1m_p95_ms": 0.1299,
+    "four_domain_1m_keyB_top1_pct": 100.0,
+    "four_domain_1m_keyB_top3_pct": 100.0,
+    "four_domain_1m_keyB_mrr": 1.0,
+    "four_domain_1m_keyB_p95_ms": 0.0691
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "hardware": "Ryzen 7600X (32 MB L3) + 32 GB DDR5 (Numba JIT SWAR)",
+    "westworld_gate_100pct_and_sub_0p15ms": true,
+    "keyB_fits_32mb_l3": true,
+    "summary_json": "results/gpu/round14_local/carbonbrain_v53_westworld_1m.json"
+  }
+}
