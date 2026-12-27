@@ -1,0 +1,101 @@
+{
+  "experiment": "round14_5_track_l4d_exp31b_vainberg_and_rank2_cayley_sod",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "rank2_cayley_sod_unit_proof": {
+    "D": 1056,
+    "fp64_vs_dense_solve_max_diff": 6.94e-17,
+    "fp32_1000_chained_rotations_norm_err": 0.0,
+    "cuda_graph_us_per_step": 38.99,
+    "pass": true
+  },
+  "lm_5m_suite": {
+    "L4d_vainberg_nonrecip_gaba": {
+      "desc": "Vainberg Reciprocity Theorem: Symmetric GABA + Antisymmetric Non-Reciprocal Precession J_sym + J_asym",
+      "params": 5171881,
+      "train_tok_s": 19401.2,
+      "bf16_k1_bpb": 1.8339,
+      "bf16_k2_bpb": 1.836,
+      "bf16_autohalt_bpb": 1.836,
+      "dual_d4_k1_bpb": 1.8427,
+      "dual_d4_k2_bpb": 1.8449,
+      "dual_d4_drift_bpb": 0.0088,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.2026,
+        "english_stem": 2.4608,
+        "python_code": 6.7926,
+        "symbolic_math": 3.7891
+      },
+      "worst_fixed_s0_4domain": -0.0887,
+      "worst_perturbed_s0_4domain": -0.0094,
+      "s2_norm_max_err": 1.19e-07,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "L4e_rank2_cayley_sod_context": {
+      "desc": "Cirno O(D) Rank-2 SO(3g) Cayley Slow Geodesic Context Rotation (0 sqrt) + Vainberg Non-Reciprocal GABA",
+      "params": 5171521,
+      "train_tok_s": 18399.5,
+      "bf16_k1_bpb": 1.8327,
+      "bf16_k2_bpb": 1.8336,
+      "bf16_autohalt_bpb": 1.8336,
+      "dual_d4_k1_bpb": 1.8388,
+      "dual_d4_k2_bpb": 1.8405,
+      "dual_d4_drift_bpb": 0.0061,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.2268,
+        "english_stem": 2.4734,
+        "python_code": 6.8018,
+        "symbolic_math": 3.7767
+      },
+      "worst_fixed_s0_4domain": -0.1084,
+      "worst_perturbed_s0_4domain": -0.0181,
+      "s2_norm_max_err": 1.19e-07,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "L4f_vainberg_cayley_cerebellum": {
+      "desc": "Grand Fusion: Vainberg Non-Reciprocal GABA + O(D) Rank-2 SO(3g) Cayley Context + Cerebellum T(S^2)^H",
+      "params": 5172681,
+      "train_tok_s": 15675.1,
+      "bf16_k1_bpb": 1.832,
+      "bf16_k2_bpb": 1.8295,
+      "bf16_autohalt_bpb": 1.8295,
+      "dual_d4_k1_bpb": 1.8419,
+      "dual_d4_k2_bpb": 1.8389,
+      "dual_d4_drift_bpb": 0.0099,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.1984,
+        "english_stem": 2.4817,
+        "python_code": 6.7722,
+        "symbolic_math": 3.8206
+      },
+      "worst_fixed_s0_4domain": -0.1015,
+      "worst_perturbed_s0_4domain": -0.0063,
+      "s2_norm_max_err": 1.19e-07,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    }
+  },
+  "ood_algo_gpu_suite": {
+    "L4d_vainberg_nonrecip_gaba": {
+      "s3_1x_acc_pct": 61.33,
+      "s3_4x_ood_acc_pct": 39.36,
+      "kv_1x_acc_pct": 99.61,
+      "kv_4x_ood_acc_pct": 83.59
+    },
+    "L4e_rank2_cayley_sod_context": {
+      "s3_1x_acc_pct": 56.54,
+      "s3_4x_ood_acc_pct": 38.4,
+      "kv_1x_acc_pct": 99.22,
+      "kv_4x_ood_acc_pct": 86.72
+    },
+    "L4f_vainberg_cayley_cerebellum": {
+      "s3_1x_acc_pct": 56.45,
+      "s3_4x_ood_acc_pct": 38.76,
+      "kv_1x_acc_pct": 99.61,
+      "kv_4x_ood_acc_pct": 86.33
+    }
+  },
+  "best_dual_d4_arm": "L4e_rank2_cayley_sod_context",
+  "wall_s": 451.1
+}

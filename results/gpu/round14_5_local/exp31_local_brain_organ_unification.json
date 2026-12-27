@@ -1,0 +1,306 @@
+{
+  "experiment": "round14_5_track_l4_exp31_local_brain_organ_unification",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "steps_5m_lm": 650,
+  "local_pc_brain_organ_equations": {
+    "L4a_Cerebellum_TS2": "s_hat_t = Cayley(s_{t-1}, tanh(kappa_h) * (s_{t-2} x s_{t-1})); e_CF(t) = s_hat_t x s_t in so(3); B_cb = g_cf * e_CF + g_pred * s_hat; NE_CF(t) = 1.0 + 0.85 * tanh(w_ne * ReLU(||e_CF|| - ema(||e_CF||) - theta)) >= 1.0",
+    "L4b_Claustrum_Kuramoto_GABA_Thalamus": "Psi_r(t) = EMA_causal(sum_h softmax(W)_{r,h} m_h) in R^3 (R=4, +48 B/block); B_cl = sum_r w_{r,h} (K_sync * Psi_r + K_chiral * (Psi_r x s_h)) + sum_{j!=h} J_{hj} s_j + Thalamic Apical Gate",
+    "L4c_Grand_Unified_TS2": "Single Tangent-Bundle T(S^2)^H Field unifying L4a (Cerebellum + CF-NE) + L4b (Claustrum + GABA + Thalamus)"
+  },
+  "lm_5m_suite": {
+    "c0_v32_control": {
+      "desc": "Locked Spinor C3a v3.2 Control",
+      "params": 5158393,
+      "train_wall_s": 57.6,
+      "train_tok_s": 23109.1,
+      "bf16_k1_bpb": 1.8296,
+      "bf16_k2_bpb": 1.8297,
+      "bf16_k8_bpb": 1.869,
+      "bf16_autohalt_bpb": 1.8297,
+      "bf16_autohalt_avgK": 2.0,
+      "dual_d4_k1_bpb": 1.8351,
+      "dual_d4_k2_bpb": 1.8348,
+      "dual_d4_autohalt_bpb": 1.8348,
+      "dual_d4_drift_bpb": 0.0055,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.2052,
+        "english_stem": 2.4601,
+        "python_code": 6.4361,
+        "symbolic_math": 3.7903
+      },
+      "worst_fixed_s0_4domain": -0.1226,
+      "worst_perturbed_s0_4domain": -0.0259,
+      "worst_layer1_kick_4domain": -0.1536,
+      "all4_dual_lyap_negative": true,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_b3_med": 0.3911,
+      "worst_dead_purity_frac": 0.0053,
+      "head_abs_cos": 0.4999,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "cloud_p1ab_thalamus_gaba": {
+      "desc": "Cloud Exp 29 #1 Winner: Bidirectional Thalamus + Signed GABA (w/ exact diff GPU EMA)",
+      "params": 5165713,
+      "train_wall_s": 68.61,
+      "train_tok_s": 19403.8,
+      "bf16_k1_bpb": 1.8314,
+      "bf16_k2_bpb": 1.8274,
+      "bf16_k8_bpb": 1.8692,
+      "bf16_autohalt_bpb": 1.8274,
+      "bf16_autohalt_avgK": 2.0,
+      "dual_d4_k1_bpb": 1.8394,
+      "dual_d4_k2_bpb": 1.8363,
+      "dual_d4_autohalt_bpb": 1.8363,
+      "dual_d4_drift_bpb": 0.008,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.226,
+        "english_stem": 2.4758,
+        "python_code": 6.4785,
+        "symbolic_math": 3.7691
+      },
+      "worst_fixed_s0_4domain": -0.1126,
+      "worst_perturbed_s0_4domain": -0.0227,
+      "worst_layer1_kick_4domain": -0.1615,
+      "all4_dual_lyap_negative": true,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_b3_med": 0.3935,
+      "worst_dead_purity_frac": 0.0052,
+      "head_abs_cos": 0.4995,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "cloud_p1ab_plus_zb_ne": {
+      "desc": "Cloud P1ab + Zero-Baseline NE >= 1.0 Fix",
+      "params": 5165721,
+      "train_wall_s": 69.16,
+      "train_tok_s": 19247.6,
+      "bf16_k1_bpb": 1.8339,
+      "bf16_k2_bpb": 1.8327,
+      "bf16_k8_bpb": 1.8818,
+      "bf16_autohalt_bpb": 1.8327,
+      "bf16_autohalt_avgK": 2.0,
+      "dual_d4_k1_bpb": 1.8468,
+      "dual_d4_k2_bpb": 1.8464,
+      "dual_d4_autohalt_bpb": 1.8464,
+      "dual_d4_drift_bpb": 0.0129,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.204,
+        "english_stem": 2.4537,
+        "python_code": 6.6358,
+        "symbolic_math": 3.857
+      },
+      "worst_fixed_s0_4domain": -0.1162,
+      "worst_perturbed_s0_4domain": -0.0227,
+      "worst_layer1_kick_4domain": -0.162,
+      "all4_dual_lyap_negative": true,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_b3_med": 0.3948,
+      "worst_dead_purity_frac": 0.0075,
+      "head_abs_cos": 0.4995,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "local_L4a_cerebellum_ts2": {
+      "desc": "Local PC Discovery #1: Cerebellum 2nd-Order Geodesic Forward Model on T(S^2)^H + Climbing-Fiber NE_CF",
+      "params": 5159553,
+      "train_wall_s": 55.51,
+      "train_tok_s": 23979.2,
+      "bf16_k1_bpb": 1.8414,
+      "bf16_k2_bpb": 1.8415,
+      "bf16_k8_bpb": 1.8989,
+      "bf16_autohalt_bpb": 1.8415,
+      "bf16_autohalt_avgK": 2.0,
+      "dual_d4_k1_bpb": 1.8542,
+      "dual_d4_k2_bpb": 1.8553,
+      "dual_d4_autohalt_bpb": 1.8553,
+      "dual_d4_drift_bpb": 0.0128,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.2311,
+        "english_stem": 2.4038,
+        "python_code": 6.6711,
+        "symbolic_math": 3.7032
+      },
+      "worst_fixed_s0_4domain": -0.1087,
+      "worst_perturbed_s0_4domain": -0.0126,
+      "worst_layer1_kick_4domain": -0.1542,
+      "all4_dual_lyap_negative": true,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_b3_med": 0.3937,
+      "worst_dead_purity_frac": 0.009,
+      "head_abs_cos": 0.4996,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "local_L4b_claustrum_kuramoto": {
+      "desc": "Local PC Discovery #2: Claustrum Rank-4 Sakaguchi-Kuramoto Conductor + Signed GABA + Thalamus",
+      "params": 5167297,
+      "train_wall_s": 62.11,
+      "train_tok_s": 21431.5,
+      "bf16_k1_bpb": 1.8257,
+      "bf16_k2_bpb": 1.8231,
+      "bf16_k8_bpb": 1.8785,
+      "bf16_autohalt_bpb": 1.8231,
+      "bf16_autohalt_avgK": 2.0,
+      "dual_d4_k1_bpb": 1.84,
+      "dual_d4_k2_bpb": 1.8368,
+      "dual_d4_autohalt_bpb": 1.8368,
+      "dual_d4_drift_bpb": 0.0143,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.2158,
+        "english_stem": 2.44,
+        "python_code": 6.739,
+        "symbolic_math": 3.8096
+      },
+      "worst_fixed_s0_4domain": -0.1162,
+      "worst_perturbed_s0_4domain": -0.025,
+      "worst_layer1_kick_4domain": -0.1507,
+      "all4_dual_lyap_negative": true,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_b3_med": 0.3977,
+      "worst_dead_purity_frac": 0.0041,
+      "head_abs_cos": 0.4995,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    },
+    "local_L4c_grand_unified_ts2": {
+      "desc": "Local PC Grand Unified Cortico-Cerebellar-Claustral Tangent-Bundle Field (L4a + L4b)",
+      "params": 5168457,
+      "train_wall_s": 72.2,
+      "train_tok_s": 18437.1,
+      "bf16_k1_bpb": 1.8311,
+      "bf16_k2_bpb": 1.8282,
+      "bf16_k8_bpb": 1.8777,
+      "bf16_autohalt_bpb": 1.8282,
+      "bf16_autohalt_avgK": 2.0,
+      "dual_d4_k1_bpb": 1.8421,
+      "dual_d4_k2_bpb": 1.8395,
+      "dual_d4_autohalt_bpb": 1.8395,
+      "dual_d4_drift_bpb": 0.011,
+      "multidomain_bpb": {
+        "wiki_r6_a2a": 2.2358,
+        "english_stem": 2.44,
+        "python_code": 6.788,
+        "symbolic_math": 3.8482
+      },
+      "worst_fixed_s0_4domain": -0.1066,
+      "worst_perturbed_s0_4domain": -0.0171,
+      "worst_layer1_kick_4domain": -0.1498,
+      "all4_dual_lyap_negative": true,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_b3_med": 0.3852,
+      "worst_dead_purity_frac": 0.0059,
+      "head_abs_cos": 0.5001,
+      "selfdiag_v32_defects": 0,
+      "selfdiag_v32_all_green": true
+    }
+  },
+  "ood_algo_gpu_suite": {
+    "c0_v32_control": {
+      "s3_1x_acc_pct": 61.18,
+      "s3_4x_ood_acc_pct": 39.9,
+      "kv_1x_acc_pct": 100.0,
+      "kv_4x_ood_acc_pct": 89.06
+    },
+    "cloud_p1ab_thalamus_gaba": {
+      "s3_1x_acc_pct": 57.13,
+      "s3_4x_ood_acc_pct": 39.17,
+      "kv_1x_acc_pct": 99.61,
+      "kv_4x_ood_acc_pct": 85.94
+    },
+    "cloud_p1ab_plus_zb_ne": {
+      "s3_1x_acc_pct": 64.26,
+      "s3_4x_ood_acc_pct": 41.04,
+      "kv_1x_acc_pct": 100.0,
+      "kv_4x_ood_acc_pct": 83.98
+    },
+    "local_L4a_cerebellum_ts2": {
+      "s3_1x_acc_pct": 58.59,
+      "s3_4x_ood_acc_pct": 39.29,
+      "kv_1x_acc_pct": 99.22,
+      "kv_4x_ood_acc_pct": 86.33
+    },
+    "local_L4b_claustrum_kuramoto": {
+      "s3_1x_acc_pct": 58.54,
+      "s3_4x_ood_acc_pct": 39.95,
+      "kv_1x_acc_pct": 99.22,
+      "kv_4x_ood_acc_pct": 86.33
+    },
+    "local_L4c_grand_unified_ts2": {
+      "s3_1x_acc_pct": 63.53,
+      "s3_4x_ood_acc_pct": 40.95,
+      "kv_1x_acc_pct": 98.44,
+      "kv_4x_ood_acc_pct": 80.86
+    }
+  },
+  "leaderboard_deltas": {
+    "c0_v32_control": {
+      "desc": "Locked Spinor C3a v3.2 Control",
+      "delta_dual_d4_k1_vs_c0": 0.0,
+      "delta_dual_d4_k2_vs_c0": 0.0,
+      "delta_dual_d4_k1_vs_cloud_p1ab": -0.0043,
+      "delta_s3_4x_vs_c0": 0.0,
+      "delta_kv_4x_vs_c0": 0.0,
+      "tok_s_retention_vs_c0_pct": 100.0,
+      "selfdiag_v32_all_green": true
+    },
+    "cloud_p1ab_thalamus_gaba": {
+      "desc": "Cloud Exp 29 #1 Winner: Bidirectional Thalamus + Signed GABA (w/ exact diff GPU EMA)",
+      "delta_dual_d4_k1_vs_c0": 0.0043,
+      "delta_dual_d4_k2_vs_c0": 0.0015,
+      "delta_dual_d4_k1_vs_cloud_p1ab": 0.0,
+      "delta_s3_4x_vs_c0": -0.73,
+      "delta_kv_4x_vs_c0": -3.12,
+      "tok_s_retention_vs_c0_pct": 84.0,
+      "selfdiag_v32_all_green": true
+    },
+    "cloud_p1ab_plus_zb_ne": {
+      "desc": "Cloud P1ab + Zero-Baseline NE >= 1.0 Fix",
+      "delta_dual_d4_k1_vs_c0": 0.0117,
+      "delta_dual_d4_k2_vs_c0": 0.0116,
+      "delta_dual_d4_k1_vs_cloud_p1ab": 0.0074,
+      "delta_s3_4x_vs_c0": 1.14,
+      "delta_kv_4x_vs_c0": -5.08,
+      "tok_s_retention_vs_c0_pct": 83.3,
+      "selfdiag_v32_all_green": true
+    },
+    "local_L4a_cerebellum_ts2": {
+      "desc": "Local PC Discovery #1: Cerebellum 2nd-Order Geodesic Forward Model on T(S^2)^H + Climbing-Fiber NE_CF",
+      "delta_dual_d4_k1_vs_c0": 0.0191,
+      "delta_dual_d4_k2_vs_c0": 0.0205,
+      "delta_dual_d4_k1_vs_cloud_p1ab": 0.0148,
+      "delta_s3_4x_vs_c0": -0.61,
+      "delta_kv_4x_vs_c0": -2.73,
+      "tok_s_retention_vs_c0_pct": 103.8,
+      "selfdiag_v32_all_green": true
+    },
+    "local_L4b_claustrum_kuramoto": {
+      "desc": "Local PC Discovery #2: Claustrum Rank-4 Sakaguchi-Kuramoto Conductor + Signed GABA + Thalamus",
+      "delta_dual_d4_k1_vs_c0": 0.0049,
+      "delta_dual_d4_k2_vs_c0": 0.002,
+      "delta_dual_d4_k1_vs_cloud_p1ab": 0.0006,
+      "delta_s3_4x_vs_c0": 0.05,
+      "delta_kv_4x_vs_c0": -2.73,
+      "tok_s_retention_vs_c0_pct": 92.7,
+      "selfdiag_v32_all_green": true
+    },
+    "local_L4c_grand_unified_ts2": {
+      "desc": "Local PC Grand Unified Cortico-Cerebellar-Claustral Tangent-Bundle Field (L4a + L4b)",
+      "delta_dual_d4_k1_vs_c0": 0.007,
+      "delta_dual_d4_k2_vs_c0": 0.0047,
+      "delta_dual_d4_k1_vs_cloud_p1ab": 0.0027,
+      "delta_s3_4x_vs_c0": 1.05,
+      "delta_kv_4x_vs_c0": -8.2,
+      "tok_s_retention_vs_c0_pct": 79.8,
+      "selfdiag_v32_all_green": true
+    }
+  },
+  "winners": {
+    "best_dual_d4_bpb_arm": "c0_v32_control",
+    "best_all_green_dual_d4_arm": "c0_v32_control",
+    "best_4x_s3_arm": "cloud_p1ab_plus_zb_ne",
+    "best_4x_kv_overwrite_arm": "c0_v32_control"
+  },
+  "peak_vram_mb": 1724.9,
+  "wall_s": 753.5
+}

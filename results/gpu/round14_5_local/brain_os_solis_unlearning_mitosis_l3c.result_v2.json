@@ -1,0 +1,37 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_local",
+  "experiment": "round14_5_track_l3c_solis_oblique_forget_and_auto_mitosis",
+  "env": "local_pc_rtx4060_sm89_real_48m",
+  "model": "spinor_48m_oblique_forget_and_auto_mitosis",
+  "seed": 14539,
+  "params_neural": 48041055,
+  "params_q15_kb": 93830.19,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 192,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 10.52,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "oblique_forget_max_erasure_rel_err": 3.44e-16,
+    "oblique_forget_max_Q_interf": 6.35e-17,
+    "oblique_forget_wiki4_drift_bpb": -0.0001,
+    "oblique_forget_34_linears_ms": 357.15,
+    "auto_mitosis_trigger_cycle": 7.0,
+    "auto_mitosis_u_free_pct": 54.58,
+    "unverified_self_report_rejected_pct": 100.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round14_5_local/brain_os_solis_unlearning_mitosis_l3c.json"
+  }
+}

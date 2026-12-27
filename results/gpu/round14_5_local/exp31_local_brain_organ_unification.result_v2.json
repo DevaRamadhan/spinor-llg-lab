@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_local",
+  "experiment": "round14_5_track_l4_exp31_local_brain_organ_unification",
+  "env": "local_pc_rtx4060_sm89_5m_brain_organ_showdown",
+  "model": "c0_v32_control",
+  "seed": 14531,
+  "params_neural": 5158393,
+  "params_q15_kb": 10074.99,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 650,
+  "wall_clock_s": 753.5,
+  "tokens_per_sec_train": 23109.1,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 1724.9,
+  "metrics": {
+    "c0_dual_d4_k1_bpb": 1.8351,
+    "cloud_p1ab_dual_d4_k1_bpb": 1.8394,
+    "cloud_p1ab_zbne_dual_d4_k1_bpb": 1.8468,
+    "l4a_cerebellum_dual_d4_k1_bpb": 1.8542,
+    "l4b_claustrum_dual_d4_k1_bpb": 1.84,
+    "l4c_unified_dual_d4_k1_bpb": 1.8421,
+    "c0_s3_4x_pct": 39.9,
+    "l4a_cerebellum_s3_4x_pct": 39.29,
+    "l4c_unified_s3_4x_pct": 40.95,
+    "c0_kv_4x_pct": 89.06,
+    "cloud_p1ab_kv_4x_pct": 85.94,
+    "l4a_cerebellum_kv_4x_pct": 86.33,
+    "l4b_claustrum_kv_4x_pct": 86.33,
+    "l4c_unified_kv_4x_pct": 80.86
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.0259,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "best_green_d4_arm": "c0_v32_control",
+    "best_green_selfdiag_all_green": true,
+    "max_s2_norm_err_all_6_arms": 1.19e-07
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "winners": {
+      "best_dual_d4_bpb_arm": "c0_v32_control",
+      "best_all_green_dual_d4_arm": "c0_v32_control",
+      "best_4x_s3_arm": "cloud_p1ab_plus_zb_ne",
+      "best_4x_kv_overwrite_arm": "c0_v32_control"
+    },
+    "summary_json": "results/gpu/round14_5_local/exp31_local_brain_organ_unification.json"
+  }
+}

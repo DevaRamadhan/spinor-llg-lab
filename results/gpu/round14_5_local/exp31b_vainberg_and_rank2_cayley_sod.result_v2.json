@@ -1,0 +1,42 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_local",
+  "experiment": "round14_5_track_l4d_exp31b_vainberg_and_rank2_cayley_sod",
+  "env": "local_pc_rtx4060_sm89_5m_vainberg_cayley",
+  "model": "L4e_rank2_cayley_sod_context",
+  "seed": 14531,
+  "params_neural": 5171521,
+  "params_q15_kb": 10100.63,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 650,
+  "wall_clock_s": 451.1,
+  "tokens_per_sec_train": 18399.5,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "rank2_cayley_sod_us_per_step": 38.99,
+    "rank2_cayley_1000step_norm_err": 0.0,
+    "l4d_vainberg_dual_d4_bpb": 1.8427,
+    "l4e_cayley_ctx_dual_d4_bpb": 1.8388,
+    "l4f_unified_dual_d4_bpb": 1.8419,
+    "l4d_vainberg_s3_4x_pct": 39.36,
+    "l4e_cayley_ctx_s3_4x_pct": 38.4,
+    "l4f_unified_s3_4x_pct": 38.76,
+    "l4d_vainberg_kv_4x_pct": 83.59,
+    "l4e_cayley_ctx_kv_4x_pct": 86.72,
+    "l4f_unified_kv_4x_pct": 86.33
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.0181,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "all_3_arms_selfdiag_green": true
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round14_5_local/exp31b_vainberg_and_rank2_cayley_sod.json"
+  }
+}

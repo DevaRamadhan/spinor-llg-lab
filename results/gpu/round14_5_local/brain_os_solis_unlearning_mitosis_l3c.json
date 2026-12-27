@@ -1,0 +1,97 @@
+{
+  "experiment": "round14_5_track_l3c_solis_oblique_forget_and_auto_mitosis",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "test1_oblique_nullspace_forget_48m": {
+    "n_linears_48m": 34,
+    "wall_ms_all_34_linears": 357.15,
+    "max_target_erasure_rel_err": 3.44e-16,
+    "max_protected_Q_interference": 6.35e-17,
+    "wiki4_bpb_before": 1.5734,
+    "wiki4_bpb_after": 1.5733,
+    "wiki4_bpb_drift": -0.0001,
+    "pass": true
+  },
+  "test2_auto_50pct_mitosis_trigger": {
+    "dim_ker_Q": 180,
+    "threshold_pct": 50.0,
+    "mitosis_fired_at_cycle": 7,
+    "u_free_at_trigger_pct": 54.58,
+    "spawned_rotor_params": 44929,
+    "cycle_trace": [
+      {
+        "cycle": 1,
+        "eff_rank": 17.33,
+        "dim_ker_Q": 180,
+        "u_free_pct": 9.63,
+        "mitosis_triggered": false,
+        "active_specialists": 1
+      },
+      {
+        "cycle": 2,
+        "eff_rank": 33.65,
+        "dim_ker_Q": 180,
+        "u_free_pct": 18.7,
+        "mitosis_triggered": false,
+        "active_specialists": 1
+      },
+      {
+        "cycle": 3,
+        "eff_rank": 48.6,
+        "dim_ker_Q": 180,
+        "u_free_pct": 27.0,
+        "mitosis_triggered": false,
+        "active_specialists": 1
+      },
+      {
+        "cycle": 4,
+        "eff_rank": 62.67,
+        "dim_ker_Q": 180,
+        "u_free_pct": 34.82,
+        "mitosis_triggered": false,
+        "active_specialists": 1
+      },
+      {
+        "cycle": 5,
+        "eff_rank": 75.68,
+        "dim_ker_Q": 180,
+        "u_free_pct": 42.04,
+        "mitosis_triggered": false,
+        "active_specialists": 1
+      },
+      {
+        "cycle": 6,
+        "eff_rank": 87.31,
+        "dim_ker_Q": 180,
+        "u_free_pct": 48.51,
+        "mitosis_triggered": false,
+        "active_specialists": 1
+      },
+      {
+        "cycle": 7,
+        "eff_rank": 98.24,
+        "dim_ker_Q": 180,
+        "u_free_pct": 54.58,
+        "mitosis_triggered": true,
+        "active_specialists": 2
+      },
+      {
+        "cycle": 8,
+        "eff_rank": 108.49,
+        "dim_ker_Q": 180,
+        "u_free_pct": 60.27,
+        "mitosis_triggered": false,
+        "active_specialists": 2
+      }
+    ],
+    "pass": true
+  },
+  "test3_unconditional_self_report_rejection": {
+    "n_adversarial_unverified_self_reports": 10,
+    "unverified_rejected_pct": 100.0,
+    "verified_admitted_pct": 100.0,
+    "unverified_only_batch_weight_delta": 0.0,
+    "pass": true
+  },
+  "all_3_pass": true,
+  "wall_s": 10.52
+}
