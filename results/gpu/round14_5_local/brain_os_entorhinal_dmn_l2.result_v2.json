@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_local",
+  "experiment": "round14_5_track_l2_neural_entorhinal_keyB_and_rem_dmn",
+  "env": "local_pc_rtx4060_ryzen7600x_real_48m",
+  "model": "neural_entorhinal_273k_keyB_real48m_plus_rem",
+  "seed": 14520,
+  "params_neural": 273104,
+  "params_q15_kb": 533.41,
+  "external_ram_mb": 30.52,
+  "train_seq_len": 112,
+  "K_train": 1,
+  "steps": 260,
+  "wall_clock_s": 34.76,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 292.6,
+  "metrics": {
+    "keyA_132B_frozen48m_top1_pct": 31.2,
+    "zero_param_pdom_loqo_top1_pct": 40.6,
+    "zero_param_pdom_loqo_top3_pct": 65.6,
+    "zero_param_pdom_loqo_trap_pct": 18.8,
+    "real48m_single_basis_loqo_naive_top1_pct": 18.8,
+    "real48m_single_basis_loqo_pdom_top1_pct": 15.6,
+    "real48m_single_basis_loqo_pdom_top3_pct": 21.9,
+    "real48m_unseen_para_pdom_top1_pct": 75.0,
+    "real48m_unseen_para_pdom_top3_pct": 96.9,
+    "swar_1m_l3_real48m_top1_pct": 75.0,
+    "swar_1m_l3_real48m_top3_pct": 96.9,
+    "swar_1m_l3_p95_ms": 0.0537,
+    "rem_top12_precision_pct": 75.0,
+    "cooling_oracle_true_verified_pct": 100.0,
+    "cooling_oracle_false_rejected_pct": 100.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round14_5_local/brain_os_entorhinal_dmn_l2.json"
+  }
+}

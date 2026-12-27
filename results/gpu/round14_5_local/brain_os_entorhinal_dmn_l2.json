@@ -1,0 +1,178 @@
+{
+  "experiment": "round14_5_track_l2_neural_entorhinal_keyB_and_rem_dmn",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9) + Ryzen 7600X (32 MB L3) / 32 GB DDR5",
+  "zero_oracle_zero_lexicon_verified": true,
+  "honest_audit_note_vs_cloud_exp30a": "CRITICAL HOSTILE CATCH ON CLOUD EXP 30A: (1) Exp 30A used a synthetic keyword-stemmed encoder (_STRUCT_LEXICON_GROUPS) rather than real frozen 48M weights; (2) Exp 30A stacked held-out outputs from 8 independent random-seed fold projectors (seed=30100+q_ho) into one 32x32 matrix, inflating cross-quartet orthogonality via random basis rotation! Track L2a fixes BOTH: uses REAL frozen 48M Layer-3 1056D embeddings with ZERO oracle/lexicon AND evaluates EVERY fold inside ONE consistent single-projector basis!",
+  "key_A_132B_frozen48m_baseline": {
+    "cross_domain_top1_pct": 31.2,
+    "cross_domain_top3_pct": 59.4,
+    "cross_domain_mrr": 0.488,
+    "unmasked_same_domain_trap_pct": 31.2
+  },
+  "l2a_real48m_base_s42": {
+    "projector_params": 273104,
+    "zero_param_pdom_perp_loqo_132B": {
+      "cross_domain_top1_pct": 40.6,
+      "cross_domain_top3_pct": 65.6,
+      "cross_domain_mrr": 0.5711,
+      "unmasked_same_domain_trap_pct": 18.8
+    },
+    "strict_single_basis_unseen_quartet_loqo_naive": {
+      "cross_domain_top1_pct": 18.8,
+      "cross_domain_top3_pct": 21.9,
+      "cross_domain_mrr": 0.3495,
+      "unmasked_same_domain_trap_pct": 12.5
+    },
+    "strict_single_basis_unseen_quartet_loqo_pdom_perp": {
+      "cross_domain_top1_pct": 15.6,
+      "cross_domain_top3_pct": 21.9,
+      "cross_domain_mrr": 0.328,
+      "unmasked_same_domain_trap_pct": 18.8
+    },
+    "strict_single_basis_unseen_paraphrase_transfer_pdom_perp": {
+      "cross_domain_top1_pct": 75.0,
+      "cross_domain_top3_pct": 96.9,
+      "cross_domain_mrr": 0.856,
+      "unmasked_same_domain_trap_pct": 6.2
+    }
+  },
+  "l2a_real48m_v31c_agent": {
+    "projector_params": 273104,
+    "zero_param_pdom_perp_loqo_132B": {
+      "cross_domain_top1_pct": 40.6,
+      "cross_domain_top3_pct": 62.5,
+      "cross_domain_mrr": 0.5634,
+      "unmasked_same_domain_trap_pct": 9.4
+    },
+    "strict_single_basis_unseen_quartet_loqo_naive": {
+      "cross_domain_top1_pct": 25.0,
+      "cross_domain_top3_pct": 34.4,
+      "cross_domain_mrr": 0.4174,
+      "unmasked_same_domain_trap_pct": 15.6
+    },
+    "strict_single_basis_unseen_quartet_loqo_pdom_perp": {
+      "cross_domain_top1_pct": 21.9,
+      "cross_domain_top3_pct": 21.9,
+      "cross_domain_mrr": 0.3637,
+      "unmasked_same_domain_trap_pct": 18.8
+    },
+    "strict_single_basis_unseen_paraphrase_transfer_pdom_perp": {
+      "cross_domain_top1_pct": 75.0,
+      "cross_domain_top3_pct": 90.6,
+      "cross_domain_mrr": 0.8339,
+      "unmasked_same_domain_trap_pct": 6.2
+    }
+  },
+  "l2a_1m_l3_swar_integration": {
+    "n_docs": 1000000,
+    "keyB_l3_mib": 30.52,
+    "cross_domain_top1_pct": 75.0,
+    "cross_domain_top3_pct": 96.9,
+    "cross_domain_mrr": 0.8542,
+    "median_ms": 0.0473,
+    "p95_ms": 0.0537,
+    "under_0p15ms_p95": true
+  },
+  "l2b_offline_rem_dmn_and_oracle": {
+    "phi_homeo_trigger": {
+      "phi_homeo": 0.36125,
+      "needs_offline_action": true,
+      "dominant_drive": "epistemic_rem_drive",
+      "terms": {
+        "lyap_fixed_drive": 0.0,
+        "lyap_perturbed_drive": 0.0,
+        "purity_heal_drive": 0.0,
+        "shy_quant_heal_drive": 0.0,
+        "epistemic_rem_drive": 0.36125
+      }
+    },
+    "rem_high_keyB_low_keyA_top12_precision_pct": 75.0,
+    "cooling_oracle_true_verified_pct": 100.0,
+    "cooling_oracle_false_rejected_pct": 100.0,
+    "timeout_adversary_killed_cleanly": true,
+    "oracle_cases": [
+      {
+        "case": "iso_llg_lyapunov_contraction",
+        "expected_true": true,
+        "verified": true,
+        "reason": "VERIFIED",
+        "wall_ms": 81.19,
+        "desc": "LLG Gilbert Damping (Physics) <-> Lyapunov Contraction Certificate (Math)"
+      },
+      {
+        "case": "iso_cayley_so3_geodesic",
+        "expected_true": true,
+        "verified": true,
+        "reason": "VERIFIED",
+        "wall_ms": 72.09,
+        "desc": "SU(2) Cayley Spinor Rotation (Physics) <-> SO(3) Lie Geodesic Flow (Math)"
+      },
+      {
+        "case": "iso_dentate_sc049_orthogonality",
+        "expected_true": true,
+        "verified": true,
+        "reason": "VERIFIED",
+        "wall_ms": 71.35,
+        "desc": "Dentate Gyrus Pattern Separation (Neuro) <-> Two-Pass Gram-Schmidt Null-Space (Math)"
+      },
+      {
+        "case": "iso_d4_sphere_packing_2x",
+        "expected_true": true,
+        "verified": true,
+        "reason": "VERIFIED",
+        "wall_ms": 8.92,
+        "desc": "Close-Packed Brillouin Geometry (Physics) <-> Conway-Sloane D4 Checkerboard Lattice (Math)"
+      },
+      {
+        "case": "iso_dm_chiral_nonabelian_stdp",
+        "expected_true": true,
+        "verified": true,
+        "reason": "VERIFIED",
+        "wall_ms": 71.23,
+        "desc": "Dzyaloshinskii-Moriya Chiral Exchange (Physics) <-> Asymmetric Causal STDP (Neuro)"
+      },
+      {
+        "case": "false_commuting_chiral_rotations",
+        "expected_true": false,
+        "verified": false,
+        "reason": "REJECTED(rc=1)",
+        "wall_ms": 69.29,
+        "desc": "Claim: SO(3) rotations commute like bag-of-words averages"
+      },
+      {
+        "case": "false_positive_lyap_contraction",
+        "expected_true": false,
+        "verified": false,
+        "reason": "REJECTED(rc=1)",
+        "wall_ms": 7.66,
+        "desc": "Claim: Positive Lyapunov exponent (+0.16) stabilizes trajectories"
+      },
+      {
+        "case": "false_cubic_beats_d4_density",
+        "expected_true": false,
+        "verified": false,
+        "reason": "REJECTED(rc=1)",
+        "wall_ms": 7.45,
+        "desc": "Claim: Z^4 cubic lattice packs tighter than D_4 checkerboard"
+      },
+      {
+        "case": "false_unprojected_zero_forgetting",
+        "expected_true": false,
+        "verified": false,
+        "reason": "REJECTED(rc=1)",
+        "wall_ms": 64.41,
+        "desc": "Claim: Unprojected gradient along protected basis Q has zero interference"
+      },
+      {
+        "case": "false_infinite_loop_timeout_guard",
+        "expected_true": false,
+        "verified": false,
+        "reason": "REJECTED(TIMEOUT_KILLED)",
+        "wall_ms": 1501.88,
+        "desc": "Adversarial non-terminating hypothesis (must be killed cleanly by bounded <=5s timeout!)"
+      }
+    ]
+  },
+  "peak_vram_mb": 292.6,
+  "wall_s": 34.76
+}

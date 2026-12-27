@@ -1,0 +1,100 @@
+{
+  "experiment": "round14_5_track_l3_lifelong_shy_and_direct_sum_neurogenesis",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "l3a_real48m_5cycle_da_rpe_shy": {
+    "base_wiki4_bpb": 1.5734,
+    "base_weight_kurtosis_k4": 0.2725,
+    "base_dual_d4_weight_mse": 0.0001832,
+    "n_protected_body_linears": 34,
+    "n_cycles": 5,
+    "arms": {
+      "vanilla_sc049": {
+        "cum_2d_subspace_interference": 2.42e-08,
+        "wiki4_bpb_after_5cycles": 1.5754,
+        "wiki4_bpb_drift_vs_base": 0.002,
+        "wiki4_dual_d4_bpb_after": 1.5985,
+        "wiki4_dual_d4_drift": 0.0231,
+        "mean_5cycle_hard_loss": 0.0345,
+        "final_all5_hard_loss_bf16": 0.2096,
+        "final_all5_hard_loss_dual_d4": 0.2159,
+        "final_weight_kurtosis_k4": 0.2629,
+        "final_dual_d4_weight_mse": 0.0001851,
+        "hard_loss_by_cycle": [
+          0.0344,
+          0.0382,
+          0.0375,
+          0.0333,
+          0.0292
+        ]
+      },
+      "sc049_plus_da_rpe": {
+        "cum_2d_subspace_interference": 2.47e-08,
+        "wiki4_bpb_after_5cycles": 1.5736,
+        "wiki4_bpb_drift_vs_base": 0.0002,
+        "wiki4_dual_d4_bpb_after": 1.5946,
+        "wiki4_dual_d4_drift": 0.021,
+        "mean_5cycle_hard_loss": 0.0141,
+        "final_all5_hard_loss_bf16": 0.2443,
+        "final_all5_hard_loss_dual_d4": 0.2556,
+        "final_weight_kurtosis_k4": 0.2622,
+        "final_dual_d4_weight_mse": 0.0001859,
+        "hard_loss_by_cycle": [
+          0.0134,
+          0.0091,
+          0.0198,
+          0.0176,
+          0.0106
+        ]
+      },
+      "sc049_da_rpe_plus_nullspace_shy": {
+        "cum_2d_subspace_interference": 2.17e-08,
+        "wiki4_bpb_after_5cycles": 1.5713,
+        "wiki4_bpb_drift_vs_base": -0.0021,
+        "wiki4_dual_d4_bpb_after": 1.5732,
+        "wiki4_dual_d4_drift": 0.0019,
+        "mean_5cycle_hard_loss": 0.0153,
+        "final_all5_hard_loss_bf16": 0.1818,
+        "final_all5_hard_loss_dual_d4": 0.1896,
+        "final_weight_kurtosis_k4": -0.0317,
+        "final_dual_d4_weight_mse": 0.0001069,
+        "hard_loss_by_cycle": [
+          0.0146,
+          0.0104,
+          0.0194,
+          0.0183,
+          0.0139
+        ]
+      }
+    },
+    "all_arms_zero_forgetting_sub_1e5": true,
+    "da_rpe_beats_vanilla_hard_mastery": true,
+    "shy_reduces_kurtosis_vs_da_only": true,
+    "shy_reduces_d4_weight_mse_vs_da_only": true
+  },
+  "l3b_direct_sum_neurogenesis_and_pruning": {
+    "specialist_1_heads": [
+      0,
+      1
+    ],
+    "specialist_2_heads": [
+      2,
+      3
+    ],
+    "specialist_2_params": 44929,
+    "block3_grad_leak_sp1": 0.0,
+    "block3_grad_leak_sp2": 0.0,
+    "mutual_grad_crosstalk_sp2_to_sp1": 0.0,
+    "mutual_grad_crosstalk_sp1_to_sp2": 0.0,
+    "forward_crosstalk_base_lm_max_diff": 0.0,
+    "forward_crosstalk_sp1_max_diff": 0.0,
+    "sp1_h12_ood_acc_pct": 100.0,
+    "sp1_h12_avg_k": 14.0,
+    "sp2_h12_ood_acc_pct": 100.0,
+    "sp2_h12_avg_k": 14.0,
+    "post_prune_base_lm_restore_diff": 0.0,
+    "post_prune_sp1_restore_diff": 0.0,
+    "bit_exact_zero_leak_and_prune_pass": true
+  },
+  "peak_vram_mb": 1388.0,
+  "wall_s": 30.5
+}

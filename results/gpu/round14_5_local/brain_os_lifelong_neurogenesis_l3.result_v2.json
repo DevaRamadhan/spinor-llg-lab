@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_5_stage14_5a_local",
+  "experiment": "round14_5_track_l3_lifelong_shy_and_direct_sum_neurogenesis",
+  "env": "local_pc_rtx4060_sm89_real_48m",
+  "model": "spinor_48m_sc049_da_rpe_shy_plus_2rotor_direct_sum",
+  "seed": 14533,
+  "params_neural": 48041055,
+  "params_q15_kb": 93830.19,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 192,
+  "K_train": 1,
+  "steps": 50,
+  "wall_clock_s": 30.5,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 1388.0,
+  "metrics": {
+    "l3a_vanilla_hard_5c_loss": 0.0345,
+    "l3a_da_rpe_hard_5c_loss": 0.0141,
+    "l3a_shy_hard_5c_loss": 0.0153,
+    "l3a_shy_cum_2d_interf": 2.17e-08,
+    "l3a_shy_wiki4_drift_bpb": -0.0021,
+    "l3a_da_rpe_k4": 0.2622,
+    "l3a_shy_k4": -0.0317,
+    "l3a_da_rpe_d4_w_mse": 0.0001859,
+    "l3a_shy_d4_w_mse": 0.0001069,
+    "l3b_blk3_grad_leak_sp2": 0.0,
+    "l3b_mutual_crosstalk_grad": 0.0,
+    "l3b_sp1_h12_acc_pct": 100.0,
+    "l3b_sp2_h12_acc_pct": 100.0,
+    "l3b_post_prune_restore_diff": 0.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round14_5_local/brain_os_lifelong_neurogenesis_l3.json"
+  }
+}
