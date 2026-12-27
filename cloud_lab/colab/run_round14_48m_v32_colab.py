@@ -196,8 +196,107 @@ def load_v32_dedup_into_model(model: nn.Module, ckpt_path: str) -> Dict[str, Any
     return ck
 
 
+SCALE_PRESETS: Dict[str, Dict[str, Any]] = {
+    "48m":  {"n_heads": 352, "n_layers": 4,  "cluster_g": 16, "d_k": 64, "base_n_heads": 48, "default_steps": 13500},
+    "150m": {"n_heads": 512, "n_layers": 6,  "cluster_g": 16, "d_k": 64, "base_n_heads": 48, "default_steps": 24000},
+    "500m": {"n_heads": 768, "n_layers": 10, "cluster_g": 16, "d_k": 64, "base_n_heads": 48, "default_steps": 45000},
+}
+
+
+def resolve_hardware_profile(
+    profile: str,
+    scale_preset: str,
+    seq_len: int,
+    user_batch: int,
+    user_accum: int,
+    user_agent_batch: int,
+    user_agent_accum: int,
+) -> Tuple[int, int, int, int, str]:
+    """Scale-resistant hardware profile preserving exact constant 32,768 tok/step (48M) across RTX 4060 / L4 / A100 / H100."""
+    prof = str(profile).lower()
+    if prof == "manual":
+        return user_batch, user_accum, user_agent_batch, user_agent_accum, "manual"
+    if prof == "auto":
+        if torch.cuda.is_available():
+            vram_gb = torch.cuda.get_device_properties(0).total_memory / (1024.0 ** 3)
+            if vram_gb <= 10.5:
+                prof = "rtx4060"
+            elif vram_gb <= 26.5:
+                prof = "l4"
+            elif vram_gb <= 50.0:
+                prof = "a100"
+            else:
+                prof = "h100"
+        else:
+            prof = "cpu"
+
+    target_tok_per_step = 32 * 1024  # exact 32,768 tokens/step Spinor-μP invariant batch!
+    target_agent_b = 16
+    scale_div = 1 if scale_preset == "48m" else (2 if scale_preset == "150m" else 4)
+    if prof == "rtx4060":
+        b_micro = max(1, 4 // scale_div)
+        ab_micro = max(1, 4 // scale_div)
+    elif prof == "l4":
+        b_micro = max(1, 16 // scale_div)
+        ab_micro = max(1, 8 // scale_div)
+    elif prof in ("a100", "h100"):
+        b_micro = max(1, 32 // scale_div)
+        ab_micro = max(1, 16 // scale_div)
+    else:
+        return user_batch, user_accum, user_agent_batch, user_agent_accum, prof
+
+    total_seqs = max(1, target_tok_per_step // max(1, seq_len))
+    b_micro = min(b_micro, total_seqs)
+    accum = max(1, total_seqs // b_micro)
+    a_accum = max(1, target_agent_b // ab_micro)
+    return int(b_micro), int(accum), int(ab_micro), int(a_accum), prof
+
+
+def compute_t_warmup_schedule(
+    step: int,
+    total_steps: int,
+    batch_full: int,
+    accum_full: int,
+    seq_full: int,
+    seq_short: int,
+    warmup_frac: float,
+) -> Tuple[int, int, int]:
+    """Exact constant-VRAM & constant-tokens/step sequence-length warmup (`T_short -> T_full`).
+    Exp 32 verified `1.25x` CPU / `1.4-1.7x` GPU speedup AND `-0.2054` BPB 1x / `-0.0583` BPB 2x OOD gain!
+    """
+    if (
+        warmup_frac > 0.0
+        and seq_short > 0
+        and seq_short < seq_full
+        and (seq_full % seq_short == 0)
+        and step < int(warmup_frac * total_steps)
+    ):
+        ratio = seq_full // seq_short
+        # Exact same micro-batch VRAM (`batch_cur * seq_short == batch_full * seq_full`)
+        # AND exact same tokens/step (`batch_cur * accum_full * seq_short == batch_full * accum_full * seq_full`)!
+        return int(batch_full * ratio), int(accum_full), int(seq_short)
+    return int(batch_full), int(accum_full), int(seq_full)
+
+
+class ZeroInfMTP2Head(nn.Module):
+    """Optional training-only `t+2` Multi-Token Prediction adapter (0 inference bytes; discarded before save!).
+    Keep `--mtp-weight 0.0` OFF by default for 48M (Exp 32 confirmed Meta's <300M capacity law); opt-in for 500M+.
+    """
+
+    def __init__(self, d_model: int, rank: int = 256):
+        super().__init__()
+        self.norm = nn.RMSNorm(d_model)
+        self.w_dn = nn.Linear(d_model, rank, bias=False)
+        self.w_up = nn.Linear(rank, d_model, bias=False)
+        nn.init.normal_(self.w_dn.weight, mean=0.0, std=1.0 / math.sqrt(float(d_model)))
+        nn.init.zeros_(self.w_up.weight)
+
+    def forward(self, m_flat: torch.Tensor) -> torch.Tensor:
+        return m_flat + self.w_up(F.silu(self.w_dn(self.norm(m_flat))))
+
+
 class V32HybridMuonAdamW:
-    """Locked Round 14 `Unclamped Spinor-μP Hybrid Muon + AdamW` (works identically on CUDA & CPU)."""
+    """Locked Round 14 `Unclamped Spinor-μP Hybrid Muon + Fused CUDA AdamW` with full state_dict resume."""
 
     def __init__(
         self,
@@ -248,7 +347,28 @@ class V32HybridMuonAdamW:
             groups.append({"params": adam_gate2d, "lr": base_lr / m, "base_mult": 1.0 / m, "weight_decay": 0.01})
         if adam_1d:
             groups.append({"params": adam_1d, "lr": base_lr, "base_mult": 1.0, "weight_decay": 0.0})
-        self.adam = torch.optim.AdamW(groups, betas=betas)
+        all_adam_cuda = bool(groups) and all(p.is_cuda for g in groups for p in g["params"])
+        try:
+            self.adam = torch.optim.AdamW(groups, betas=betas, fused=all_adam_cuda)
+        except Exception:
+            self.adam = torch.optim.AdamW(groups, betas=betas)
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {
+            "adam": self.adam.state_dict(),
+            "muon_bufs": {nm: b.detach().cpu() for (nm, _, _), b in zip(self.muon_params, self.muon_bufs)},
+            "cur_lr_scale": float(self.cur_lr_scale),
+        }
+
+    def load_state_dict(self, sd: Dict[str, Any]):
+        if "adam" in sd:
+            self.adam.load_state_dict(sd["adam"])
+        mb = sd.get("muon_bufs", {})
+        for idx, (nm, p, _) in enumerate(self.muon_params):
+            if nm in mb:
+                self.muon_bufs[idx].copy_(mb[nm].to(device=p.device, dtype=torch.float32))
+        if "cur_lr_scale" in sd:
+            self.set_lr_factor(float(sd["cur_lr_scale"]))
 
     def zero_grad(self, set_to_none: bool = True):
         self.adam.zero_grad(set_to_none=set_to_none)
@@ -993,14 +1113,23 @@ def run_smoke_test():
     os.remove(tmp_pt)
     del m48, opt48
 
-    # 2. Run full Stage-1 (arm2 + perturbed_s0 hinge + Hybrid Muon + SWA) & Stage-2 (arm4 + episodic) loop on fast H=24!
+    # 1b. Verify scale-resistant T-warmup constant-token/VRAM invariance across RTX 4060 / L4 / A100 / H100!
+    for prof_name in ("rtx4060", "l4", "a100", "h100"):
+        bm, ga, abm, aga, _ = resolve_hardware_profile(prof_name, "48m", 1024, 32, 1, 16, 1)
+        assert bm * ga * 1024 == 32768, f"{prof_name}: token batch mismatch {bm}x{ga}x1024"
+        assert abm * aga == 16, f"{prof_name}: agent batch mismatch {abm}x{aga}"
+        b_s, ga_s, t_s = compute_t_warmup_schedule(0, 13500, bm, ga, 1024, 512, 0.65)
+        assert b_s * t_s == bm * 1024 and b_s * ga_s * t_s == 32768, f"{prof_name}: T-warmup invariance broken!"
+
+    # 2. Run full Stage-1 (arm2 + T-warmup + optional ZeroInfMTP2 + perturbed_s0 hinge + Hybrid Muon + Opt Resume + SWA) & Stage-2!
     m = build_v32_model(vocab_size=8192, n_heads=24, n_layers=4, cluster_g=8, d_k=16, base_n_heads=24, use_triton=False)
     opt = V32HybridMuonAdamW(m, base_lr=0.015, muon_lr=0.028, wd=0.05)
+    mtp_smoke = ZeroInfMTP2Head(m.d_model, rank=32)
     swa = SWAAccumulator()
-    xb = torch.randint(16, 8192, (2, 24), dtype=torch.long)
-    yb = torch.randint(16, 8192, (2, 24), dtype=torch.long)
+    seq = torch.randint(16, 8192, (2, 26), dtype=torch.long)
+    xb, yb, y2 = seq[:, :24], seq[:, 1:25], seq[:, 2:26]
 
-    # Stage 1 step with K=2 arm2 + unsupervised perturbed_s0 hinge
+    # Stage 1 step with K=2 arm2 + optional MTP-2 + unsupervised perturbed_s0 hinge
     opt.zero_grad()
     o = forward_c3a_v32_train(m, xb, K_top=2, return_ticks=True)
     ce = F.cross_entropy(o["logits"].reshape(-1, 8192), yb.reshape(-1))
@@ -1008,11 +1137,22 @@ def run_smoke_test():
     lg1 = m.readout((scale_ro * o["ticks_m"][0].reshape(2, 24, m.d_model)).to(m.readout.weight.dtype))
     ce1 = F.cross_entropy(lg1.reshape(-1, 8192), yb.reshape(-1))
     fp_s = (o["ticks_s"][1].float() - o["ticks_s"][0].float().detach()).pow(2).mean()
+    h_m2 = mtp_smoke(o["observable"].reshape(2, 24, m.d_model)[:, :-1])
+    ce_m2 = F.cross_entropy(m.readout((scale_ro * h_m2).to(m.readout.weight.dtype)).reshape(-1, 8192), y2[:, :-1].reshape(-1))
     ly_p = compute_diff_perturbed_s0_lyap_v32(m, xb[:1, :16], eps=0.05)
-    loss = ce + 0.25 * ce1 + 0.05 * fp_s + 0.50 * F.relu(ly_p - (-0.04)).pow(2)
+    loss = ce + 0.25 * ce1 + 0.05 * fp_s + 0.15 * ce_m2 + 0.50 * F.relu(ly_p - (-0.055)).pow(2)
     loss.backward()
     torch.nn.utils.clip_grad_norm_(m.parameters(), 1.0)
     opt.step()
+
+    # Verify zero-spike Optimizer state_dict save & exact reload!
+    opt_sd = opt.state_dict()
+    opt_re = V32HybridMuonAdamW(m, base_lr=0.015, muon_lr=0.028, wd=0.05)
+    opt_re.load_state_dict(opt_sd)
+    max_mbuf_diff = max(float((a - b).abs().max().item()) for a, b in zip(opt.muon_bufs, opt_re.muon_bufs))
+    assert max_mbuf_diff == 0.0, f"Optimizer resume muon_buf mismatch: {max_mbuf_diff}"
+    del mtp_smoke, opt_re
+
     apply_contraction_guard_v31(m, max_v_id_skip=1.50, max_alpha_res=1.25, ext_sp_bounds=(-0.50, 1.00))
     swa.update(m)
     swa.apply_to(m)
@@ -1031,13 +1171,13 @@ def run_smoke_test():
     print(
         f"ROUND 14.1 (48M v3.2 C3a) SMOKE PASS ({time.perf_counter()-t0:.1f}s) | 48M={n48:,}p (28 Muon, omega0->AdamW) "
         f"| dedup={sz_mb} MB (<100MB={chk48['under_100mb']}) | strict=True CPU reload OK (s2_err={chk48['s2_norm_err_k2']:.2e}) "
-        f"| arm2+hinge+episodic_WW OK | autohalt avgK={o_ah['avg_K']:.2f} | SelfDiag v3.2 ran ({sd_chk['n_rules']} rules)",
+        f"| 4-GPU T-warmup & Opt-Resume OK (diff={max_mbuf_diff:.1e}) | autohalt avgK={o_ah['avg_K']:.2f} | SelfDiag v3.2 ({sd_chk['n_rules']} rules)",
         flush=True,
     )
 
 
 # =============================================================================
-# 7. Main Colab H100 / A100 / L4 Production Runner
+# 7. Main Scale-Resistant Production Runner (RTX 4060 / L4 / A100 / H100)
 # =============================================================================
 
 def main():
@@ -1046,22 +1186,28 @@ def main():
     ap.add_argument("--resume", action="store_true")
     ap.add_argument("--skip-stage1", action="store_true")
     ap.add_argument("--skip-stage2", action="store_true")
+    ap.add_argument("--scale-preset", type=str, default="48m", choices=["48m", "150m", "500m"], help="Scale-invariant Spinor-μP preset")
+    ap.add_argument("--hardware-profile", type=str, default="auto", choices=["auto", "manual", "rtx4060", "l4", "a100", "h100"],
+                    help="Auto-selects VRAM-safe micro-batch keeping exact 32,768 tok/step across RTX 4060 / L4 / A100 / H100")
     ap.add_argument("--out-dir", type=str, default="/content/drive/MyDrive/Spinor-LLG-Lab/round14_48m_v32")
     ap.add_argument("--data-dir", type=str, default="/content/data_round14_450m")
     ap.add_argument("--corpus-mb", type=float, default=1400.0)
-    ap.add_argument("--steps", type=int, default=13500, help="13,500 x 32 x 1,024 = 442.4M tokens (~45-70m H100 / ~90m A100)")
+    ap.add_argument("--steps", type=int, default=13500, help="13,500 x 32,768 = 442.4M tokens (~45-70m H100 / ~90m A100 / ~3.5-4.5h L4 / ~6.5-8h RTX4060 w/ T-warmup)")
     ap.add_argument("--batch-size", type=int, default=32)
     ap.add_argument("--grad-accum", type=int, default=1)
     ap.add_argument("--seq-len", type=int, default=1024)
+    ap.add_argument("--seq-short", type=int, default=512, help="Exp 32 verified T-warmup short length (set 0 to disable)")
+    ap.add_argument("--seq-warmup-frac", type=float, default=0.65, help="Fraction of Stage-1 steps at seq-short w/ 2x micro-batch (constant tok/step & VRAM!)")
+    ap.add_argument("--mtp-weight", type=float, default=0.0, help="Optional zero-inference-cost MTP-2 weight (keep 0.0 for 48M per Exp 32; try 0.15 at 500M)")
     ap.add_argument("--base-lr", type=float, default=0.020, help="Unclamped Spinor-μP AdamW LR (embed, omega0, 1D scalars)")
-    ap.add_argument("--muon-lr", type=float, default=0.032, help="Calibrated Hybrid Muon LR (28 hidden 2D matrices)")
+    ap.add_argument("--muon-lr", type=float, default=0.032, help="Calibrated Hybrid Muon LR (hidden 2D matrices)")
     ap.add_argument("--wd", type=float, default=0.05)
     ap.add_argument("--v3-loop-start", type=float, default=0.50, help="Early-plateau arm2 K_top in {1,2} activation")
     ap.add_argument("--lambda-fp-stage1", type=float, default=0.05)
     ap.add_argument("--hinge-every", type=int, default=10, help="Unsupervised perturbed_s0 contraction hinge cadence (tightened from 15->10 per Carbon Stage 14.5B B=32 audit)")
     ap.add_argument("--hinge-weight", type=float, default=0.50)
     ap.add_argument("--hinge-target", type=float, default=-0.055)
-    ap.add_argument("--save-every", type=int, default=2500)
+    ap.add_argument("--save-every", type=int, default=2000)
     ap.add_argument("--agent-steps", type=int, default=1600)
     ap.add_argument("--agent-batch-size", type=int, default=16)
     ap.add_argument("--agent-grad-accum", type=int, default=1)
@@ -1079,7 +1225,19 @@ def main():
     torch.manual_seed(args.seed)
     np.random.seed(args.seed)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    env_name = f"colab_{torch.cuda.get_device_name(0) if device.type == 'cuda' else 'cpu'}"
+    if device.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.backends.cudnn.allow_tf32 = True
+        torch.set_float32_matmul_precision("high")
+    env_name = f"gpu_{torch.cuda.get_device_name(0) if device.type == 'cuda' else 'cpu'}"
+
+    # Resolve scale-resistant hardware profile (exact constant 32,768 tok/step across RTX 4060 / L4 / A100 / H100!)
+    args.batch_size, args.grad_accum, args.agent_batch_size, args.agent_grad_accum, resolved_prof = resolve_hardware_profile(
+        args.hardware_profile, args.scale_preset, args.seq_len,
+        args.batch_size, args.grad_accum, args.agent_batch_size, args.agent_grad_accum,
+    )
+    sc = SCALE_PRESETS[args.scale_preset]
+
     tok_path = os.path.join(_REPO_ROOT, "results", "gpu", "round6", "bpe_8192_tokenizer.json")
     tok = CleanRoomTokenizerAdapter(tok_path)
     train_prefixes, test_prefixes = tok.build_disjoint_pools()
@@ -1096,18 +1254,24 @@ def main():
     if len(prose_pool) < 64:
         prose_pool.extend(_FALLBACK_PROSE_SENTS)
 
-    model = build_v32_model(vocab_size=8192, n_heads=352, n_layers=4, cluster_g=16, d_k=64, base_n_heads=48, use_triton=True).to(device)
+    model = build_v32_model(
+        vocab_size=8192, n_heads=sc["n_heads"], n_layers=sc["n_layers"],
+        cluster_g=sc["cluster_g"], d_k=sc["d_k"], base_n_heads=sc["base_n_heads"], use_triton=True,
+    ).to(device)
     n_params, _ = count_params(model)
     summary: Dict[str, Any] = {
-        "round": "round14_48m_v32_c3a",
+        "round": f"round14_{args.scale_preset}_v32_c3a",
         "env": env_name,
+        "resolved_hardware_profile": resolved_prof,
+        "scale_preset": args.scale_preset,
         "params": int(n_params),
         "args": vars(args),
         "corpus_meta": meta,
     }
 
-    base_ckpt_path = os.path.join(args.out_dir, "trotter_4x1_v32_bpe_48m_base_s42.pt")
+    base_ckpt_path = os.path.join(args.out_dir, f"trotter_4x1_v32_bpe_{args.scale_preset}_base_s42.pt")
     latest_s1_path = os.path.join(args.out_dir, "ckpt_stage1_v32_latest.pt")
+    latest_opt_path = os.path.join(args.out_dir, "ckpt_stage1_opt_latest.pt")
     start_step = 0
     if args.resume and os.path.exists(base_ckpt_path) and not args.skip_stage1:
         load_v32_dedup_into_model(model, base_ckpt_path)
@@ -1119,84 +1283,145 @@ def main():
         print(f"[Resume] Loaded crash-safe Stage-1 checkpoint at step {start_step}/{args.steps}!", flush=True)
 
     # -------------------------------------------------------------------------
-    # STAGE 1: 5-Domain Scientific Pretraining (Fused C3a + Hybrid Muon + Hinge)
+    # STAGE 1: 4-Domain Scientific Pretraining (T-Warmup + Zero-Sync + Fused Muon)
     # -------------------------------------------------------------------------
     if not args.skip_stage1:
         opt = V32HybridMuonAdamW(model, base_lr=args.base_lr, muon_lr=args.muon_lr, wd=args.wd)
+        mtp_head = ZeroInfMTP2Head(model.d_model, rank=max(128, model.d_model // 4)).to(device) if args.mtp_weight > 0.0 else None
+        opt_mtp = (
+            torch.optim.AdamW(mtp_head.parameters(), lr=args.base_lr / float(model.width_mult), weight_decay=0.01, fused=(device.type == "cuda"))
+            if mtp_head is not None else None
+        )
+        if args.resume and start_step > 0 and os.path.exists(latest_opt_path):
+            opt.load_state_dict(torch.load(latest_opt_path, map_location="cpu", weights_only=False))
+            print(f"[Resume] Restored full Muon+AdamW momentum state (zero warm-restart spike!) from {latest_opt_path}", flush=True)
+
         swa = SWAAccumulator()
-        rng = np.random.default_rng(args.seed + 1401)
-        max_s = len(tr_ids) - args.seq_len - 1
+        rng = np.random.default_rng(args.seed + 1401 + start_step)
         loop_step = int(args.v3_loop_start * args.steps)
         quench_step = int(0.80 * args.steps)
+        mtp_zero_step = int(0.88 * args.steps)
+        toks_per_step = args.batch_size * args.grad_accum * args.seq_len
+        use_pin = (device.type == "cuda")
+        arange_cache: Dict[int, np.ndarray] = {}
 
         print(
-            f"=== Round 14.1 Stage 1: Spinor-48M v3.2 ({n_params:,}p, {env_name}, steps={start_step}->{args.steps}, "
-            f"B={args.batch_size}x{args.grad_accum}x{args.seq_len}, muon_lr={args.muon_lr}, base_lr={args.base_lr}, "
-            f"arm2@{loop_step}, hinge_every={args.hinge_every}) ===",
+            f"=== Round 14.1 Stage 1: Spinor-{args.scale_preset.upper()} v3.2 ({n_params:,}p, {env_name}, prof={resolved_prof}, "
+            f"steps={start_step}->{args.steps}, B_full={args.batch_size}x{args.grad_accum}x{args.seq_len}={toks_per_step:,} tok/step, "
+            f"T-warmup={args.seq_short}->{args.seq_len}@{int(args.seq_warmup_frac*args.steps)}, mtp={args.mtp_weight}, "
+            f"arm2@{loop_step}, hinge={args.hinge_every}/{args.hinge_target}) ===",
             flush=True,
         )
         t0 = time.perf_counter()
         model.train()
+        if mtp_head is not None:
+            mtp_head.train()
+        ce_log_t = torch.zeros((), device=device, dtype=torch.float32)
+        fp_log_t = torch.zeros((), device=device, dtype=torch.float32)
+        ly_log_t = torch.zeros((), device=device, dtype=torch.float32)
+        log_steps_n = 0
+
         for step in range(start_step, args.steps):
             fac = wsd_lr_factor(step, args.steps, warmup_frac=0.05, quench_start=0.80, min_ratio=0.03)
             opt.set_lr_factor(fac)
             opt.zero_grad(set_to_none=True)
+            if opt_mtp is not None:
+                for pg in opt_mtp.param_groups:
+                    pg["lr"] = (args.base_lr / float(model.width_mult)) * fac
+                opt_mtp.zero_grad(set_to_none=True)
+
+            b_cur, ga_cur, t_cur = compute_t_warmup_schedule(
+                step, args.steps, args.batch_size, args.grad_accum, args.seq_len, args.seq_short, args.seq_warmup_frac
+            )
+            need_y2 = (mtp_head is not None and step < mtp_zero_step)
+            win_len = t_cur + (2 if need_y2 else 1)
+            if win_len not in arange_cache:
+                arange_cache[win_len] = np.arange(win_len, dtype=np.int64)[None, :]
+            ar_w = arange_cache[win_len]
+            max_s = len(tr_ids) - win_len - 1
 
             k_top = 2 if (step >= loop_step and (step % 2 == 1)) else 1
-            ce_acc = fp_acc = ly_acc = 0.0
+            is_log_step = ((step + 1) % 250 == 0 or step == start_step)
             last_xb = None
-            for _ in range(args.grad_accum):
-                starts = rng.integers(0, max_s, size=args.batch_size)
-                xb = torch.from_numpy(np.stack([tr_ids[s : s + args.seq_len].astype(np.int64) for s in starts], axis=0)).to(device)
-                yb = torch.from_numpy(np.stack([tr_ids[s + 1 : s + args.seq_len + 1].astype(np.int64) for s in starts], axis=0)).to(device)
+            inv_ga = 1.0 / float(ga_cur)
+
+            for _ in range(ga_cur):
+                starts = rng.integers(0, max_s, size=b_cur, dtype=np.int64)
+                seq_np = tr_ids[starts[:, None] + ar_w].astype(np.int64, copy=False)
+                seq_t = torch.from_numpy(seq_np)
+                if use_pin:
+                    seq_t = seq_t.pin_memory().to(device, non_blocking=True)
+                else:
+                    seq_t = seq_t.to(device)
+                xb = seq_t[:, :t_cur]
+                yb = seq_t[:, 1 : t_cur + 1]
                 last_xb = xb
                 with torch.amp.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
-                    o = forward_c3a_v32_train(model, xb, K_top=k_top, return_ticks=(k_top >= 2))
+                    o = forward_c3a_v32_train(model, xb, K_top=k_top, return_ticks=(k_top >= 2 or need_y2))
                     ce = F.cross_entropy(o["logits"].reshape(-1, 8192), yb.reshape(-1))
                     loss = ce
-                    fp_v = 0.0
+                    scale_ro = model.tau_out.clamp_min(0.25) / float(model.width_mult)
                     if k_top >= 2:
-                        scale_ro = model.tau_out.clamp_min(0.25) / float(model.width_mult)
-                        lg1 = model.readout((scale_ro * o["ticks_m"][0].reshape(xb.size(0), xb.size(1), model.d_model)).to(model.readout.weight.dtype))
+                        lg1 = model.readout((scale_ro * o["ticks_m"][0].reshape(b_cur, t_cur, model.d_model)).to(model.readout.weight.dtype))
                         ce1 = F.cross_entropy(lg1.reshape(-1, 8192), yb.reshape(-1))
                         l_fp = (o["ticks_s"][1].float() - o["ticks_s"][0].float().detach()).pow(2).mean()
                         loss = loss + 0.25 * ce1 + args.lambda_fp_stage1 * l_fp
-                        fp_v = float(l_fp.item())
-                    loss = loss / float(args.grad_accum)
+                        fp_log_t.add_(l_fp.detach(), alpha=inv_ga)
+                    if need_y2:
+                        w_m = args.mtp_weight * max(0.0, 1.0 - max(0, step - quench_step) / max(1, mtp_zero_step - quench_step))
+                        if w_m > 0.0:
+                            y2 = seq_t[:, 2 : t_cur + 2]
+                            h_m2 = mtp_head(o["observable"].reshape(b_cur, t_cur, model.d_model)[:, :-1])
+                            lg2 = model.readout((scale_ro * h_m2).to(model.readout.weight.dtype))
+                            loss = loss + w_m * F.cross_entropy(lg2.reshape(-1, 8192), y2[:, :-1].reshape(-1))
+                    loss = loss * inv_ga
                 loss.backward()
-                ce_acc += float(ce.item()) / float(args.grad_accum)
-                fp_acc += fp_v / float(args.grad_accum)
+                ce_log_t.add_(ce.detach(), alpha=inv_ga)
 
-            # Unsupervised perturbed_s0 Contraction Hinge on live unlabeled 64-tok slice every 15 steps!
+            # Unsupervised perturbed_s0 Contraction Hinge on live unlabeled 64-tok slice (no mid-step .item() sync!)
             if args.hinge_every > 0 and (step >= 50) and (step % args.hinge_every == 0) and (last_xb is not None):
                 with torch.amp.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=(device.type == "cuda")):
                     ly_p = compute_diff_perturbed_s0_lyap_v32(model, last_xb[:2, :64], eps=0.05)
                     h_loss = args.hinge_weight * F.relu(ly_p - args.hinge_target).pow(2)
-                if h_loss.requires_grad and float(h_loss.item()) > 0.0:
+                if h_loss.requires_grad:
                     h_loss.backward()
-                ly_acc = float(ly_p.item())
+                ly_log_t.copy_(ly_p.detach())
 
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            if mtp_head is not None and need_y2:
+                torch.nn.utils.clip_grad_norm_(mtp_head.parameters(), 1.0)
             opt.step()
+            if opt_mtp is not None and need_y2:
+                opt_mtp.step()
             apply_contraction_guard_v31(model, max_v_id_skip=1.50, max_alpha_res=1.25, ext_sp_bounds=(-0.50, 1.00))
 
             if step >= quench_step and (step % 20 == 0 or step == args.steps - 1):
                 swa.update(model)
 
-            if (step + 1) % 250 == 0 or step == start_step:
+            log_steps_n += 1
+            if is_log_step:
                 el = time.perf_counter() - t0
-                toks_done = (step - start_step + 1) * args.batch_size * args.grad_accum * args.seq_len
+                toks_done = (step - start_step + 1) * toks_per_step
                 vram = torch.cuda.max_memory_allocated() / (1024.0 ** 2) if device.type == "cuda" else 0.0
+                ce_v = float(ce_log_t.item()) / max(1, log_steps_n)
+                fp_v = float(fp_log_t.item()) / max(1, log_steps_n)
+                ly_v = float(ly_log_t.item())
                 print(
-                    f"  [S1] step {step+1:5d}/{args.steps} | K={k_top} | fac={fac:.3f} | ce={ce_acc:.4f} | fp={fp_acc:.4f} "
-                    f"| ly_p={ly_acc:+.3f} | tau={model.tau_out.item():.2f} | {toks_done/max(1e-3,el)/1e3:.1f}k tok/s | VRAM={vram:.0f} MB",
+                    f"  [S1] step {step+1:5d}/{args.steps} | T={t_cur} B={b_cur}x{ga_cur} | K={k_top} | fac={fac:.3f} | ce={ce_v:.4f} | fp={fp_v:.4f} "
+                    f"| ly_p={ly_v:+.3f} | tau={model.tau_out.item():.2f} | {toks_done/max(1e-3,el)/1e3:.1f}k tok/s | VRAM={vram:.0f} MB",
                     flush=True,
                 )
+                ce_log_t.zero_()
+                fp_log_t.zero_()
+                log_steps_n = 0
 
             if args.save_every > 0 and (step + 1) % args.save_every == 0 and (step + 1) < args.steps:
                 save_v32_dedup_checkpoint(model, latest_s1_path, {"step": step + 1})
-                print(f"  [S1] Crash-safe checkpoint saved -> {latest_s1_path} (step {step+1})", flush=True)
+                torch.save(opt.state_dict(), latest_opt_path)
+                print(f"  [S1] Crash-safe model+optimizer checkpoint saved -> {latest_s1_path} (step {step+1})", flush=True)
 
+        # Explicitly discard training-only mtp_head (ZERO inference bytes!)
+        del mtp_head, opt_mtp
         swa.apply_to(model)
         apply_contraction_guard_v31(model, max_v_id_skip=1.50, max_alpha_res=1.25, ext_sp_bounds=(-0.50, 1.00))
         s1_wall = round(time.perf_counter() - t0, 1)

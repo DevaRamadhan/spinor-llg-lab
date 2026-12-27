@@ -1,0 +1,250 @@
+{
+  "experiment": "exp32_scale_resistant_training_accelerators",
+  "part_a_chunkwise_wy_backward": {
+    "fp64_vs_seq_fwd_max_err": 2.5e-16,
+    "fp64_vs_seq_grad_errs": {
+      "dQ": 5.55e-16,
+      "dK": 4.44e-16,
+      "dV": 6.66e-16,
+      "d_beta": 6.66e-16,
+      "d_gamma": 8.88e-16
+    },
+    "fp64_collinear_slow_gamma_fwd_err": 1.94e-16,
+    "fp64_collinear_slow_gamma_grad_err": 2.66e-15,
+    "fp64_autograd_gradcheck_passed": true,
+    "fp32_48m_geometry_C32_T128_fwd_err": 6.71e-08,
+    "fp32_48m_geometry_C32_T128_max_grad_err": 5.36e-07,
+    "cpu_seq_ms_T128": 101.07,
+    "cpu_wy_ms_T128": 8.8,
+    "cpu_wy_speedup_x": 11.49,
+    "pass": true
+  },
+  "part_b_ab_h24": {
+    "A0_baseline": {
+      "arm": "A0_baseline_T64",
+      "n_heads": 24,
+      "params_inference": 233225,
+      "tokens_trained": 51200,
+      "wall_s": 67.16,
+      "bf16_1x_bpb": {
+        "wiki": 3.3249,
+        "code": 2.3024,
+        "math": 3.2748,
+        "mean": 2.9674
+      },
+      "bf16_2x_ood_bpb": {
+        "wiki": 3.2109,
+        "code": 2.3622,
+        "math": 3.2513,
+        "mean": 2.9415
+      },
+      "dual_d4_1x_bpb": {
+        "wiki": 3.3272,
+        "code": 2.3088,
+        "math": 3.28,
+        "mean": 2.972
+      },
+      "dual_d4_2x_ood_bpb": {
+        "wiki": 3.2143,
+        "code": 2.3794,
+        "math": 3.2613,
+        "mean": 2.9517
+      },
+      "d4_drift_1x": 0.0046,
+      "lyap_fixed_s0": -0.1399,
+      "lyap_perturbed_s0": -0.0004
+    },
+    "A1_t_warmup": {
+      "arm": "A1_t_warmup_32to64",
+      "n_heads": 24,
+      "params_inference": 233225,
+      "tokens_trained": 51200,
+      "wall_s": 53.81,
+      "bf16_1x_bpb": {
+        "wiki": 3.3587,
+        "code": 2.1352,
+        "math": 2.7847,
+        "mean": 2.7595
+      },
+      "bf16_2x_ood_bpb": {
+        "wiki": 3.2661,
+        "code": 2.3472,
+        "math": 3.0342,
+        "mean": 2.8825
+      },
+      "dual_d4_1x_bpb": {
+        "wiki": 3.3546,
+        "code": 2.1402,
+        "math": 2.805,
+        "mean": 2.7666
+      },
+      "dual_d4_2x_ood_bpb": {
+        "wiki": 3.2667,
+        "code": 2.3543,
+        "math": 3.0593,
+        "mean": 2.8934
+      },
+      "d4_drift_1x": 0.0071,
+      "lyap_fixed_s0": -0.145,
+      "lyap_perturbed_s0": -0.0005
+    },
+    "A2_mtp2": {
+      "arm": "A2_mtp2_zero_inf",
+      "n_heads": 24,
+      "params_inference": 233225,
+      "tokens_trained": 51200,
+      "wall_s": 62.87,
+      "bf16_1x_bpb": {
+        "wiki": 3.3415,
+        "code": 2.4085,
+        "math": 3.422,
+        "mean": 3.0573
+      },
+      "bf16_2x_ood_bpb": {
+        "wiki": 3.214,
+        "code": 2.5567,
+        "math": 3.4417,
+        "mean": 3.0708
+      },
+      "dual_d4_1x_bpb": {
+        "wiki": 3.3522,
+        "code": 2.431,
+        "math": 3.4397,
+        "mean": 3.0743
+      },
+      "dual_d4_2x_ood_bpb": {
+        "wiki": 3.2143,
+        "code": 2.5781,
+        "math": 3.4625,
+        "mean": 3.085
+      },
+      "d4_drift_1x": 0.017,
+      "lyap_fixed_s0": -0.157,
+      "lyap_perturbed_s0": -0.0195
+    },
+    "A3_combined": {
+      "arm": "A3_t_warmup_plus_mtp2",
+      "n_heads": 24,
+      "params_inference": 233225,
+      "tokens_trained": 51200,
+      "wall_s": 54.62,
+      "bf16_1x_bpb": {
+        "wiki": 3.3298,
+        "code": 2.4707,
+        "math": 3.1368,
+        "mean": 2.9791
+      },
+      "bf16_2x_ood_bpb": {
+        "wiki": 3.2383,
+        "code": 2.5606,
+        "math": 3.331,
+        "mean": 3.0433
+      },
+      "dual_d4_1x_bpb": {
+        "wiki": 3.3357,
+        "code": 2.4753,
+        "math": 3.1475,
+        "mean": 2.9862
+      },
+      "dual_d4_2x_ood_bpb": {
+        "wiki": 3.2418,
+        "code": 2.5674,
+        "math": 3.3444,
+        "mean": 3.0512
+      },
+      "d4_drift_1x": 0.0071,
+      "lyap_fixed_s0": -0.1475,
+      "lyap_perturbed_s0": -0.0063
+    },
+    "t_warmup_speedup_x": 1.248,
+    "deltas_dual_d4_1x_vs_a0": {
+      "A1": -0.2054,
+      "A2": 0.1023,
+      "A3": 0.0142
+    },
+    "deltas_dual_d4_2x_ood_vs_a0": {
+      "A1": -0.0583,
+      "A2": 0.1333,
+      "A3": 0.0995
+    }
+  },
+  "part_b_width_scale_h48": {
+    "W0_H48_baseline": {
+      "arm": "W0_H48_baseline",
+      "n_heads": 48,
+      "params_inference": 771833,
+      "tokens_trained": 30720,
+      "wall_s": 57.73,
+      "bf16_1x_bpb": {
+        "wiki": 3.4065,
+        "code": 3.2375,
+        "math": 3.9257,
+        "mean": 3.5232
+      },
+      "bf16_2x_ood_bpb": {
+        "wiki": 3.2773,
+        "code": 3.2142,
+        "math": 3.9323,
+        "mean": 3.4746
+      },
+      "dual_d4_1x_bpb": {
+        "wiki": 3.405,
+        "code": 3.2374,
+        "math": 3.9335,
+        "mean": 3.5253
+      },
+      "dual_d4_2x_ood_bpb": {
+        "wiki": 3.2774,
+        "code": 3.2128,
+        "math": 3.9341,
+        "mean": 3.4748
+      },
+      "d4_drift_1x": 0.0021,
+      "lyap_fixed_s0": -0.197,
+      "lyap_perturbed_s0": -0.0399
+    },
+    "W1_H48_twarmup_mtp2": {
+      "arm": "W1_H48_twarmup_mtp2",
+      "n_heads": 48,
+      "params_inference": 771833,
+      "tokens_trained": 30720,
+      "wall_s": 50.12,
+      "bf16_1x_bpb": {
+        "wiki": 3.4835,
+        "code": 2.9927,
+        "math": 3.9864,
+        "mean": 3.4875
+      },
+      "bf16_2x_ood_bpb": {
+        "wiki": 3.338,
+        "code": 3.1013,
+        "math": 4.0857,
+        "mean": 3.5083
+      },
+      "dual_d4_1x_bpb": {
+        "wiki": 3.4841,
+        "code": 2.9964,
+        "math": 3.9898,
+        "mean": 3.4901
+      },
+      "dual_d4_2x_ood_bpb": {
+        "wiki": 3.3389,
+        "code": 3.1002,
+        "math": 4.0892,
+        "mean": 3.5094
+      },
+      "d4_drift_1x": 0.0026,
+      "lyap_fixed_s0": -0.1837,
+      "lyap_perturbed_s0": -0.0375
+    },
+    "h48_speedup_x": 1.152,
+    "h48_delta_dual_d4_1x": -0.0352,
+    "h48_delta_dual_d4_2x_ood": 0.0346
+  },
+  "decisions": {
+    "chunkwise_wy_backward_verified": true,
+    "t_warmup_default_enabled": true,
+    "mtp2_default_enabled": false
+  },
+  "wall_clock_s": 346.31
+}
