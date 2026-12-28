@@ -1,0 +1,511 @@
+{
+  "experiment": "exp34b_language_mastery_stress_test_48m",
+  "wall_s": 102.0,
+  "summary_metrics": {
+    "mean_distinct2_K2_greedy": 0.576,
+    "mean_distinct2_K2_creative": 0.926,
+    "mean_rep4_K2_greedy": 0.31,
+    "mean_rep4_K2_creative": 0.022,
+    "ling_disc_K1_acc": 0.875,
+    "ling_disc_K2_acc": 0.75,
+    "k2_thinking_gain_bpb": 0.0101
+  },
+  "part_a_completions": [
+    {
+      "id": "story_scifi",
+      "genre": "Short Story (Sci-Fi / Cybernetics)",
+      "prompt": "The observatory fell silent as the last compass needle locked onto the north star. Dr. Elena leaned closer to the glass console and whispered,",
+      "K1_greedy": {
+        "continuation": " and the locking of the locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking",
+        "n_tokens": 100,
+        "mean_H1": 0.748,
+        "mean_top1_prob": 0.887,
+        "distinct_1": 0.06,
+        "distinct_2": 0.071,
+        "rep_4gram": 0.907
+      },
+      "K2_greedy": {
+        "continuation": " and the locking of the locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking locking",
+        "n_tokens": 100,
+        "mean_H1": 0.801,
+        "mean_top1_prob": 0.881,
+        "distinct_1": 0.06,
+        "distinct_2": 0.071,
+        "rep_4gram": 0.907
+      },
+      "K2_creative_T075": {
+        "continuation": " but the entire observatorial observation from the observer was lying back.\nHe also created a new model of the luster that left stars and put it into the galaxy. He was able to complete his own observatory with a third star of mirrors in the same manner as the light-protected star. He then reached the center of the luster and asked to take over it.\nShe was also given the star of a star with",
+        "n_tokens": 100,
+        "mean_H1": 3.917,
+        "mean_top1_prob": 0.289,
+        "distinct_1": 0.67,
+        "distinct_2": 0.939,
+        "rep_4gram": 0.01
+      }
+    },
+    {
+      "id": "story_literary",
+      "genre": "Short Story (Atmospheric Fiction)",
+      "prompt": "It had been raining over the harbor for three days when the wooden boat finally drifted back to the empty pier. Inside lay a small brass lantern and",
+      "K1_greedy": {
+        "continuation": " a large pile of piers, the pier was raped by a small pier. The pier was then raped by a small pier, and the pier was raped by a small pier.\nThe pier was raped by a small pier that had been raped by a small pier. The pier was raped by a small pier, and the pier was raped by a small pier. The pier was ra",
+        "n_tokens": 100,
+        "mean_H1": 2.642,
+        "mean_top1_prob": 0.553,
+        "distinct_1": 0.24,
+        "distinct_2": 0.333,
+        "rep_4gram": 0.567
+      },
+      "K2_greedy": {
+        "continuation": " a large pile of piers, the pier was raped by a cylinder with a diameter of about 1 cm. The pier was then drifted to the bottom of the pier.\nThe pier was then dried into a cylinder with a diameter of about 2 cm and a diameter of about 3 cm. The pier was then dried into a cylinder with a diameter of about 1 cm. The pier was then dried into",
+        "n_tokens": 100,
+        "mean_H1": 2.85,
+        "mean_top1_prob": 0.474,
+        "distinct_1": 0.37,
+        "distinct_2": 0.515,
+        "rep_4gram": 0.371
+      },
+      "K2_creative_T075": {
+        "continuation": " switched in the tin, having no apples.\nInstead of dying up at the fingers of the rush in a small sheet of floridy, the rush was replaced by a narrow, flattened tool. The rush was not designed and came into place, and the rush was so easily dry that it did not have any other colors in the rush, which the rush was always turned out to be",
+        "n_tokens": 100,
+        "mean_H1": 3.792,
+        "mean_top1_prob": 0.327,
+        "distinct_1": 0.67,
+        "distinct_2": 0.869,
+        "rep_4gram": 0.021
+      }
+    },
+    {
+      "id": "poem_rhyming",
+      "genre": "Poetry (Rhyming Couplets)",
+      "prompt": "Beneath the silver autumn moon,\nThe quiet river sang its tune.\nThrough shadows deep and branches tall,\n",
+      "K1_greedy": {
+        "continuation": "they are very small, and they are very large.\nAnd the river is very small, and it is very large.\nIn the mid-19th century, the river was a major source of water.\nThe river was built in the late 1800s by the\nAlthough the river was not completely filled with water, it was still a major",
+        "n_tokens": 80,
+        "mean_H1": 3.774,
+        "mean_top1_prob": 0.314,
+        "distinct_1": 0.588,
+        "distinct_2": 0.81,
+        "rep_4gram": 0.026
+      },
+      "K2_greedy": {
+        "continuation": "they are the most beautiful of the earth.\nAnd the earth is the largest of the world's most beautiful,\nbut it is a great place to live in.\nThis is the most beautiful place in the world.\nIt is the largest of the world's most beautiful, beautiful, beautiful, beautiful, beaut",
+        "n_tokens": 80,
+        "mean_H1": 3.391,
+        "mean_top1_prob": 0.414,
+        "distinct_1": 0.412,
+        "distinct_2": 0.608,
+        "rep_4gram": 0.221
+      },
+      "K2_creative_T075": {
+        "continuation": "and rocky islands are deposited, a cement of glaciers is taken on the southwest edge of the mountain.\nBut this is why we have to look at the book of the ancient crude\nthey could be made with metal or sandstone,\nfrom a glacier stone.\nAnd the other treasures are,\npossibly,",
+        "n_tokens": 80,
+        "mean_H1": 4.096,
+        "mean_top1_prob": 0.271,
+        "distinct_1": 0.75,
+        "distinct_2": 0.949,
+        "rep_4gram": 0.0
+      }
+    },
+    {
+      "id": "poem_spinor",
+      "genre": "Poetry (Philosophical Free Verse)",
+      "prompt": "A compass spins inside the dark,\nSeeking the invisible north--\nNot through force, but quiet alignment,\n",
+      "K1_greedy": {
+        "continuation": "They are not afraid of the\nsame. They are not afraid to be able to\nbe able to move in and out of the darkness.\nSeeking the invisible north--\nThey are not able to move in the dark, but they are able to move in the dark\nand move in the dark.",
+        "n_tokens": 80,
+        "mean_H1": 3.482,
+        "mean_top1_prob": 0.399,
+        "distinct_1": 0.487,
+        "distinct_2": 0.709,
+        "rep_4gram": 0.13
+      },
+      "K2_greedy": {
+        "continuation": "They are not afraid to be able to move.\nIn the first place, the\nAs the north-west is moving towards the south, the\nSeeking the north-west is a major part of the\nThe north-west is a small,\ntrusty,\nforward,\nnot afraid",
+        "n_tokens": 80,
+        "mean_H1": 3.882,
+        "mean_top1_prob": 0.336,
+        "distinct_1": 0.55,
+        "distinct_2": 0.785,
+        "rep_4gram": 0.065
+      },
+      "K2_creative_T075": {
+        "continuation": "The Vladimiranulus alloyed with a very cold atom. Then it took only 2 minutes to go and empty into the dark atoms.\nInspired by its name, Sachka Sachka,\nThe Vladimiranulus alloyed with this fabric.\nBoth the Vl",
+        "n_tokens": 80,
+        "mean_H1": 3.429,
+        "mean_top1_prob": 0.397,
+        "distinct_1": 0.675,
+        "distinct_2": 0.785,
+        "rep_4gram": 0.143
+      }
+    },
+    {
+      "id": "poem_haiku",
+      "genre": "Poetry (Short Haiku Prompt)",
+      "prompt": "A three-line haiku about winter rain:\nCold drops touch the stone,\n",
+      "K1_greedy": {
+        "continuation": "They are a little bit different from the other two. They are very similar to the other two. They are also very similar to the other two. They are very similar to the other two. They are very similar to the other two.\nThe other two are",
+        "n_tokens": 56,
+        "mean_H1": 3.345,
+        "mean_top1_prob": 0.414,
+        "distinct_1": 0.339,
+        "distinct_2": 0.436,
+        "rep_4gram": 0.472
+      },
+      "K2_greedy": {
+        "continuation": "They are a little more likely to be found in the area. They are also found in the south of the lake and are found in the north.\nAt the same time, the water is drier than the water. The water is dried out and the",
+        "n_tokens": 56,
+        "mean_H1": 4.184,
+        "mean_top1_prob": 0.272,
+        "distinct_1": 0.643,
+        "distinct_2": 0.873,
+        "rep_4gram": 0.0
+      },
+      "K2_creative_T075": {
+        "continuation": "Did you find that a bribe shale is a green tube, with the sunlight falling into it?\nCold drops can grow in a tall, dense shape.\nThey are also found in spring and fall in winter as well.",
+        "n_tokens": 56,
+        "mean_H1": 3.921,
+        "mean_top1_prob": 0.282,
+        "distinct_1": 0.875,
+        "distinct_2": 1.0,
+        "rep_4gram": 0.0
+      }
+    },
+    {
+      "id": "prose_explainer",
+      "genre": "Plain-English Science Explainer",
+      "prompt": "In simple terms, why does a compass needle always point north? The Earth acts like a giant bar magnet because",
+      "K1_greedy": {
+        "continuation": " it is the largest source of energy in the universe.\nThe Earth's atmosphere is composed of two main types: the Earth's atmosphere and the Earth's atmosphere. The Earth's atmosphere is composed of three main types: the Earth's atmosphere, the Earth's atmosphere, and the Earth's atmosphere.\n\n1. Earth's atmosphere: The Earth's atmosphere is composed of two main types: the Earth's atmosphere and the",
+        "n_tokens": 96,
+        "mean_H1": 1.598,
+        "mean_top1_prob": 0.701,
+        "distinct_1": 0.281,
+        "distinct_2": 0.442,
+        "rep_4gram": 0.387
+      },
+      "K2_greedy": {
+        "continuation": " it is the largest planet in the universe.\nThe Earth's atmosphere is composed of two main types: the Earth's atmosphere and the Earth's atmosphere. The Earth's atmosphere is composed of a mixture of hydrogen and helium, which are then formed by the Earth's atmosphere.\nThe Earth's atmosphere is composed of two main types: the Earth's atmosphere and the Earth's atmosphere. The Earth's atmosphere is",
+        "n_tokens": 96,
+        "mean_H1": 2.156,
+        "mean_top1_prob": 0.6,
+        "distinct_1": 0.375,
+        "distinct_2": 0.474,
+        "rep_4gram": 0.43
+      },
+      "K2_creative_T075": {
+        "continuation": " it is nearly impossible to stop the rotation of a planet. It is very important to do so for all the reasons you\u2019re looking at, which is why it is impossible to capture a lot of sunlight without causing the Earth\u2019s magnetic field.\nThe \u201cmoon\u201d rotation is a measure of how much a planet passes along a planet. A giant bar magnet makes its way through its direction, and",
+        "n_tokens": 96,
+        "mean_H1": 3.205,
+        "mean_top1_prob": 0.392,
+        "distinct_1": 0.677,
+        "distinct_2": 0.895,
+        "rep_4gram": 0.0
+      }
+    },
+    {
+      "id": "prose_wiki",
+      "genre": "Encyclopedic Historical Prose",
+      "prompt": "In 1859, the German mathematician Bernhard Riemann published an eight-page paper on the distribution of prime numbers. In this work, he",
+      "K1_greedy": {
+        "continuation": " was awarded a PhD in the field of mathematics at the University of California, Berkeley. He worked with the University of California at Berkeley and worked with the University of California at Berkeley to study the mathematical processes of mathematics.\nThe work was conducted by the University of California at Berkeley in 1859, and he worked on a paper published in the journal Science in 1857. He worked with the University",
+        "n_tokens": 96,
+        "mean_H1": 2.511,
+        "mean_top1_prob": 0.5,
+        "distinct_1": 0.458,
+        "distinct_2": 0.663,
+        "rep_4gram": 0.183
+      },
+      "K2_greedy": {
+        "continuation": " was awarded a Nobel Prize in Physics at the University of California, Berkeley. He was awarded the Nobel Prize in Physics at the University of California at Berkeley in 1859.\nThe Nobel Prize in Physics at Berkeley was awarded the Nobel Prize in Physics at Berkeley in 1857, and he was awarded the Nobel Prize in Physics at Berke",
+        "n_tokens": 96,
+        "mean_H1": 1.284,
+        "mean_top1_prob": 0.748,
+        "distinct_1": 0.312,
+        "distinct_2": 0.421,
+        "rep_4gram": 0.452
+      },
+      "K2_creative_T075": {
+        "continuation": " was the first to write a complete version of his book.\nAfter publication in the year 1851, when he became a resident of France and began writing the Legends of the Sacramento, he saw that he would have made an interest in his works by publishing his works as a \u201cprofit\u201d to the scholarly works of Gemini. He also worked in France for years and was able to work on writing",
+        "n_tokens": 96,
+        "mean_H1": 3.782,
+        "mean_top1_prob": 0.309,
+        "distinct_1": 0.74,
+        "distinct_2": 0.989,
+        "rep_4gram": 0.0
+      }
+    },
+    {
+      "id": "dialogue_voice",
+      "genre": "Two-Character Dialogue",
+      "prompt": "\"Did the experiment work?\" asked Maya, peering over the oscilloscope.\n\"Not quite,\" replied Leo, tapping the screen. \"Look at the wave--",
+      "K1_greedy": {
+        "continuation": "they are not the same as the ones they have seen.\"\nThe experiment is based on a new study called the \"Scientific Interaction\" (IPE), which shows that the interaction between the two interacts is not the same as the interaction.\nThe experiment is based on a new study called the \"Scientific Interaction\" (IPE), which shows that the inter",
+        "n_tokens": 96,
+        "mean_H1": 3.197,
+        "mean_top1_prob": 0.402,
+        "distinct_1": 0.469,
+        "distinct_2": 0.589,
+        "rep_4gram": 0.344
+      },
+      "K2_greedy": {
+        "continuation": "they're going to be able to see what they are doing.\"\nThe experiment is a very powerful technique that can help scientists understand the behavior of the universe, but it's not just a simple way to study the behavior of the universe.\n\"We're going to see how the universe works,\" Leo said. \"It's really important to understand what we are doing and why it's so important that we know",
+        "n_tokens": 96,
+        "mean_H1": 3.122,
+        "mean_top1_prob": 0.389,
+        "distinct_1": 0.604,
+        "distinct_2": 0.863,
+        "rep_4gram": 0.032
+      },
+      "K2_creative_T075": {
+        "continuation": "they're a gutting-feeding sensor in a scalp of water, so you can use it to make a big picture in the screen.\"\nBut what I thought was that the experiment would have been very poor and had a lot of benefits. For instance, if you wanted to measure the wavelength of water around your camera, what did you know about it? \"We're really trying to understand",
+        "n_tokens": 96,
+        "mean_H1": 3.446,
+        "mean_top1_prob": 0.339,
+        "distinct_1": 0.781,
+        "distinct_2": 0.979,
+        "rep_4gram": 0.0
+      }
+    }
+  ],
+  "part_b_linguistic_discrimination": {
+    "n_pairs": 8,
+    "true_beats_trap_K1_acc": 0.875,
+    "true_beats_trap_K2_acc": 0.75,
+    "mean_true_bpb_K1": 1.3666,
+    "mean_trap_bpb_K1": 1.4584,
+    "mean_true_bpb_K2": 1.3768,
+    "mean_trap_bpb_K2": 1.4689,
+    "k2_thinking_gain_on_true_bpb": 0.0101,
+    "mean_chiFD_true_vs_trap": [
+      6.275,
+      6.7452
+    ],
+    "rows": [
+      {
+        "id": "grammar_long_sv",
+        "category": "Long-Distance Grammar",
+        "true": "The collection of antique brass instruments discovered in the attic was carefully restored by the curator.",
+        "trap": "The collection of antique brass instruments discovered in the attic were carefully restored by the curator.",
+        "true_K1": {
+          "bpb": 1.2812,
+          "H1": 4.374,
+          "chi_FD": 8.9967
+        },
+        "trap_K1": {
+          "bpb": 1.3173,
+          "H1": 4.378,
+          "chi_FD": 8.8568
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.2814,
+          "H1": 4.426,
+          "chi_FD": 14.3497
+        },
+        "trap_K2": {
+          "bpb": 1.3149,
+          "H1": 4.432,
+          "chi_FD": 13.1575
+        },
+        "win_K2": true
+      },
+      {
+        "id": "semantics_desert",
+        "category": "Semantic Plausibility",
+        "true": "After walking all day through the desert without water, the traveler eagerly drank from the cool spring.",
+        "trap": "After walking all day through the desert without water, the traveler eagerly drank from the dry sand.",
+        "true_K1": {
+          "bpb": 1.338,
+          "H1": 3.719,
+          "chi_FD": 4.714
+        },
+        "trap_K1": {
+          "bpb": 1.3908,
+          "H1": 3.782,
+          "chi_FD": 7.0481
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.3541,
+          "H1": 3.732,
+          "chi_FD": 4.5316
+        },
+        "trap_K2": {
+          "bpb": 1.4089,
+          "H1": 3.781,
+          "chi_FD": 5.9017
+        },
+        "win_K2": true
+      },
+      {
+        "id": "causality_bridge",
+        "category": "Cause & Effect",
+        "true": "Because the wooden bridge had collapsed during the storm, the villagers crossed the flooded river by boat.",
+        "trap": "Because the wooden bridge had collapsed during the storm, the villagers drove smoothly across the bridge.",
+        "true_K1": {
+          "bpb": 1.2274,
+          "H1": 3.821,
+          "chi_FD": 2.7491
+        },
+        "trap_K1": {
+          "bpb": 1.1041,
+          "H1": 3.484,
+          "chi_FD": 4.6073
+        },
+        "win_K1": false,
+        "true_K2": {
+          "bpb": 1.2289,
+          "H1": 3.866,
+          "chi_FD": 8.6405
+        },
+        "trap_K2": {
+          "bpb": 1.1218,
+          "H1": 3.566,
+          "chi_FD": 6.7183
+        },
+        "win_K2": false
+      },
+      {
+        "id": "poetic_imagery",
+        "category": "Poetic Metaphor",
+        "true": "Silver moonlight spilled across the quiet ocean like liquid glass under the midnight sky.",
+        "trap": "Silver moonlight spilled across the quiet ocean like boiled cardboard under the midnight sky.",
+        "true_K1": {
+          "bpb": 1.8357,
+          "H1": 3.906,
+          "chi_FD": 11.1847
+        },
+        "trap_K1": {
+          "bpb": 1.8484,
+          "H1": 4.115,
+          "chi_FD": 4.2188
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.8656,
+          "H1": 3.918,
+          "chi_FD": 12.5884
+        },
+        "trap_K2": {
+          "bpb": 1.8618,
+          "H1": 4.128,
+          "chi_FD": 11.6657
+        },
+        "win_K2": false
+      },
+      {
+        "id": "rhyme_meter",
+        "category": "Poetic Rhyme & Meter",
+        "true": "The winter wind begins to blow,\nAnd covers every field in snow.",
+        "trap": "The winter wind begins to blow,\nAnd covers every field in rock.",
+        "true_K1": {
+          "bpb": 1.8549,
+          "H1": 4.486,
+          "chi_FD": 4.196
+        },
+        "trap_K1": {
+          "bpb": 1.9195,
+          "H1": 4.469,
+          "chi_FD": 6.3453
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.8704,
+          "H1": 4.532,
+          "chi_FD": 9.5166
+        },
+        "trap_K2": {
+          "bpb": 1.9316,
+          "H1": 4.496,
+          "chi_FD": 12.5569
+        },
+        "win_K2": true
+      },
+      {
+        "id": "physical_commonsense",
+        "category": "Physical Common Sense",
+        "true": "The fragile glass vase slipped onto the marble floor and shattered into dozens of sharp pieces.",
+        "trap": "The soft rubber sponge slipped onto the velvet pillow and shattered into dozens of sharp pieces.",
+        "true_K1": {
+          "bpb": 1.4367,
+          "H1": 3.641,
+          "chi_FD": 6.2379
+        },
+        "trap_K1": {
+          "bpb": 1.5498,
+          "H1": 3.288,
+          "chi_FD": 6.5711
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.4261,
+          "H1": 3.652,
+          "chi_FD": 4.7591
+        },
+        "trap_K2": {
+          "bpb": 1.5417,
+          "H1": 3.313,
+          "chi_FD": 10.1667
+        },
+        "win_K2": true
+      },
+      {
+        "id": "register_coherence",
+        "category": "Lexical Register",
+        "true": "In conclusion, the experimental evidence strongly supports the conservation of angular momentum.",
+        "trap": "In conclusion, the experimental evidence strongly bananas the conservation of angular momentum.",
+        "true_K1": {
+          "bpb": 0.6268,
+          "H1": 2.236,
+          "chi_FD": 6.3663
+        },
+        "trap_K1": {
+          "bpb": 1.1332,
+          "H1": 2.685,
+          "chi_FD": 10.6249
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 0.6432,
+          "H1": 2.245,
+          "chi_FD": 8.863
+        },
+        "trap_K2": {
+          "bpb": 1.1598,
+          "H1": 2.709,
+          "chi_FD": 4.2775
+        },
+        "win_K2": true
+      },
+      {
+        "id": "logical_negation",
+        "category": "Logical Negation",
+        "true": "Because the room was completely dark, she could not read the tiny letters without turning on a lamp.",
+        "trap": "Because the room was completely dark, she could easily read the tiny letters with her eyes shut.",
+        "true_K1": {
+          "bpb": 1.3324,
+          "H1": 4.402,
+          "chi_FD": 5.7549
+        },
+        "trap_K1": {
+          "bpb": 1.4042,
+          "H1": 4.373,
+          "chi_FD": 5.6894
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.3444,
+          "H1": 4.463,
+          "chi_FD": 5.3739
+        },
+        "trap_K2": {
+          "bpb": 1.411,
+          "H1": 4.413,
+          "chi_FD": 2.1904
+        },
+        "win_K2": true
+      }
+    ]
+  }
+}
