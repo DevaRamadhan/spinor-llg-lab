@@ -1,0 +1,126 @@
+{
+  "experiment": "audit_round15_exp36b_and_opus_r3",
+  "audited_commit": "ef0e2b4",
+  "wall_clock_s": 126.0,
+  "part_a_exp36b_audit": {
+    "receipts_valid": {
+      "exp36b_phase1_v32_loo_pruning.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp36b_phase2_v4_vs_flat_deltanet.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp36b_phase2b_forensic_fixes.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp36b_phase3_ood_binding_crucible.result_v2.json": {
+        "valid": true,
+        "errors": []
+      },
+      "exp36b_phase3b_fullvocab_b_fix.result_v2.json": {
+        "valid": true,
+        "errors": []
+      }
+    },
+    "all_receipts_valid": true,
+    "headline_verified": {
+      "phase1_all_7_flagged": true,
+      "m3c_bf16_best": 1.532,
+      "m3c_d4_best": 1.5364,
+      "m0_v32_bf16_best": 1.554,
+      "m5_flat_L12_bf16": 1.6075,
+      "m5b_flat_L6_bf16": 1.609,
+      "m3c_vs_v32_bpb": -0.022,
+      "m3c_vs_flat_L12_bpb": -0.0755,
+      "m3c_vs_flat_L6_bpb": -0.077
+    },
+    "forensic_catches": {
+      "catch1_m3c_lyap_violation": {
+        "m3c_worst_fixed_lyap": 0.019,
+        "m3c_worst_pert_lyap": 0.0175,
+        "m3c_k8_blowup_bpb": 0.6258,
+        "m2_tied_hopfield_pert_lyap": -0.0374,
+        "verdict": "BLOCK_DIRECT_PROMOTION_UNTIL_TOP_BLOCK_CONTRACTIVE",
+        "fix": "Put TiedHopfieldFFN (or light top-block-only hinge/eq2) ONLY on looped Block 3 while keeping M3c bounded_glu on Blocks 0..2!"
+      },
+      "catch2_flat_deltanet_fairness_confounds": {
+        "confound_a_embed_lr_5x": "Flat M5/M5b used base_lr=0.004 on embed/readout while Spinor M3c used 0.020 (5x higher in a short 600-step race!).",
+        "confound_b_width_depth": "M5 (L=12, d=192) & M5b (L=6, d=288) were deeper/narrower than M3c (L=4, d=384); no matched L=4 d=384 flat control was tested!",
+        "confound_c_qat_optimizer_switch": "10%-tail QAT switched M5/M5b off Muon+SWA onto plain AdamW without SWA, explaining why QAT hurt M5 (1.6114 -> 1.6283)!"
+      },
+      "catch3_m3c_s3_seed_variance": {
+        "m3c_s3_seeds": [
+          94.06,
+          72.69,
+          43.95
+        ],
+        "mean": 70.2333,
+        "std": 25.1452,
+        "fix": "Pair M3c's DeltaProduct-2 with 8-16 pure unitary SU(2) associative scan heads (Exp 36A: 98.8-100% Parity/S3/A5)!"
+      },
+      "catch4_phase3b_bpe_subword_split": {
+        "armA_no_B_ood_sym": 0.0,
+        "armB_fullvocab_ood_sym": 11.7,
+        "armB2_base_neutral_ood_sym": 14.2,
+        "armB2_cross_llg_ood_sym": 56.7,
+        "root_cause": "BPE splits OOD names (w_vec->w/_/v/ec, R0->R/0, psi->ps/i, kap->k/ap) so single-token B only stores last subword!"
+      }
+    },
+    "cpu_flat_lr_and_top_hopfield_check": {
+      "flat_L2_lr004": {
+        "params": 65248,
+        "val_ce": 3.6632
+      },
+      "flat_L2_lr012": {
+        "params": 65248,
+        "val_ce": 3.8314
+      },
+      "flat_L2_lr020": {
+        "params": 65248,
+        "val_ce": 3.7967
+      },
+      "spinor_v4_L2_glu_lr012": {
+        "params": 46737,
+        "val_ce": 3.8117
+      },
+      "spinor_v4_L2_topHop_lr012": {
+        "params": 46929,
+        "val_ce": 3.7804
+      }
+    }
+  },
+  "part_b_opus_round3": {
+    "frame_free_vs_2x2_max_err": 1.0547118733938987e-14,
+    "eqprop_50_systems_with_precession": {
+      "n_systems": 50,
+      "min_cosine": 1.0,
+      "median_cosine": 1.0,
+      "max_rel_err": 2.481962644833802e-07,
+      "max_gradF_at_fp": 1.0045297926808416e-12,
+      "all_50_pass_0999_bar": true
+    },
+    "eqprop_plus_sc049_sleep_proof": {
+      "protected_prose_drift": 1.3381743625546332e-15,
+      "loss_before": 12.697343,
+      "loss_after_1_local_step": 10.786729,
+      "loss_decreased": true
+    },
+    "rg_powerlaw_1layer_rel_err": {
+      "t_m0.5_15ch_2k": 0.025,
+      "t_m0.5_8ch_4k": 0.0313,
+      "t_m1.0_15ch_2k": 0.065,
+      "t_m1.0_8ch_4k": 0.0705
+    }
+  },
+  "part_c_span_fock_binding": {
+    "state_bytes_fp32": 32768,
+    "vocab_size": 8192,
+    "max_slots_x_subwords": "8x4",
+    "unseen_multitoken_span_exact_pct": 100.0,
+    "unseen_subword_token_pct": 100.0,
+    "fock_5term_noisy_keys_exact_pct": 100.0
+  }
+}
