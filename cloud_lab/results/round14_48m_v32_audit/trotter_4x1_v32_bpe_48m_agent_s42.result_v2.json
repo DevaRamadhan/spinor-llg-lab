@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_48m_v32",
+  "experiment": "round14_stage2_48m_v32_c3a_tool_agent",
+  "env": "gpu_NVIDIA L4",
+  "model": "spinor_48m_v32_c3a_agent",
+  "seed": 42,
+  "params_neural": 48116649,
+  "params_q15_kb": 93977.83,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 512,
+  "K_train": 2,
+  "steps": 1600,
+  "wall_clock_s": 799.9,
+  "tokens_per_sec_train": 16386.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "regime_a_oov_5family_1x_2x_4x_acc",
+    "val_1x": 0.9375,
+    "val_2x": 0.9844,
+    "val_4x": 0.9844,
+    "regB_4x_K1_acc": 1.0,
+    "regB_4x_K2_acc": 1.0,
+    "prose_retention_eng_1x_bpb": 1.3793,
+    "dual_d4_agent_eng_1x_bpb": 1.4166,
+    "ckpt_mb": 92.11
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.027,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "selfdiag_v32_all_green": false,
+    "strict_cpu_reload": {
+      "strict_cpu_reload_pass": true,
+      "size_mb": 92.11,
+      "under_100mb": true,
+      "nan_inf": 0,
+      "s2_norm_err_k2": 1.19e-07,
+      "tau_out": 1.6231
+    }
+  },
+  "checkpoint_path": null
+}

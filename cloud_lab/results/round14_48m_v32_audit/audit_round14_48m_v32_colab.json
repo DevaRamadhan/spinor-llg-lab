@@ -1,0 +1,673 @@
+{
+  "audit": "round14_1_48m_v32_colab_pure_cpu_hostile_audit",
+  "wall_s": 217.8,
+  "colab_receipts_valid": {
+    "base": true,
+    "agent": true
+  },
+  "base_reload": {
+    "strict_true_pass": true,
+    "params": 48116649,
+    "size_mb": 92.11,
+    "under_100mb": true,
+    "tied_readout_ok": true,
+    "nan_inf": 0,
+    "n_fp16_tensors": 41,
+    "n_fp32_tensors": 126,
+    "omega0_all_fp32": true,
+    "scalars_1d_all_fp32": true,
+    "tau_out": 1.4921
+  },
+  "agent_reload": {
+    "strict_true_pass": true,
+    "params": 48116649,
+    "size_mb": 92.11,
+    "under_100mb": true,
+    "tied_readout_ok": true,
+    "nan_inf": 0,
+    "n_fp16_tensors": 41,
+    "n_fp32_tensors": 126,
+    "omega0_all_fp32": true,
+    "scalars_1d_all_fp32": true,
+    "tau_out": 1.6231
+  },
+  "o1_streaming_48m_parity": {
+    "K1": {
+      "max_abs_diff": 8.58e-06,
+      "top1_match": 1.0,
+      "state_kb": 1092.5,
+      "cpu_ms_per_tok": 25.11,
+      "pass": true
+    },
+    "K2": {
+      "max_abs_diff": 8.7e-06,
+      "top1_match": 1.0,
+      "state_kb": 1365.62,
+      "cpu_ms_per_tok": 31.5,
+      "pass": true
+    }
+  },
+  "frozen_4domain_bpb_base": {
+    "K1": {
+      "wiki_r6": {
+        "bpb": 1.2529,
+        "ppl": 32.01,
+        "avg_K": 1.0,
+        "n_toks": 1020
+      },
+      "stem": {
+        "bpb": 1.2954,
+        "ppl": 41.22,
+        "avg_K": 1.0,
+        "n_toks": 212
+      },
+      "code": {
+        "bpb": 0.5668,
+        "ppl": 2.01,
+        "avg_K": 1.0,
+        "n_toks": 510
+      },
+      "math": {
+        "bpb": 0.9191,
+        "ppl": 6.85,
+        "avg_K": 1.0,
+        "n_toks": 309
+      }
+    },
+    "K2": {
+      "wiki_r6": {
+        "bpb": 1.2581,
+        "ppl": 32.47,
+        "avg_K": 2.0,
+        "n_toks": 1020
+      },
+      "stem": {
+        "bpb": 1.2879,
+        "ppl": 40.33,
+        "avg_K": 2.0,
+        "n_toks": 212
+      },
+      "code": {
+        "bpb": 0.5671,
+        "ppl": 2.01,
+        "avg_K": 2.0,
+        "n_toks": 510
+      },
+      "math": {
+        "bpb": 0.9178,
+        "ppl": 6.83,
+        "avg_K": 2.0,
+        "n_toks": 309
+      }
+    },
+    "K8_rel062": {
+      "wiki_r6": {
+        "bpb": 1.2581,
+        "ppl": 32.47,
+        "avg_K": 2.0,
+        "n_toks": 1020
+      },
+      "stem": {
+        "bpb": 1.2879,
+        "ppl": 40.33,
+        "avg_K": 2.0,
+        "n_toks": 212
+      },
+      "code": {
+        "bpb": 0.5671,
+        "ppl": 2.01,
+        "avg_K": 2.0,
+        "n_toks": 510
+      },
+      "math": {
+        "bpb": 0.9178,
+        "ppl": 6.83,
+        "avg_K": 2.0,
+        "n_toks": 309
+      }
+    }
+  },
+  "frozen_4domain_bpb_agent": {
+    "K1": {
+      "wiki_r6": {
+        "bpb": 1.3587,
+        "ppl": 42.9,
+        "avg_K": 1.0,
+        "n_toks": 1020
+      },
+      "stem": {
+        "bpb": 1.3643,
+        "ppl": 50.23,
+        "avg_K": 1.0,
+        "n_toks": 212
+      },
+      "code": {
+        "bpb": 0.7336,
+        "ppl": 2.46,
+        "avg_K": 1.0,
+        "n_toks": 510
+      },
+      "math": {
+        "bpb": 1.0139,
+        "ppl": 8.35,
+        "avg_K": 1.0,
+        "n_toks": 309
+      }
+    },
+    "K8_rel062": {
+      "wiki_r6": {
+        "bpb": 1.3722,
+        "ppl": 44.53,
+        "avg_K": 2.0,
+        "n_toks": 1020
+      },
+      "stem": {
+        "bpb": 1.3521,
+        "ppl": 48.5,
+        "avg_K": 2.0,
+        "n_toks": 212
+      },
+      "code": {
+        "bpb": 0.7388,
+        "ppl": 2.48,
+        "avg_K": 2.0,
+        "n_toks": 510
+      },
+      "math": {
+        "bpb": 1.0123,
+        "ppl": 8.32,
+        "avg_K": 2.0,
+        "n_toks": 309
+      }
+    }
+  },
+  "physics_base": {
+    "s2_norm_max_err": 1.19e-07,
+    "purity_medians_b0_b3": [
+      0.3726,
+      0.3874,
+      0.3633,
+      0.1883
+    ],
+    "worst_dead_purity_frac_le_005": 0.0333,
+    "S_act": 50.599,
+    "kappa4": 4.22,
+    "worst_fixed_s0_eps005": -0.1841,
+    "worst_perturbed_s0_eps005": -0.0485,
+    "worst_perturbed_s0_eps025": -0.0519,
+    "worst_layer1_kick_eps005": -0.2278,
+    "all_4dom_dual_lyap_negative": true,
+    "lyap_eps005_by_domain": {
+      "wiki_4blk": {
+        "fixed_s0": -0.191,
+        "perturbed_s0": -0.0527,
+        "layer1_kick": -0.2541
+      },
+      "stem": {
+        "fixed_s0": -0.2308,
+        "perturbed_s0": -0.0719,
+        "layer1_kick": -0.3009
+      },
+      "math": {
+        "fixed_s0": -0.218,
+        "perturbed_s0": -0.077,
+        "layer1_kick": -0.3033
+      },
+      "python_code": {
+        "fixed_s0": -0.1841,
+        "perturbed_s0": -0.0485,
+        "layer1_kick": -0.2278
+      }
+    },
+    "lyap_eps025_by_domain": {
+      "wiki_4blk": {
+        "fixed_s0": -0.209,
+        "perturbed_s0": -0.0649,
+        "layer1_kick": -0.2616
+      },
+      "stem": {
+        "fixed_s0": -0.2385,
+        "perturbed_s0": -0.0737,
+        "layer1_kick": -0.2938
+      },
+      "math": {
+        "fixed_s0": -0.2272,
+        "perturbed_s0": -0.0791,
+        "layer1_kick": -0.2993
+      },
+      "python_code": {
+        "fixed_s0": -0.1851,
+        "perturbed_s0": -0.0519,
+        "layer1_kick": -0.2443
+      }
+    },
+    "block_param_spectrum": [
+      {
+        "block": 0,
+        "v_id_skip_max": 1.4589,
+        "ext_sp_range": [
+          -0.4897,
+          0.5015
+        ],
+        "alpha_sp_res_max": 1.0413,
+        "ewald_hl_min_max": [
+          0.1,
+          66.3
+        ],
+        "ewald_omega_median_max": [
+          1.693,
+          7.0314
+        ],
+        "zeta_sp_mean": 0.0382
+      },
+      {
+        "block": 1,
+        "v_id_skip_max": 1.3515,
+        "ext_sp_range": [
+          -0.4983,
+          0.917
+        ],
+        "alpha_sp_res_max": 1.0703,
+        "ewald_hl_min_max": [
+          0.1,
+          109.0
+        ],
+        "ewald_omega_median_max": [
+          1.6512,
+          7.103
+        ],
+        "zeta_sp_mean": 0.4041
+      },
+      {
+        "block": 2,
+        "v_id_skip_max": 1.4168,
+        "ext_sp_range": [
+          -0.499,
+          0.9141
+        ],
+        "alpha_sp_res_max": 1.1755,
+        "ewald_hl_min_max": [
+          0.2,
+          326.5
+        ],
+        "ewald_omega_median_max": [
+          1.5016,
+          8.621
+        ],
+        "zeta_sp_mean": 0.3272
+      },
+      {
+        "block": 3,
+        "v_id_skip_max": 1.4661,
+        "ext_sp_range": [
+          -0.4985,
+          0.9888
+        ],
+        "alpha_sp_res_max": 1.2464,
+        "ewald_hl_min_max": [
+          0.1,
+          60.6
+        ],
+        "ewald_omega_median_max": [
+          1.1302,
+          4.8147
+        ],
+        "zeta_sp_mean": 0.0091
+      }
+    ]
+  },
+  "physics_agent": {
+    "s2_norm_max_err": 1.19e-07,
+    "purity_medians_b0_b3": [
+      0.3738,
+      0.3863,
+      0.3578,
+      0.1828
+    ],
+    "worst_dead_purity_frac_le_005": 0.0329,
+    "S_act": 50.225,
+    "kappa4": 5.32,
+    "worst_fixed_s0_eps005": -0.1519,
+    "worst_perturbed_s0_eps005": -0.0274,
+    "worst_perturbed_s0_eps025": -0.0309,
+    "worst_layer1_kick_eps005": -0.2072,
+    "all_4dom_dual_lyap_negative": true,
+    "lyap_eps005_by_domain": {
+      "wiki_4blk": {
+        "fixed_s0": -0.1519,
+        "perturbed_s0": -0.0274,
+        "layer1_kick": -0.2149
+      },
+      "stem": {
+        "fixed_s0": -0.1779,
+        "perturbed_s0": -0.0372,
+        "layer1_kick": -0.2513
+      },
+      "math": {
+        "fixed_s0": -0.1709,
+        "perturbed_s0": -0.0418,
+        "layer1_kick": -0.2411
+      },
+      "python_code": {
+        "fixed_s0": -0.159,
+        "perturbed_s0": -0.0318,
+        "layer1_kick": -0.2072
+      }
+    },
+    "lyap_eps025_by_domain": {
+      "wiki_4blk": {
+        "fixed_s0": -0.1662,
+        "perturbed_s0": -0.0355,
+        "layer1_kick": -0.2173
+      },
+      "stem": {
+        "fixed_s0": -0.19,
+        "perturbed_s0": -0.0451,
+        "layer1_kick": -0.2485
+      },
+      "math": {
+        "fixed_s0": -0.1825,
+        "perturbed_s0": -0.0488,
+        "layer1_kick": -0.2386
+      },
+      "python_code": {
+        "fixed_s0": -0.1588,
+        "perturbed_s0": -0.0309,
+        "layer1_kick": -0.2057
+      }
+    },
+    "block_param_spectrum": [
+      {
+        "block": 0,
+        "v_id_skip_max": 1.4831,
+        "ext_sp_range": [
+          -0.4976,
+          0.5811
+        ],
+        "alpha_sp_res_max": 1.1366,
+        "ewald_hl_min_max": [
+          0.1,
+          76.2
+        ],
+        "ewald_omega_median_max": [
+          1.7598,
+          7.2892
+        ],
+        "zeta_sp_mean": 0.0377
+      },
+      {
+        "block": 1,
+        "v_id_skip_max": 1.4914,
+        "ext_sp_range": [
+          -0.499,
+          0.9131
+        ],
+        "alpha_sp_res_max": 1.1618,
+        "ewald_hl_min_max": [
+          0.1,
+          116.4
+        ],
+        "ewald_omega_median_max": [
+          1.7083,
+          7.0919
+        ],
+        "zeta_sp_mean": 0.4018
+      },
+      {
+        "block": 2,
+        "v_id_skip_max": 1.496,
+        "ext_sp_range": [
+          -0.4998,
+          0.9673
+        ],
+        "alpha_sp_res_max": 1.2497,
+        "ewald_hl_min_max": [
+          0.2,
+          346.6
+        ],
+        "ewald_omega_median_max": [
+          1.5521,
+          8.6674
+        ],
+        "zeta_sp_mean": 0.3253
+      },
+      {
+        "block": 3,
+        "v_id_skip_max": 1.4961,
+        "ext_sp_range": [
+          -0.4727,
+          0.9956
+        ],
+        "alpha_sp_res_max": 1.25,
+        "ewald_hl_min_max": [
+          0.1,
+          55.9
+        ],
+        "ewald_omega_median_max": [
+          1.17,
+          4.9153
+        ],
+        "zeta_sp_mean": 0.0091
+      }
+    ]
+  },
+  "quantization_forensic_showdown": {
+    "top_outlier_weights": [
+      {
+        "name": "blocks.2.glial.qkv_proj",
+        "shape": [
+          3168,
+          1056
+        ],
+        "max_over_rms": 25.71,
+        "row_max_over_med": 6.99,
+        "kurtosis": 1.73
+      },
+      {
+        "name": "blocks.3.glial.qkv_proj",
+        "shape": [
+          3168,
+          1056
+        ],
+        "max_over_rms": 20.06,
+        "row_max_over_med": 5.64,
+        "kurtosis": 1.9
+      },
+      {
+        "name": "blocks.2.glial.ewald_j_proj",
+        "shape": [
+          192,
+          1056
+        ],
+        "max_over_rms": 19.27,
+        "row_max_over_med": 4.72,
+        "kurtosis": 1.96
+      },
+      {
+        "name": "blocks.1.glial.o_gate",
+        "shape": [
+          864,
+          1056
+        ],
+        "max_over_rms": 18.12,
+        "row_max_over_med": 5.11,
+        "kurtosis": 1.0
+      },
+      {
+        "name": "blocks.1.in_fuse",
+        "shape": [
+          2624,
+          1056
+        ],
+        "max_over_rms": 16.9,
+        "row_max_over_med": 4.89,
+        "kurtosis": 0.26
+      },
+      {
+        "name": "blocks.3.glial.spatial_out",
+        "shape": [
+          1056,
+          1056
+        ],
+        "max_over_rms": 16.37,
+        "row_max_over_med": 3.89,
+        "kurtosis": 6.42
+      },
+      {
+        "name": "blocks.0.glial.spatial_out",
+        "shape": [
+          1056,
+          1056
+        ],
+        "max_over_rms": 15.59,
+        "row_max_over_med": 4.2,
+        "kurtosis": 0.48
+      },
+      {
+        "name": "blocks.0.glial.qkv_proj",
+        "shape": [
+          3168,
+          1056
+        ],
+        "max_over_rms": 15.46,
+        "row_max_over_med": 4.71,
+        "kurtosis": 1.45
+      }
+    ],
+    "arms": {
+      "fp32_ref": {
+        "bpb": {
+          "wiki_r6": 1.2974,
+          "code": 0.546,
+          "math": 0.8945,
+          "mean_3dom": 0.9126
+        },
+        "delta_wiki": 0.0,
+        "delta_mean": 0.0,
+        "est_l2_mb": 183.6
+      },
+      "dual_d4_pt": {
+        "bpb": {
+          "wiki_r6": 1.3316,
+          "code": 0.5872,
+          "math": 0.9502,
+          "mean_3dom": 0.9563
+        },
+        "delta_wiki": 0.0342,
+        "delta_mean": 0.0437,
+        "est_l2_mb": 23.16,
+        "under_24mb_l2": true,
+        "passes_0025_wiki_gate": false,
+        "mean_snr_db": 10.72,
+        "min_snr_db": 4.74,
+        "mean_fine_shell_frac": 0.9995
+      },
+      "dual_d4_pc": {
+        "bpb": {
+          "wiki_r6": 1.3004,
+          "code": 0.5606,
+          "math": 0.9081,
+          "mean_3dom": 0.923
+        },
+        "delta_wiki": 0.003,
+        "delta_mean": 0.0104,
+        "est_l2_mb": 23.23,
+        "under_24mb_l2": true,
+        "passes_0025_wiki_gate": true,
+        "mean_snr_db": 18.97,
+        "min_snr_db": 15.32,
+        "mean_fine_shell_frac": 0.8992
+      },
+      "dual_d4_pc_dh32": {
+        "bpb": {
+          "wiki_r6": 1.3012,
+          "code": 0.5582,
+          "math": 0.9071,
+          "mean_3dom": 0.9222
+        },
+        "delta_wiki": 0.0038,
+        "delta_mean": 0.0096,
+        "est_l2_mb": 23.23,
+        "under_24mb_l2": true,
+        "passes_0025_wiki_gate": true,
+        "mean_snr_db": 20.13,
+        "min_snr_db": 20.03,
+        "mean_fine_shell_frac": 0.8568
+      },
+      "weyl_e8_225_vb": {
+        "bpb": {
+          "wiki_r6": 1.4404,
+          "code": 0.7914,
+          "math": 1.0741,
+          "mean_3dom": 1.102
+        },
+        "delta_wiki": 0.143,
+        "delta_mean": 0.1894,
+        "est_l2_mb": 13.53,
+        "under_24mb_l2": true,
+        "passes_0025_wiki_gate": false,
+        "mean_snr_db": 10.13,
+        "min_snr_db": 9.87,
+        "mean_fine_shell_frac": null
+      }
+    }
+  },
+  "agent_quant_pt_vs_pc": {
+    "fp32_wikir6": 1.3974,
+    "dual_d4_pt": {
+      "wikir6": 1.4544,
+      "delta_wiki": 0.057,
+      "passes_0025_gate": false
+    },
+    "dual_d4_pc": {
+      "wikir6": 1.4128,
+      "delta_wiki": 0.0154,
+      "passes_0025_gate": true
+    }
+  },
+  "hostile_agent_cpu_live": {
+    "oov_5family_10ep_acc": 1.0,
+    "oov_by_family": {
+      "lookup_1tool": 1.0,
+      "chain_2tool": 1.0,
+      "math_3tool": 1.0,
+      "retry_4tool": 1.0,
+      "evicted_escalate": 1.0
+    },
+    "westworld_normal_order_acc": 1.0,
+    "westworld_hostile_flipped_order_acc": 1.0,
+    "westworld_samples": {
+      "normal_ep0": "<Q> What is the current value of Project-701 latest parameter? </Q><CALL_SEARCH> Project-701 latest parameter </CALL_SEARCH><RES> [t=R4, SUPERSEDED by R12] Project-701 latest parameter was 180. [t=R12, CURRENT] Project-701 latest parameter is updated to 640. </RES><ANS> 640 </ANS><END>",
+      "flipped_ep0": "<Q> What is the current value of Project-701 latest parameter? </Q><CALL_SEARCH> Project-701 latest parameter </CALL_SEARCH><RES> [t=R12, CURRENT] Project-701 latest parameter is updated to 640. [t=R4, SUPERSEDED by R12] Project-701 latest parameter was 180. </RES><ANS> 640 </ANS><END>"
+    },
+    "path2b_unseen_natural_prose_acc": 0.5,
+    "path2b_details": [
+      {
+        "q": "1969 lunar landing",
+        "ok": false,
+        "out": "<Q> Search memory for 1969 lunar landing and report the key value. </Q><CALL_SEARCH> 1969 lunar landing </CALL_SEARCH><RES> Apollo 11 completed the first crewed lunar landing in July 1969. </RES><ANS> 1969 lunar landing </ANS><END>"
+      },
+      {
+        "q": "1905 special relativity",
+        "ok": true,
+        "out": "<Q> Search memory for 1905 special relativity and report the key value. </Q><CALL_SEARCH> 1905 special relativity </CALL_SEARCH><RES> Albert Einstein published special relativity in 1905. </RES><ANS> 1905 </ANS><END>"
+      },
+      {
+        "q": "206 adult bones",
+        "ok": true,
+        "out": "<Q> Search memory for 206 adult bones and report the key value. </Q><CALL_SEARCH> 206 adult bones </CALL_SEARCH><RES> The adult human skeleton has 206 bones. </RES><ANS> 206 </ANS><END>"
+      },
+      {
+        "q": "300000 km/s light",
+        "ok": false,
+        "out": "<Q> Search memory for 300000 km/s light and report the key value. </Q><CALL_SEARCH> 300000 km/s light </CALL_SEARCH><RES> Light travels at roughly 300000 km/s in vacuum. </RES><ANS> 300000 km </ANS><END>"
+      }
+    ]
+  },
+  "base_generations_rep115": {
+    "astrophysics": "The Chandrasekhar limit is the maximum mass of a stable white dwarf star, \\( \\theta = 90^\\circ \\).\n\nThe maximum mass of a black hole is given by:\n\\[ \\text{Maximum mass}",
+    "neurobiology": "Astrocytes maintain synaptic homeostasis in cortical circuits by regulating ion concentration and stress response.\n\n2. Activation of synaptic plastic cells: The activated ion channels, such as the lipid bilayer and the l",
+    "python_code": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        if arr[mid] == target:\n            return (arr[mid - 1], arr[mid",
+    "symbolic_math": "Problem: A train travels 180 km in 3 hours. Find its average speed.\nSolution:  \n(1) The train travels at a constant speed of 60 km/hr and crosses the platform in 3 hours.  \nTherefore, the average speed is $\\boxed{36"
+  }
+}
