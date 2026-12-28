@@ -1,0 +1,63 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_exp36b_v4_local",
+  "experiment": "round15_exp36b_phase2_v4_vs_flat_deltanet",
+  "env": "local_pc_rtx4060_sm89_8m_3seed_bakeoff",
+  "model": "M1_v4_sl2c_gibbs_vs_flat_deltanet",
+  "seed": 42,
+  "params_neural": 8003197,
+  "params_q15_kb": 15631.24,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 600,
+  "wall_clock_s": 2657.2,
+  "tokens_per_sec_train": 49300.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 2872.0,
+  "metrics": {
+    "m0_v32_bf16_best": 1.554,
+    "m0_v32_d4pc_best": 1.5601,
+    "m1_v4_d4pc_best": 1.5671,
+    "m2_hop_d4pc_best": 1.619,
+    "m3_dp2_d4pc_best": NaN,
+    "m4_loop_d4pc_best": 1.7477,
+    "m5_flat_bf16": 1.6075,
+    "m5_flat_d4pc_zeroqat": 1.6114,
+    "m5_flat_d4pc_qat10": 1.6283,
+    "best_v4_bf16": 1.5668,
+    "best_v4_d4pc": 1.5671,
+    "gap_bf16_v4_minus_flat": -0.0407,
+    "gap_d4pc_zeroqat_v4_minus_flat": -0.0443,
+    "gap_d4pc_qat10_v4_minus_flat": -0.0612,
+    "m0_s3_4x_pct": 44.4933,
+    "m3_dp2_s3_4x_pct": 78.7533,
+    "m4_loop_s3_4x_pct": 40.29,
+    "m5_flat_s3_4x_pct": 21.9833,
+    "m3_dp2_kv_4x_pct": 83.0733,
+    "m5_flat_kv_4x_pct": 31.64
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "best_v4_arm": "M1_v4_sl2c_gibbs",
+    "m2_hop_k1_to_k8_bf16": [
+      1.6188,
+      1.62,
+      1.6983,
+      2.2486
+    ],
+    "m4_k4_beats_k12": true,
+    "m4_k8_beats_k12": false,
+    "best_v4_worst_pert_lyap": 0.0133,
+    "m5_flat_worst_pert_lyap": -0.0448
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round15_v4_local/exp36b_phase2_v4_vs_flat_deltanet.json",
+    "best_v4_builder": "M1_v4_sl2c_gibbs",
+    "m4_selected_backbone": "M2_v4_tied_hopfield"
+  }
+}
