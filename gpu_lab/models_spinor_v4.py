@@ -674,7 +674,10 @@ def build_phase2_model(
             return SpinorV4LM(vocab_size=vocab_size, n_heads=24, n_layers=8, n_ewald=8, n_delta=16, cluster_g=8, d_k=16, d_ff=240, ffn_type="tied_hopfield", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=24, n_loop_blocks=2)
         if model_id == "M3b_v4_dp2_swiglu":
             return SpinorV4LM(vocab_size=vocab_size, n_heads=24, n_layers=8, n_ewald=8, n_delta=16, cluster_g=8, d_k=16, d_ff=80, ffn_type="swiglu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=24, n_loop_blocks=2)
-        if model_id == "M5_flat_gated_deltanet":
+        if model_id == "M3c_v4_dp2_shallow":
+        # Champion Phase 2b backbone: L=4, H=128 (d=384=12*32), DeltaProduct-2 (Nc=5, g=16, d_k=48, d_v=48), bounded_glu -> 8.028M!
+        return SpinorV4LM(vocab_size=vocab_size, n_heads=128, n_layers=4, n_ewald=48, n_delta=80, cluster_g=16, d_k=48, d_ff=376, ffn_type="bounded_glu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=48, n_loop_blocks=1)
+    if model_id == "M5_flat_gated_deltanet":
             return FlatGatedDeltaNetLM(vocab_size=vocab_size, d_model=96, n_layers=8, n_heads=4, d_k=24, d_v=24, d_ff=256)
         raise ValueError(f"Unknown model_id: {model_id}")
 
@@ -692,6 +695,9 @@ def build_phase2_model(
     if model_id == "M3b_v4_dp2_swiglu":
         # Exact same Deep-and-Thin L=12, H=64 DP2 backbone with SwiGLU (d_ff=552, 2.875x) -> ~8.04M!
         return SpinorV4LM(vocab_size=vocab_size, n_heads=64, n_layers=12, n_ewald=16, n_delta=48, cluster_g=16, d_k=48, d_ff=552, ffn_type="swiglu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=48, n_loop_blocks=2)
+    if model_id == "M3c_v4_dp2_shallow":
+        # Champion Phase 2b backbone: L=4, H=128 (d=384=12*32), DeltaProduct-2 (Nc=5, g=16, d_k=48, d_v=48), bounded_glu -> 8.028M!
+        return SpinorV4LM(vocab_size=vocab_size, n_heads=128, n_layers=4, n_ewald=48, n_delta=80, cluster_g=16, d_k=48, d_ff=376, ffn_type="bounded_glu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=48, n_loop_blocks=1)
     if model_id == "M5_flat_gated_deltanet":
         # Hostile Flat Control: exact L=12, d=192 (6*32), Pre-RMSNorm, qkv_conv, beta in (0,2), SwiGLU 2.83x -> ~8.06M!
         return FlatGatedDeltaNetLM(vocab_size=vocab_size, d_model=192, n_layers=12, n_heads=6, d_k=48, d_v=32, d_ff=544)
