@@ -1,0 +1,714 @@
+{
+  "experiment": "exp35_48m_derivation_crucible",
+  "preset": "48m_crucible",
+  "gpu": "NVIDIA L4",
+  "wall_s": 1050.2,
+  "verdict": "SHARED_48M_CAPACITY_LIMIT_BOTH_ARCHITECTURES_STRUGGLE",
+  "arms": {
+    "spinor_48m_pretrained_sft": {
+      "params": 48116649,
+      "train": {
+        "steps": 1200,
+        "wall_s": 258.2,
+        "tok_per_s": 6123.2,
+        "init_loss": 3.3083,
+        "final_loss_avg20": 0.0001
+      },
+      "eval": {
+        "id_val": {
+          "n": 64,
+          "sympy_acc": 95.3,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 81.2,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = B, derive the work W done from q = 0 to q = d. </DERIVE>",
+              "expected": "B*d",
+              "pred": "B*d",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> W = integral_0^d (B) dq </STEP><STEP> Antiderivative: [B*q]_0^d </STEP><FINAL> B*d </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = M*qdot**2/2 + g/q with coordinate q, velocity qdot, and acceleration qdd, derive the Euler-Lagrange LHS d/dt(dL/dqdot) - dL/dq. </DERIVE>",
+              "expected": "M*qdd + g/q**2",
+              "pred": "M*qdd + g/q**2",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> dL/dqdot = M*qdot, so d/dt(dL/dqdot) = M*qdd </STEP><STEP> dL/dq = -g/q**2, hence LHS = (M*qdd) - (-g/q**2) </STEP><FINAL> M*qdd + g/q**2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*v_e**2/2 = 5*U0, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(U0)/sqrt(m)",
+              "pred": "sqrt(10)*sqrt(U0)/sqrt(m)",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Isolate v_e^2: v_e^2 = 10*U0/m </STEP><STEP> Take positive square root: v_e = sqrt(10*U0/m) </STEP><FINAL> sqrt(10)*sqrt(U0)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors n, B (write S2 for |n|^2 and sdotH for n.B), compute the dot product n . (2*k*(B x n)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (B x n) is perpendicular to n </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(r) = 4*A + 4*G*r, derive the work W done from r = 0 to r = d. </DERIVE>",
+              "expected": "2*d*(2*A + G*d)",
+              "pred": "d*(4*A + G*d)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^d (4*A + 4*G*r) dr </STEP><STEP> Antiderivative: [r*(4*A + G*r)]_0^d </STEP><FINAL> d*(4*A + G*d) </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = alpha + 3*k*q, derive the work W done from q = 0 to q = L. </DERIVE>",
+              "expected": "L*(3*L*k + 2*alpha)/2",
+              "pred": "L*(L*k + alpha)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^L (alpha + 3*k*q) dq </STEP><STEP> Antiderivative: [q*(alpha + 3*k*q)]_0^L </STEP><FINAL> L*(L*k + alpha) </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(z) = 4*alpha*z + k, derive the work W done from z = 0 to z = L. </DERIVE>",
+              "expected": "L*(2*L*alpha + k)",
+              "pred": "L*(2*L*k + k)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^L (4*alpha*z + k) dz </STEP><STEP> Antiderivative: [z*(2*alpha*z + k)]_0^L </STEP><FINAL> L*(2*L*k + k) </FINAL><END>"
+            }
+          ]
+        },
+        "ood_symbols": {
+          "n": 64,
+          "sympy_acc": 14.1,
+          "parse_rate": 87.5,
+          "by_family_pct": {
+            "work_energy": 0.0,
+            "euler_lagrange": 0.0,
+            "energy_conserv": 0.0,
+            "cross_llg": 56.2
+          },
+          "samples_ok": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-4*kap*(w_vec x K) - 2*gam*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (x_vec x K) and (x_vec x (x_vec x K)) are orthogonal to x </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-1*K0*(w_vec x K) - 3*gam*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (x_vec x K) and (x_vec x (3*gam*x)) are orthogonal to x </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (-1*gam*(phi x D) - 1*kap*(phi x (phi x D))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (phi x D) and (phi x (phi x D)) are orthogonal to phi </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (3*kap*(D x phi)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (D x phi) is perpendicular to phi </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(y) = 2*Q*y**3, derive the work W done from y = 0 to y = L0. </DERIVE>",
+              "expected": "L0**4*Q/2",
+              "pred": "B*L**4/2",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^L (2*Q**3**3) dx </STEP><STEP> Antiderivative: [B*z**4/2]_0^L </STEP><FINAL> B*L**4/2 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = m0*wdot**2 - w**2*zeta/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "2*m0*wdd + w*zeta",
+              "pred": "2*a*m + z",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dv = 2*m*v, so d/dt(dL/dv) = 2*a*m </STEP><STEP> dL/dz = -z**2*z, hence LHS = (2*a*m) - (-z**2*z) </STEP><FINAL> 2*a*m + z </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m0*u_s**2/2 = 2*W0, solve for the positive speed u_s. </DERIVE>",
+              "expected": "2*sqrt(W0)/sqrt(m0)",
+              "pred": "2*W0/m",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v_sqrt(2)*W0/m) </STEP><STEP> Take positive square root: v_sqrt(2)*W0/m) </STEP><FINAL> 2*W0/m </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(y) = 4*kap*y**3, derive the work W done from y = 0 to y = R0. </DERIVE>",
+              "expected": "R0**4*kap",
+              "pred": "R*s**4",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^R (4*kap**3) dz </STEP><STEP> Antiderivative: [k*x**4]_0^R </STEP><FINAL> R*s**4 </FINAL><END>"
+            }
+          ]
+        },
+        "ood_combos": {
+          "n": 64,
+          "sympy_acc": 9.4,
+          "parse_rate": 98.4,
+          "by_family_pct": {
+            "work_energy": 0.0,
+            "euler_lagrange": 0.0,
+            "energy_conserv": 0.0,
+            "cross_llg": 37.5
+          },
+          "samples_ok": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-5*k*(e x C) - 4*B*(e x (e x C)) + 1*beta*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (e x C) and (e x (e x C)) are orthogonal to e </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-4*beta*(s x H) - 4*G*(s x (s x H)) + 3*B*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (s x H) and (s x (s x H)) are orthogonal to s </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-3*A*(e x C) - 3*k*(e x (e x C)) + 1*alpha*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (e x C) and (e x (e x C)) are orthogonal to e </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-1*beta*(s x H) - 4*A*(s x (s x H)) + 2*B*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (s x H) and (s x (s x H)) are orthogonal to s </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*c*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*X**5*c/5",
+              "pred": "X**4*c/3",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^X (3*c*q**4) dq </STEP><STEP> Antiderivative: [c*q**4/3]_0^X </STEP><FINAL> X**4*c/3 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -G*x - 4*alpha*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "G + 4*alpha*x**2 + 2*m*xdd",
+              "pred": "G + 4*alpha*x + 2*m*xdd",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dxdot = 2*m*xdot, so d/dt(dL/dxdot) = 2*m*xdd </STEP><STEP> dL/dx = -G - 4*alpha*x, hence LHS = (2*m*xdd) - (-G - 4*alpha*x) </STEP><FINAL> G + 4*alpha*x + 2*m*xdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*v_e**2/2 = R*(A*R + 5*M*k), solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "pred": "R*sqrt(k) + 5*M*k",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v_e^2: v_e^2 = R*(A*R + 5*M*k) </STEP><STEP> Take positive square root: v_e = sqrt(R*(A*R + 5*M*k) </STEP><FINAL> R*sqrt(k) + 5*M*k </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(x) = x*(alpha*x + 2*beta), derive the work W done from x = 0 to x = X. </DERIVE>",
+              "expected": "X**2*(X*alpha/3 + beta)",
+              "pred": "X*(X*alpha + 2*beta)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^X (x*(alpha*x + 2*beta)) dx </STEP><STEP> Antiderivative: [x*(alpha*x + 2*beta)]_0^X </STEP><FINAL> X*(X*alpha + 2*beta) </FINAL><END>"
+            }
+          ]
+        }
+      },
+      "wiki_r6_pre": 1.2527,
+      "wiki_r6_post": 2.2254
+    },
+    "spinor_48m_scratch": {
+      "params": 48116649,
+      "train": {
+        "steps": 1600,
+        "wall_s": 345.4,
+        "tok_per_s": 6092.4,
+        "init_loss": 8.9875,
+        "final_loss_avg20": 0.0001
+      },
+      "eval": {
+        "id_val": {
+          "n": 64,
+          "sympy_acc": 95.3,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 81.2,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = B, derive the work W done from q = 0 to q = d. </DERIVE>",
+              "expected": "B*d",
+              "pred": "B*d",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> W = integral_0^d (B) dq </STEP><STEP> Antiderivative: [B*q]_0^d </STEP><FINAL> B*d </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = M*qdot**2/2 + g/q with coordinate q, velocity qdot, and acceleration qdd, derive the Euler-Lagrange LHS d/dt(dL/dqdot) - dL/dq. </DERIVE>",
+              "expected": "M*qdd + g/q**2",
+              "pred": "M*qdd + g/q**2",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> dL/dqdot = M*qdot, so d/dt(dL/dqdot) = M*qdd </STEP><STEP> dL/dq = -g/q**2, hence LHS = (M*qdd) - (-g/q**2) </STEP><FINAL> M*qdd + g/q**2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*v_e**2/2 = 5*U0, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(U0)/sqrt(m)",
+              "pred": "sqrt(10)*sqrt(U0)/sqrt(m)",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Isolate v_e^2: v_e^2 = 10*U0/m </STEP><STEP> Take positive square root: v_e = sqrt(10*U0/m) </STEP><FINAL> sqrt(10)*sqrt(U0)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors n, B (write S2 for |n|^2 and sdotH for n.B), compute the dot product n . (2*k*(B x n)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (B x n) is perpendicular to n </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(r) = 4*A + 4*G*r, derive the work W done from r = 0 to r = d. </DERIVE>",
+              "expected": "2*d*(2*A + G*d)",
+              "pred": "d*(4*A + G*d)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^d (4*A + 4*G*r) dr </STEP><STEP> Antiderivative: [r*(4*A + G*r)]_0^d </STEP><FINAL> d*(4*A + G*d) </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = alpha + 3*k*q, derive the work W done from q = 0 to q = L. </DERIVE>",
+              "expected": "L*(3*L*k + 2*alpha)/2",
+              "pred": "L*(3*L*k + alpha)/2",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^L (alpha + 3*k*q) dq </STEP><STEP> Antiderivative: [q*(alpha + 3*k*q)/2]_0^L </STEP><FINAL> L*(3*L*k + alpha)/2 </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(x) = alpha*x + 4*g, derive the work W done from x = 0 to x = X. </DERIVE>",
+              "expected": "X*(X*alpha + 8*g)/2",
+              "pred": "X*(X*alpha + 4*g)/2",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^X (alpha*x + 4*g) dx </STEP><STEP> Antiderivative: [x*(alpha*x + 4*g)/2]_0^X </STEP><FINAL> X*(X*alpha + 4*g)/2 </FINAL><END>"
+            }
+          ]
+        },
+        "ood_symbols": {
+          "n": 64,
+          "sympy_acc": 4.7,
+          "parse_rate": 93.8,
+          "by_family_pct": {
+            "work_energy": 0.0,
+            "euler_lagrange": 0.0,
+            "energy_conserv": 0.0,
+            "cross_llg": 18.8
+          },
+          "samples_ok": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (3*kap*(D x phi)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (H x s) is perpendicular to s </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (5*kap*(W x psi)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (H x s) is perpendicular to s </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (1*Q*(K x w_vec)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (H x s) is perpendicular to s </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(y) = 2*Q*y**3, derive the work W done from y = 0 to y = L0. </DERIVE>",
+              "expected": "L0**4*Q/2",
+              "pred": "B*L",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^L (2*B) dx </STEP><STEP> Antiderivative: [B*x]_0^L </STEP><FINAL> B*L </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = m0*wdot**2 - w**2*zeta/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "2*m0*wdd + w*zeta",
+              "pred": "2*M*a + 2*beta/z**2",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dv = 2*M*v, so d/dt(dL/dv) = 2*M*a </STEP><STEP> dL/dz = -2*beta/z**2, hence LHS = (2*M*a) - (-2*beta/z**2) </STEP><FINAL> 2*M*a + 2*beta/z**2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m0*u_s**2/2 = 2*W0, solve for the positive speed u_s. </DERIVE>",
+              "expected": "2*sqrt(W0)/sqrt(m0)",
+              "pred": "2*sqrt(E)/sqrt(m)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v^2: v^2 = 4*E/m </STEP><STEP> Take positive square root: v_e = sqrt(4*E/m) </STEP><FINAL> 2*sqrt(E)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-4*kap*(w_vec x K) - 2*gam*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "2*sqrt(beta)/sqrt(x)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v^2: v^2 = 4*beta/x </STEP><STEP> Take positive square root: v = sqrt(4*beta/x) </STEP><FINAL> 2*sqrt(beta)/sqrt(x) </FINAL><END>"
+            }
+          ]
+        },
+        "ood_combos": {
+          "n": 64,
+          "sympy_acc": 1.6,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 0.0,
+            "euler_lagrange": 6.2,
+            "energy_conserv": 0.0,
+            "cross_llg": 0.0
+          },
+          "samples_ok": [
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -5*A*q + M*qdot**2 - g*q**3/3 with coordinate q, velocity qdot, and acceleration qdd, derive the Euler-Lagrange LHS d/dt(dL/dqdot) - dL/dq. </DERIVE>",
+              "expected": "5*A + 2*M*qdd + g*q**2",
+              "pred": "5*A + 2*M*qdd + g*q**2",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> dL/dqdot = 2*M*qdot, so d/dt(dL/dqdot) = 2*M*qdd </STEP><STEP> dL/dq = -5*A - g*q**2, hence LHS = (2*M*qdd) - (-5*A - g*q**2) </STEP><FINAL> 5*A + 2*M*qdd + g*q**2 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*c*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*X**5*c/5",
+              "pred": "X**3*c",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^X (3*c*q**4) dq </STEP><STEP> Antiderivative: [c*q**3]_0^X </STEP><FINAL> X**3*c </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -G*x - 4*alpha*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "G + 4*alpha*x**2 + 2*m*xdd",
+              "pred": "G + 2*alpha*x**2 + 2*m*xdd",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dxdot = 2*m*xdot, so d/dt(dL/dxdot) = 2*m*xdd </STEP><STEP> dL/dx = -G - 4*alpha*x**2, hence LHS = (2*m*xdd) - (-G - 4*alpha*x**2) </STEP><FINAL> G + 2*alpha*x**2 + 2*m*xdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*v_e**2/2 = R*(A*R + 5*M*k), solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "pred": "sqrt(2)*R*sqrt(beta)/sqrt(M)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v_e^2: v_e^2 = 2*R**2*beta/M </STEP><STEP> Take positive square root: v_e = sqrt(2*R**2*beta/M) </STEP><FINAL> sqrt(2)*R*sqrt(beta)/sqrt(M) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-5*k*(e x C) - 4*B*(e x (e x C)) + 1*beta*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "beta*sdotH",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Double cross term is orthogonal to e, giving 0 </STEP><STEP> Remaining dot product is 1*beta*(e.C) = 1*beta*sdotH </STEP><FINAL> beta*sdotH </FINAL><END>"
+            }
+          ]
+        }
+      },
+      "wiki_r6_pre": null,
+      "wiki_r6_post": null
+    },
+    "transformer_48m_scratch": {
+      "params": 48326400,
+      "train": {
+        "steps": 1600,
+        "wall_s": 73.6,
+        "tok_per_s": 28591.2,
+        "init_loss": 9.2007,
+        "final_loss_avg20": 0.0087
+      },
+      "eval": {
+        "id_val": {
+          "n": 64,
+          "sympy_acc": 68.8,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 37.5,
+            "euler_lagrange": 75.0,
+            "energy_conserv": 62.5,
+            "cross_llg": 100.0
+          },
+          "samples_ok": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors n, B (write S2 for |n|^2 and sdotH for n.B), compute the dot product n . (2*k*(B x n)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (B x n) is perpendicular to n </STEP><STEP> Dot product vanishes: 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(r) = 5*B*r**3, derive the work W done from r = 0 to r = d. </DERIVE>",
+              "expected": "5*B*d**4/4",
+              "pred": "5*B*d**4/4",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> W = integral_0^d (5*B*r**3) dr </STEP><STEP> Antiderivative: [5*B*r**4/4]_0^d </STEP><FINAL> 5*B*d**4/4 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-1*B*(e x C) + 3*k*e). </DERIVE>",
+              "expected": "3*S2*k",
+              "pred": "3*S2*k",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Cross term vanishes: e.(e x C) = 0 </STEP><STEP> Parallel term gives 3*k*(e.e) = 3*k*S2 </STEP><FINAL> 3*S2*k </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -2*G*x + m*xdot**2/2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "2*G + m*xdd",
+              "pred": "2*G + m*xdd",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> dL/dxdot = m*xdot, so d/dt(dL/dxdot) = m*xdd </STEP><STEP> dL/dx = -2*G, hence LHS = (m*xdd) - (-2*G) </STEP><FINAL> 2*G + m*xdd </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = B, derive the work W done from q = 0 to q = d. </DERIVE>",
+              "expected": "B*d",
+              "pred": "d*k",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^d (k) dq </STEP><STEP> Antiderivative: [k*q]_0^d </STEP><FINAL> d*k </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = M*qdot**2/2 + g/q with coordinate q, velocity qdot, and acceleration qdd, derive the Euler-Lagrange LHS d/dt(dL/dqdot) - dL/dq. </DERIVE>",
+              "expected": "M*qdd + g/q**2",
+              "pred": "M*qdd + 2*g/q**2",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dqdot = M*qdot, so d/dt(dL/dqdot) = M*qdd </STEP><STEP> dL/dq = -2*g/q**2, hence LHS = (M*qdd) - (-2*g/q**2) </STEP><FINAL> M*qdd + 2*g/q**2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*v_e**2/2 = 5*U0, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(U0)/sqrt(m)",
+              "pred": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v_e^2: v_e^2 = 8*E/m </STEP><STEP> Take positive square root: v_e = sqrt(8*E/m) </STEP><FINAL> 2*sqrt(2)*sqrt(E)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = M*xdot**2 - alpha*x**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "2*M*xdd + 2*alpha*x",
+              "pred": "2*M*xdd + 3*alpha*x",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dxdot = 2*M*xdot, so d/dt(dL/dxdot) = 2*M*xdd </STEP><STEP> dL/dx = -3*alpha*x, hence LHS = (2*M*xdd) - (-3*alpha*x) </STEP><FINAL> 2*M*xdd + 3*alpha*x </FINAL><END>"
+            }
+          ]
+        },
+        "ood_symbols": {
+          "n": 64,
+          "sympy_acc": 6.2,
+          "parse_rate": 85.9,
+          "by_family_pct": {
+            "work_energy": 0.0,
+            "euler_lagrange": 0.0,
+            "energy_conserv": 0.0,
+            "cross_llg": 25.0
+          },
+          "samples_ok": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-1*K0*(w_vec x K) - 3*gam*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Is </STEP><STEP> dot = 0 </STEP><STEP> </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (-1*gam*(phi x D) - 1*kap*(phi x (phi x D))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both ( dL/d*al to n, givingallealleallel term is or M*a </STEP><STEP> There term vanishes: 0 - 0 - 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (3*kap*(D x phi)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (C x^d*k*x </STEP><STEP> Both ( M*xdot: 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (1*Q*(K x w_vec)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> d = a*sd/q </STEP><STEP> Parallel term is or*g/2*g/2 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(y) = 2*Q*y**3, derive the work W done from y = 0 to y = L0. </DERIVE>",
+              "expected": "L0**4*Q/2",
+              "pred": "B*L**4/2",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^L (2*B*q**3) dz </STEP><STEP> Antiderivative: [B*q**4/2]_0^L </STEP><FINAL> B*L**4/2 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = m0*wdot**2 - w**2*zeta/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "2*m0*wdd + w*zeta",
+              "pred": "2*a*m + 2*beta",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dv = 2*m*v, so d/dt(dL/dv) = 2*a*m </STEP><STEP> dL/dz = -2*beta, hence LHS = (2*a*m) - (-2*beta) </STEP><FINAL> 2*a*m + 2*beta </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m0*u_s**2/2 = 2*W0, solve for the positive speed u_s. </DERIVE>",
+              "expected": "2*sqrt(W0)/sqrt(m0)",
+              "pred": "2*sqrt(U0)/sqrt(M)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v^2: v^2 = 2*U0/m </STEP><STEP> Take positive square root: v = sqrt(4*U0/m) </STEP><FINAL> 2*sqrt(U0)/sqrt(M) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-4*kap*(w_vec x K) - 2*gam*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "raw_gen": "<STEP> Is </STEP><STEP> dot =NAL/s.(g) = 0 </FINAL><END>"
+            }
+          ]
+        },
+        "ood_combos": {
+          "n": 64,
+          "sympy_acc": 7.8,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 0.0,
+            "euler_lagrange": 0.0,
+            "energy_conserv": 0.0,
+            "cross_llg": 31.2
+          },
+          "samples_ok": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-5*k*(e x C) - 4*B*(e x (e x C)) + 1*beta*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (e x C))) are orthogonal to e </STEP><STEP> Therefore dot product is 0 = 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-4*beta*(s x H) - 4*G*(s x (s x H)) + 3*B*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Double cross term is orthogonal to s </STEP><STEP> Remaining dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-3*A*(e x C) - 3*k*(e x (e x C)) + 1*alpha*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> Both (e x C)) are orthogonal to e </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-1*beta*(s x H) - 4*A*(s x (s x H)) + 2*B*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "raw_gen": "<STEP> (s x H)) are orthogonal to s </STEP><STEP> Therefore dot product is 0 - 0 = 0 </STEP><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*c*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*X**5*c/5",
+              "pred": "X**4*c/4",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^X (3*c*q**3) dq </STEP><STEP> Antiderivative: [c*q**4/4]_0^X </STEP><FINAL> X**4*c/4 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -G*x - 4*alpha*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "G + 4*alpha*x**2 + 2*m*xdd",
+              "pred": "2*G + 2*alpha*x",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> dL/dxdot = 2*m*xdot, so d/dt(dL/dxdot) = 2*m*xdd </STEP><STEP> dL/dx = -2*G - 2*alpha*x, hence LHS = (2*m*xdd) - (-2*G - 2*alpha*x) </STEP><FINAL> 2*G + 2*alpha*x </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*v_e**2/2 = R*(A*R + 5*M*k), solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "pred": "sqrt(10)*sqrt(A)*sqrt(R)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> Isolate v_e^2: v_e^2 = 10*A*R </STEP><STEP> Take positive square root: v_e = sqrt(10*A*R) </STEP><FINAL> sqrt(10)*sqrt(A)*sqrt(R) </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(x) = x*(alpha*x + 2*beta), derive the work W done from x = 0 to x = X. </DERIVE>",
+              "expected": "X**2*(X*alpha/3 + beta)",
+              "pred": "X*(X*alpha + 2*beta)",
+              "reason": "wrong_math",
+              "raw_gen": "<STEP> W = integral_0^X (alpha*x + 2*beta) dx </STEP><STEP> Antiderivative: [x*(alpha*x + 2*beta)]_0^X </STEP><FINAL> X*(X*alpha + 2*beta) </FINAL><END>"
+            }
+          ]
+        }
+      },
+      "wiki_r6_pre": null,
+      "wiki_r6_post": null
+    }
+  }
+}

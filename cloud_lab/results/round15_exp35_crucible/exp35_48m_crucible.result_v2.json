@@ -1,0 +1,39 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_pre_crucible",
+  "experiment": "exp35_48m_crucible",
+  "env": "colab_NVIDIA L4",
+  "model": "spinor_vs_rope_transformer_48m_crucible",
+  "seed": 3542,
+  "params_neural": 48116649,
+  "params_q15_kb": 93977.83,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 224,
+  "K_train": 1,
+  "steps": 1200,
+  "wall_clock_s": 1050.2,
+  "tokens_per_sec_train": 6123.2,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "exp35_48m_crucible_sympy_acc",
+    "val_1x": 95.3,
+    "sp_48m_pretrained_sft_id": 95.3,
+    "sp_48m_pretrained_sft_ood_sym": 14.1,
+    "sp_48m_pretrained_sft_ood_combo": 9.4,
+    "sp_48m_scratch_id": 95.3,
+    "sp_48m_scratch_ood_sym": 4.7,
+    "sp_48m_scratch_ood_combo": 1.6,
+    "tf_48m_scratch_id": 68.8,
+    "tf_48m_scratch_ood_sym": 6.2,
+    "tf_48m_scratch_ood_combo": 7.8
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "verdict": "SHARED_48M_CAPACITY_LIMIT_BOTH_ARCHITECTURES_STRUGGLE"
+  },
+  "checkpoint_path": null
+}
