@@ -1,0 +1,566 @@
+{
+  "experiment": "exp34_physics_derivation_stress_test_48m",
+  "wall_s": 78.7,
+  "tier1a_zeroshot_free_derivations": [
+    {
+      "id": "work_energy_ke",
+      "topic": "Work-Energy Theorem -> Kinetic Energy",
+      "prompt": "To derive kinetic energy from Newton's second law F = m dv/dt, the work done over displacement dx is W = integral F dx =",
+      "target_hint": "integral m (dv/dt) dx = integral m v dv = (1/2) m v^2",
+      "K1": {
+        "continuation": " 0.05 m.\n\nNow we can plug in the values:\n\n\u0394E = (1.6 x 10^-34 J/mol * 0.05 m) / (2.05 m)\n\ufffd",
+        "n_tokens": 56,
+        "mean_H1": 1.55,
+        "mean_top1_prob": 0.603
+      },
+      "K2": {
+        "continuation": " (1/2) * \u03bc\u2080 / (4\u03c0 \u00d7 10^(-7) Tm/A).\n\nThe work done by the two electrons in a single loop is given by:\n\nW = (1/",
+        "n_tokens": 56,
+        "mean_H1": 1.836,
+        "mean_top1_prob": 0.599
+      }
+    },
+    {
+      "id": "llg_norm_conservation",
+      "topic": "Landau-Lifshitz-Gilbert Unit-Norm Conservation",
+      "prompt": "In the Landau-Lifshitz-Gilbert equation ds/dt = -s x H - alpha * s x (s x H), taking the dot product with s gives s . (ds/dt) =",
+      "target_hint": "0, so d(|s|^2)/dt = 2 s . (ds/dt) = 0 and |s| remains constant on S^2",
+      "K1": {
+        "continuation": " -s x H\n\nNow we can solve for s:\n\ns = -s x H / s\ns = -s x H / s\ns = -s x H / s\ns = -s x H / s\ns = -",
+        "n_tokens": 56,
+        "mean_H1": 1.145,
+        "mean_top1_prob": 0.74
+      },
+      "K2": {
+        "continuation": " -s x H\n\nNow we can solve for s:\n\ns = -s x H / s\ns = -s x H / s\ns = -s x H / s\ns = -s x H / s\ns = -",
+        "n_tokens": 56,
+        "mean_H1": 1.168,
+        "mean_top1_prob": 0.736
+      }
+    },
+    {
+      "id": "sho_euler_lagrange",
+      "topic": "Harmonic Oscillator Euler-Lagrange Equation",
+      "prompt": "For a simple harmonic oscillator with Lagrangian L = (1/2) m v^2 - (1/2) k x^2, the Euler-Lagrange equation d/dt (dL/dv) - dL/dx = 0 gives",
+      "target_hint": "m d^2x/dt^2 + k x = 0, with angular frequency omega = sqrt(k/m)",
+      "K1": {
+        "continuation": ":\n\ndL/dv^2 - dL/dv^2 = (1/2) m v^2 - (1/2) k x^2\n\nNow, we can solve for dL:\n\ndL/",
+        "n_tokens": 56,
+        "mean_H1": 1.066,
+        "mean_top1_prob": 0.743
+      },
+      "K2": {
+        "continuation": ":\n\ndl/dv^2 - dL/dv^2 = (1/2) m v^2 + (1/2) m v^2\n\nNow, we can solve for dL:\n\ndL/",
+        "n_tokens": 56,
+        "mean_H1": 1.056,
+        "mean_top1_prob": 0.742
+      }
+    },
+    {
+      "id": "relativity_dispersion",
+      "topic": "Special Relativity Energy-Momentum Relation",
+      "prompt": "In special relativity, the four-momentum relates energy E, momentum p, speed of light c, and rest mass m by E^2 - (p c)^2 =",
+      "target_hint": "(m c^2)^2, so E = sqrt((p c)^2 + (m c^2)^2)",
+      "K1": {
+        "continuation": " 1.\n\nThe energy E is given by:\nE_max = (1/2) * (1/3) * (1/4) * (1/5) * (1/6) * (1/7) * (1",
+        "n_tokens": 56,
+        "mean_H1": 1.519,
+        "mean_top1_prob": 0.652
+      },
+      "K2": {
+        "continuation": " 1.\n\nThe energy E is given by:\nE_eff = (1/2) * (1/3)^(p-1)\n\nwhere p is the momentum of the electron, c is the speed of light,",
+        "n_tokens": 56,
+        "mean_H1": 1.563,
+        "mean_top1_prob": 0.629
+      }
+    },
+    {
+      "id": "escape_velocity",
+      "topic": "Gravitational Escape Velocity",
+      "prompt": "Setting total mechanical energy E = (1/2) m v^2 - G M m / R = 0 at infinity gives the escape velocity v =",
+      "target_hint": "sqrt(2 G M / R)",
+      "K1": {
+        "continuation": " 0.\n\nNow, we can plug in the values into the equation:\n\n1/2 * (1/2) m v^2 - G M m / R = 0.05 m m\n\nNow, we can sol",
+        "n_tokens": 56,
+        "mean_H1": 1.233,
+        "mean_top1_prob": 0.688
+      },
+      "K2": {
+        "continuation": " 0.\n\nNow, we can plug in the values into the equation:\n\nE = (1/2) m v^2 - G M m / R\n\nSubstituting the values we have:\n\nE = (",
+        "n_tokens": 56,
+        "mean_H1": 1.054,
+        "mean_top1_prob": 0.727
+      }
+    },
+    {
+      "id": "rc_neural_membrane",
+      "topic": "Passive Neural Membrane (Hodgkin-Huxley Leak)",
+      "prompt": "For a passive neural membrane with capacitance C, leak conductance g_L, reversal potential E_L, and injected current I, Kirchhoff's current law gives C dV/dt =",
+      "target_hint": "-g_L (V - E_L) + I, with membrane time constant tau = C / g_L",
+      "K1": {
+        "continuation": " 0.01 m\u00b3/mol.\n\nThe Lorentz factor (L) is given by:\n\nL = (\u03bc\u2080 * I * M_L^2 / c^2) * (I * M",
+        "n_tokens": 56,
+        "mean_H1": 1.687,
+        "mean_top1_prob": 0.592
+      },
+      "K2": {
+        "continuation": " 0.01 m\u00b3/m\u00b2.\n\nThe magnetic field at a distance of 0.01 m from the center of the cylinder is given by:\n\nB = (\u03bc\u2080 * I * R\u00b2",
+        "n_tokens": 56,
+        "mean_H1": 1.563,
+        "mean_top1_prob": 0.639
+      }
+    }
+  ],
+  "tier1b_true_vs_trap_discrimination": {
+    "n_pairs": 10,
+    "true_beats_trap_K1_acc": 0.8,
+    "true_beats_trap_K2_acc": 0.8,
+    "mean_true_bpb_K1": 2.2188,
+    "mean_trap_bpb_K1": 2.2535,
+    "mean_true_bpb_K2": 2.2188,
+    "mean_trap_bpb_K2": 2.2501,
+    "k2_thinking_gain_on_true_bpb": -0.0,
+    "mean_H1_true_vs_trap": [
+      2.799,
+      2.881
+    ],
+    "mean_chiFD_true_vs_trap": [
+      6.2631,
+      6.6112
+    ],
+    "rows": [
+      {
+        "id": "ke_half",
+        "true_K1": {
+          "bpb": 2.3242,
+          "H1": 3.374,
+          "chi_FD": 6.328
+        },
+        "trap_K1": {
+          "bpb": 2.389,
+          "H1": 3.48,
+          "chi_FD": 7.4105
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 2.3487,
+          "H1": 3.36,
+          "chi_FD": 5.4262
+        },
+        "trap_K2": {
+          "bpb": 2.4026,
+          "H1": 3.453,
+          "chi_FD": 6.5682
+        },
+        "win_K2": true
+      },
+      {
+        "id": "llg_norm",
+        "true_K1": {
+          "bpb": 2.356,
+          "H1": 3.345,
+          "chi_FD": 7.6413
+        },
+        "trap_K1": {
+          "bpb": 2.4032,
+          "H1": 3.466,
+          "chi_FD": 6.1289
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 2.3078,
+          "H1": 3.352,
+          "chi_FD": 10.1272
+        },
+        "trap_K2": {
+          "bpb": 2.3659,
+          "H1": 3.502,
+          "chi_FD": 8.7125
+        },
+        "win_K2": true
+      },
+      {
+        "id": "sho_sign",
+        "true_K1": {
+          "bpb": 2.4751,
+          "H1": 2.699,
+          "chi_FD": 6.8542
+        },
+        "trap_K1": {
+          "bpb": 2.5013,
+          "H1": 2.685,
+          "chi_FD": 6.6998
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 2.4864,
+          "H1": 2.723,
+          "chi_FD": 7.4633
+        },
+        "trap_K2": {
+          "bpb": 2.5079,
+          "H1": 2.71,
+          "chi_FD": 6.9226
+        },
+        "win_K2": true
+      },
+      {
+        "id": "escape_factor2",
+        "true_K1": {
+          "bpb": 2.6261,
+          "H1": 2.445,
+          "chi_FD": 5.2132
+        },
+        "trap_K1": {
+          "bpb": 2.6823,
+          "H1": 2.465,
+          "chi_FD": 4.9561
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 2.5828,
+          "H1": 2.453,
+          "chi_FD": 4.2085
+        },
+        "trap_K2": {
+          "bpb": 2.6324,
+          "H1": 2.485,
+          "chi_FD": 4.5969
+        },
+        "win_K2": true
+      },
+      {
+        "id": "lorentz_sign",
+        "true_K1": {
+          "bpb": 1.3052,
+          "H1": 1.603,
+          "chi_FD": 3.317
+        },
+        "trap_K1": {
+          "bpb": 1.3538,
+          "H1": 1.635,
+          "chi_FD": 3.6339
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.2669,
+          "H1": 1.615,
+          "chi_FD": 2.8331
+        },
+        "trap_K2": {
+          "bpb": 1.3066,
+          "H1": 1.639,
+          "chi_FD": 3.2691
+        },
+        "win_K2": true
+      },
+      {
+        "id": "boltzmann_sign",
+        "true_K1": {
+          "bpb": 2.2951,
+          "H1": 2.815,
+          "chi_FD": 6.4773
+        },
+        "trap_K1": {
+          "bpb": 2.3525,
+          "H1": 2.841,
+          "chi_FD": 6.3923
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 2.3227,
+          "H1": 2.817,
+          "chi_FD": 6.7858
+        },
+        "trap_K2": {
+          "bpb": 2.3708,
+          "H1": 2.837,
+          "chi_FD": 7.9003
+        },
+        "win_K2": true
+      },
+      {
+        "id": "rc_tau",
+        "true_K1": {
+          "bpb": 2.5332,
+          "H1": 3.487,
+          "chi_FD": 7.3798
+        },
+        "trap_K1": {
+          "bpb": 2.4816,
+          "H1": 3.461,
+          "chi_FD": 7.427
+        },
+        "win_K1": false,
+        "true_K2": {
+          "bpb": 2.5425,
+          "H1": 3.523,
+          "chi_FD": 4.7623
+        },
+        "trap_K2": {
+          "bpb": 2.4909,
+          "H1": 3.498,
+          "chi_FD": 5.1002
+        },
+        "win_K2": false
+      },
+      {
+        "id": "kepler_3rd",
+        "true_K1": {
+          "bpb": 2.7147,
+          "H1": 2.617,
+          "chi_FD": 6.0384
+        },
+        "trap_K1": {
+          "bpb": 2.6831,
+          "H1": 2.614,
+          "chi_FD": 6.0595
+        },
+        "win_K1": false,
+        "true_K2": {
+          "bpb": 2.7312,
+          "H1": 2.691,
+          "chi_FD": 3.8697
+        },
+        "trap_K2": {
+          "bpb": 2.7034,
+          "H1": 2.686,
+          "chi_FD": 3.7333
+        },
+        "win_K2": false
+      },
+      {
+        "id": "maxwell_c",
+        "true_K1": {
+          "bpb": 1.8367,
+          "H1": 2.805,
+          "chi_FD": 6.6802
+        },
+        "trap_K1": {
+          "bpb": 1.8444,
+          "H1": 3.223,
+          "chi_FD": 11.0737
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.8479,
+          "H1": 2.832,
+          "chi_FD": 4.9315
+        },
+        "trap_K2": {
+          "bpb": 1.8665,
+          "H1": 3.249,
+          "chi_FD": 8.5198
+        },
+        "win_K2": true
+      },
+      {
+        "id": "free_particle_qm",
+        "true_K1": {
+          "bpb": 1.7222,
+          "H1": 2.796,
+          "chi_FD": 6.7015
+        },
+        "trap_K1": {
+          "bpb": 1.8442,
+          "H1": 2.94,
+          "chi_FD": 6.3304
+        },
+        "win_K1": true,
+        "true_K2": {
+          "bpb": 1.7514,
+          "H1": 2.861,
+          "chi_FD": 8.3526
+        },
+        "trap_K2": {
+          "bpb": 1.854,
+          "H1": 2.968,
+          "chi_FD": 7.5772
+        },
+        "win_K2": true
+      }
+    ]
+  },
+  "tier2a_carbonbrain_v54_physics": {
+    "key_a_132B_zero_lexical_acc_pct": 33.3,
+    "key_a_hits": [
+      {
+        "gt": "escape_velocity",
+        "pred": "escape_velocity",
+        "ok": true,
+        "sim": 0.142
+      },
+      {
+        "gt": "llg_norm",
+        "pred": "euler_lagrange_sho",
+        "ok": false,
+        "sim": 0.083
+      },
+      {
+        "gt": "euler_lagrange_sho",
+        "pred": "relativity_disp",
+        "ok": false,
+        "sim": 0.182
+      },
+      {
+        "gt": "relativity_disp",
+        "pred": "escape_velocity",
+        "ok": false,
+        "sim": 0.229
+      },
+      {
+        "gt": "boltzmann_entropy",
+        "pred": "boltzmann_entropy",
+        "ok": true,
+        "sim": 0.193
+      },
+      {
+        "gt": "rc_membrane",
+        "pred": "euler_lagrange_sho",
+        "ok": false,
+        "sim": 0.201
+      }
+    ],
+    "key_b_32B_cross_domain_examples": [
+      {
+        "query": "How does an astrocyte glial feedback loop damp runaway neural excitation back to equilibrium?",
+        "query_domain": "neurobiology",
+        "top3_cross_domain_matches": [
+          {
+            "domain": "cybernetics",
+            "title": "Ashby Homeostat & Negative Feedback Regulator",
+            "qid": 0,
+            "sim": 0.656
+          },
+          {
+            "domain": "math",
+            "title": "Lyapunov Contraction Certificate",
+            "qid": 0,
+            "sim": 0.648
+          },
+          {
+            "domain": "physics",
+            "title": "LLG Gilbert Damping",
+            "qid": 0,
+            "sim": 0.625
+          }
+        ]
+      },
+      {
+        "query": "Minimizing a free-energy action functional along a curved sphere geodesic to find stable equilibrium.",
+        "query_domain": "physics",
+        "top3_cross_domain_matches": [
+          {
+            "domain": "neurobiology",
+            "title": "Astrocyte Gap-Junction Calcium Syncytium",
+            "qid": 7,
+            "sim": 0.375
+          },
+          {
+            "domain": "math",
+            "title": "Green's Function Integral Convolution Operator",
+            "qid": 7,
+            "sim": 0.375
+          },
+          {
+            "domain": "cybernetics",
+            "title": "Linear-Time Global Context Field Broadcast",
+            "qid": 7,
+            "sim": 0.344
+          }
+        ]
+      }
+    ]
+  },
+  "tier2b_agent_closed_loop_physics": {
+    "structured_brain_os_tasks_acc": 0.6,
+    "hostile_unformatted_derivation_ok": false,
+    "rows": [
+      {
+        "prompt": "<Q> Search memory for escape velocity formula and report the key value. </Q>",
+        "expected": "sqrt(2GM/R)",
+        "pred": "escape velocity",
+        "ok": false,
+        "full_trace": "<Q> Search memory for escape velocity formula and report the key value. </Q><CALL_SEARCH> escape velocity formula </CALL_SEARCH><RES> Setting kinetic plus gravitational energy to zero yields escape velocity sqrt(2GM/R). </RES><ANS> escape velocity </ANS><END>",
+        "task": "path2b_escape_vel"
+      },
+      {
+        "prompt": "<Q> Search memory for LLG norm derivative and report the key value. </Q>",
+        "expected": "0",
+        "pred": "L",
+        "ok": false,
+        "full_trace": "<Q> Search memory for LLG norm derivative and report the key value. </Q><CALL_SEARCH> LLG norm derivative </CALL_SEARCH><RES> Because torque is orthogonal to spin s, the LLG norm derivative d(|s|^2)/dt equals 0. </RES><ANS> L </ANS><END>",
+        "task": "path2b_llg_norm"
+      },
+      {
+        "prompt": "<Q> Search memory for neural membrane time constant and report the key value. </Q>",
+        "expected": "20 ms",
+        "pred": "20 ms",
+        "ok": true,
+        "full_trace": "<Q> Search memory for neural membrane time constant and report the key value. </Q><CALL_SEARCH> neural membrane time constant </CALL_SEARCH><RES> A passive capacitive cell membrane relaxes with characteristic time constant 20 ms. </RES><ANS> 20 ms </ANS><END>",
+        "task": "path2b_rc_tau"
+      },
+      {
+        "prompt": "<Q> What is the current value of Project-808 latest parameter? </Q>",
+        "expected": "299792",
+        "pred": "299792",
+        "ok": true,
+        "full_trace": "<Q> What is the current value of Project-808 latest parameter? </Q><CALL_SEARCH> Project-808 latest parameter </CALL_SEARCH><RES> [t=R14, CURRENT] Project-808 latest parameter is updated to 299792. [t=R5, SUPERSEDED by R14] Project-808 latest parameter was 300000. </RES><ANS> 299792 </ANS><END>",
+        "task": "westworld_flipped_physics_law"
+      },
+      {
+        "prompt": "<Q> Add the metrics of Kinetic-214 and Potential-519. </Q>",
+        "expected": "825",
+        "pred": "825",
+        "ok": true,
+        "full_trace": "<Q> Add the metrics of Kinetic-214 and Potential-519. </Q><CALL_SEARCH> Kinetic-214 </CALL_SEARCH><RES> Record: Kinetic-214 metric is 340. </RES><CALL_SEARCH> Potential-519 </CALL_SEARCH><RES> Record: Potential-519 metric is 485. </RES><CALL_CALC> 340 + 485 </CALL_CALC><RES> 825 </RES><ANS> 825 </ANS><END>",
+        "task": "multihop_energy_calc"
+      },
+      {
+        "prompt": "<Q> Derive the escape velocity of a planet of mass M and radius R from energy conservation. </Q>",
+        "expected": "sqrt(2GM/R)",
+        "pred": "",
+        "ok": false,
+        "full_trace": "<Q> Derive the escape velocity of a planet of mass M and radius R from energy conservation. </Q><CALL_SEARCH> mass M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M M",
+        "task": "hostile_unformatted_free_derivation"
+      }
+    ]
+  },
+  "tier2c_sympy_formal_verifier": {
+    "true_verified": "6/6",
+    "traps_rejected": "6/6",
+    "all_pass": true,
+    "details": [
+      {
+        "name": "work_energy_ke",
+        "true_verified": true,
+        "trap_rejected": true
+      },
+      {
+        "name": "llg_norm_conservation",
+        "true_verified": true,
+        "trap_rejected": true
+      },
+      {
+        "name": "sho_euler_lagrange",
+        "true_verified": true,
+        "trap_rejected": true
+      },
+      {
+        "name": "escape_velocity",
+        "true_verified": true,
+        "trap_rejected": true
+      },
+      {
+        "name": "relativity_dispersion",
+        "true_verified": true,
+        "trap_rejected": true
+      },
+      {
+        "name": "rc_neural_membrane",
+        "true_verified": true,
+        "trap_rejected": true
+      }
+    ]
+  }
+}
