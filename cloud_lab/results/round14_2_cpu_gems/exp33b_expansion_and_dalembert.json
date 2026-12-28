@@ -1,0 +1,188 @@
+{
+  "experiment": "exp33b_round15_expansion_and_dalembert_filter",
+  "zero_shock_unit_gate": {
+    "width_H24_to_H48_loss_shock_K2": 0.0,
+    "width_H24_to_H48_max_prob_diff": 2.14e-08,
+    "width_H24_to_H48_s2_norm_err": 1.19e-07,
+    "tied_readout_preserved": true,
+    "step1_grad_norms_new_weights": {
+      "embed_new": 0.78276,
+      "blk3_out_field_new": 0.01278,
+      "blk3_spatial_out_new": 0.0213,
+      "saddle_broken_step1": true
+    },
+    "depth_L4_to_L5_loss_shock_K1": 0.00401,
+    "all_5_unit_gates_pass": true
+  },
+  "expansion_4arm_showdown": {
+    "seed_H24_80st": {
+      "wall_s": 52.5,
+      "bpb_by_K": {
+        "K1": 2.943,
+        "K2": 2.9526,
+        "K4": 2.9946,
+        "K8": 3.034
+      },
+      "K8_minus_K1_drift": 0.091,
+      "dual_d4_pc_bpb": 2.9472,
+      "dual_d4_pc_delta": 0.0042,
+      "lyap": {
+        "fixed_s0": -0.2818,
+        "perturbed_s0": -0.0936,
+        "layer1_kick": -0.235
+      },
+      "params": 252937
+    },
+    "arm0_scratch_H48": {
+      "wall_s": 140.9,
+      "bpb_by_K": {
+        "K1": 2.6763,
+        "K2": 2.6624,
+        "K4": 2.6744,
+        "K8": 2.691
+      },
+      "K8_minus_K1_drift": 0.0147,
+      "dual_d4_pc_bpb": 2.6853,
+      "dual_d4_pc_delta": 0.009,
+      "lyap": {
+        "fixed_s0": -0.3058,
+        "perturbed_s0": -0.1302,
+        "layer1_kick": -0.2555
+      },
+      "params": 848121
+    },
+    "arm1_naive_freeze_trap1": {
+      "wall_s": 133.2,
+      "bpb_by_K": {
+        "K1": 2.8399,
+        "K2": 2.8147,
+        "K4": 2.8379,
+        "K8": 2.8846
+      },
+      "K8_minus_K1_drift": 0.0447,
+      "dual_d4_pc_bpb": 2.8499,
+      "dual_d4_pc_delta": 0.01,
+      "lyap": {
+        "fixed_s0": -0.2342,
+        "perturbed_s0": -0.0841,
+        "layer1_kick": -0.2171
+      },
+      "params": 848121
+    },
+    "arm2_shared_lr_trap5": {
+      "wall_s": 133.9,
+      "bpb_by_K": {
+        "K1": 2.7619,
+        "K2": 2.7494,
+        "K4": 2.7745,
+        "K8": 2.8128
+      },
+      "K8_minus_K1_drift": 0.0509,
+      "dual_d4_pc_bpb": 2.7697,
+      "dual_d4_pc_delta": 0.0078,
+      "lyap": {
+        "fixed_s0": -0.2345,
+        "perturbed_s0": -0.0916,
+        "layer1_kick": -0.2097
+      },
+      "params": 848121
+    },
+    "arm3_guided_diff_lr_birth": {
+      "wall_s": 135.7,
+      "bpb_by_K": {
+        "K1": 2.7901,
+        "K2": 2.7683,
+        "K4": 2.7843,
+        "K8": 2.8202
+      },
+      "K8_minus_K1_drift": 0.0301,
+      "dual_d4_pc_bpb": 2.7933,
+      "dual_d4_pc_delta": 0.0032,
+      "lyap": {
+        "fixed_s0": -0.2157,
+        "perturbed_s0": -0.0874,
+        "layer1_kick": -0.2081
+      },
+      "params": 848121
+    },
+    "arm3_equal_wall_bonus": {
+      "wall_s": 146.7,
+      "extra_steps": 10,
+      "bpb_by_K": {
+        "K1": 2.7795,
+        "K2": 2.7579,
+        "K4": 2.7737,
+        "K8": 2.8091
+      },
+      "K8_minus_K1_drift": 0.0296,
+      "dual_d4_pc_bpb": 2.7802,
+      "dual_d4_pc_delta": 0.0007,
+      "lyap": {
+        "fixed_s0": -0.2105,
+        "perturbed_s0": -0.0858,
+        "layer1_kick": -0.205
+      },
+      "params": 848121
+    }
+  },
+  "wall_speedup_arm3_vs_arm0_pct": 3.7,
+  "part1_wall_s": 510.5,
+  "dalembert_k1_to_k8_filter": {
+    "eq0_v32_mse_fp": {
+      "wall_s": 102.4,
+      "bpb_by_K": {
+        "K1": 2.819,
+        "K2": 2.804,
+        "K4": 2.8061,
+        "K8": 2.8142
+      },
+      "K8_minus_K1_drift": -0.0048,
+      "dual_d4_pc_bpb": 2.8239,
+      "dual_d4_pc_delta": 0.0049,
+      "lyap": {
+        "fixed_s0": -0.2824,
+        "perturbed_s0": -0.1013,
+        "layer1_kick": -0.2288
+      },
+      "params": 252937
+    },
+    "eq1_dalembert_torque": {
+      "wall_s": 108.7,
+      "bpb_by_K": {
+        "K1": 2.82,
+        "K2": 2.8045,
+        "K4": 2.8044,
+        "K8": 2.8109
+      },
+      "K8_minus_K1_drift": -0.0091,
+      "dual_d4_pc_bpb": 2.826,
+      "dual_d4_pc_delta": 0.006,
+      "lyap": {
+        "fixed_s0": -0.2822,
+        "perturbed_s0": -0.1013,
+        "layer1_kick": -0.2271
+      },
+      "params": 252937
+    },
+    "eq2_dalembert_plus_det_ce": {
+      "wall_s": 117.6,
+      "bpb_by_K": {
+        "K1": 2.8168,
+        "K2": 2.8053,
+        "K4": 2.8027,
+        "K8": 2.8049
+      },
+      "K8_minus_K1_drift": -0.0119,
+      "dual_d4_pc_bpb": 2.8234,
+      "dual_d4_pc_delta": 0.0066,
+      "lyap": {
+        "fixed_s0": -0.278,
+        "perturbed_s0": -0.0996,
+        "layer1_kick": -0.227
+      },
+      "params": 252937
+    }
+  },
+  "part2_wall_s": 350.5,
+  "wall_s": 861.0
+}

@@ -1,0 +1,57 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round14_2_cpu_gems",
+  "experiment": "exp33a_carbonbrain_v54_wmem_and_selfdiag_v33_48m",
+  "env": "cloud_cpu_cleanroom",
+  "model": "spinor_48m_v32_c3a_base_and_agent",
+  "seed": 42,
+  "params_neural": 48116649,
+  "params_q15_kb": 93977.83,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 2,
+  "steps": 260,
+  "wall_clock_s": 396.9,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "unseen_paraphrase_top1_and_selfdiag_auroc",
+    "val_1x": 75.0,
+    "b0_raw_L3_1bit_top1": 58.3,
+    "b1_bare_s0_1bit_top1": 54.2,
+    "b2_soma_L3_1bit_top1": 70.8,
+    "b3_whitened_soma_dual_0p_1bit_top1": 75.0,
+    "b3_whitened_soma_dual_0p_ookb_auroc": 0.7891,
+    "b4a_wmem_shortEMA_diag_32B_top1": 25.0,
+    "b4b_wmem_clean_soma_32B_top1": 62.5,
+    "b4c_wmem_clean_soma_132B_top1": 41.7,
+    "b5_mlp_273k_32B_1bit_top1": 58.3,
+    "long_stream_galilean_L3_top1": 75.0,
+    "long_stream_bare_s0_top1": 62.5,
+    "selfdiag_err_H1_auroc": 0.8857,
+    "selfdiag_err_chi_FD_auroc": 0.8005,
+    "selfdiag_contradiction_chi_FD_auroc": 0.625,
+    "soma_westworld_current_recall_pct": 100.0
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.0485,
+    "kick_recovery_pct": null,
+    "s_act": 50.6,
+    "probe_r2": null,
+    "base_block_nu_b": [
+      0.1397,
+      0.1152,
+      0.1301,
+      0.1101
+    ],
+    "base_block_standalone_ppl": [
+      485165195.41,
+      485165195.41,
+      12658794.67,
+      35.63
+    ],
+    "base_K_gap_nll": 0.2342
+  },
+  "checkpoint_path": null
+}
