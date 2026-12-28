@@ -1,0 +1,748 @@
+{
+  "experiment": "round15_exp36c_task12_m3d_vs_fair_m5c",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "steps_per_seed": 600,
+  "seeds": [
+    42,
+    43,
+    44
+  ],
+  "su2_assoc_scan_check": {
+    "su2_assoc_vs_2x2_max_err": 2.98e-06,
+    "bloch_norm_err": 4.77e-07,
+    "pass": true
+  },
+  "m3d_v4_final": {
+    "arm_id": "M3d_v4_final",
+    "builder_id": "m3d",
+    "params": 8029757,
+    "n_seeds": 3,
+    "bf16_k1": {
+      "mean": 1.5764,
+      "std": 0.0245
+    },
+    "bf16_k2": {
+      "mean": 1.5785,
+      "std": 0.0192
+    },
+    "bf16_k4": {
+      "mean": 1.6668,
+      "std": 0.0193
+    },
+    "bf16_k8": {
+      "mean": 2.2266,
+      "std": 0.0664
+    },
+    "bf16_best": {
+      "mean": 1.5756,
+      "std": 0.0237
+    },
+    "d4_pc_k1": {
+      "mean": 1.5827,
+      "std": 0.026
+    },
+    "d4_pc_k2": {
+      "mean": 1.584,
+      "std": 0.0205
+    },
+    "d4_pc_k4": {
+      "mean": 1.6744,
+      "std": 0.0222
+    },
+    "d4_pc_k8": {
+      "mean": 2.2405,
+      "std": 0.0749
+    },
+    "d4_pc_best": {
+      "mean": 1.5815,
+      "std": 0.0247
+    },
+    "d4_pc_drift_k1": {
+      "mean": 0.0063,
+      "std": 0.0015
+    },
+    "s3_4x_k1": {
+      "mean": 65.7233,
+      "std": 30.1121
+    },
+    "s3_4x_k4": {
+      "mean": 59.39,
+      "std": 33.421
+    },
+    "s3_4x_k8": {
+      "mean": 44.6033,
+      "std": 25.4214
+    },
+    "s3_4x_best": {
+      "mean": 65.7233,
+      "std": 30.1121
+    },
+    "kv_4x_pct": {
+      "mean": 88.2833,
+      "std": 4.6035
+    },
+    "worst_fixed_lyap": {
+      "mean": 0.0152,
+      "std": 0.0007
+    },
+    "worst_pert_lyap": {
+      "mean": 0.0193,
+      "std": 0.002
+    },
+    "train_tok_s": {
+      "mean": 26154.8333,
+      "std": 1827.1174
+    },
+    "seed_runs": [
+      {
+        "arm_id": "M3d_v4_final",
+        "builder_id": "m3d",
+        "seed": 42,
+        "params": 8029757,
+        "base_lr": 0.02,
+        "muon_lr": 0.032,
+        "top_hinge_w": 0.0,
+        "train_wall_s": 99.11,
+        "train_tok_s": 24796.7,
+        "bf16_k1": 1.5851,
+        "bf16_k2": 1.5856,
+        "bf16_k4": 1.6765,
+        "bf16_k8": 2.2275,
+        "bf16_best": 1.5851,
+        "bf16_best_k": 1,
+        "bf16_per_domain": {
+          "wiki": {
+            "K1": 1.8348,
+            "K2": 1.8406,
+            "K4": 1.9015,
+            "K8": 2.1184
+          },
+          "code": {
+            "K1": 1.9482,
+            "K2": 1.9631,
+            "K4": 2.1086,
+            "K8": 2.643
+          },
+          "math": {
+            "K1": 0.9723,
+            "K2": 0.9532,
+            "K4": 1.0194,
+            "K8": 1.9212
+          }
+        },
+        "d4_pc_k1": 1.592,
+        "d4_pc_k2": 1.5919,
+        "d4_pc_k4": 1.6865,
+        "d4_pc_k8": 2.2456,
+        "d4_pc_best": 1.5919,
+        "d4_pc_drift_k1": 0.0069,
+        "d4_pc_qat_k1": null,
+        "d4_pc_packed_mb": 3.903,
+        "block3_free_energy_mean": -118.048,
+        "s3_1x_pct": 67.24,
+        "s3_4x_k1": 42.2,
+        "s3_4x_k2": 40.05,
+        "s3_4x_k4": 38.57,
+        "s3_4x_k8": 36.0,
+        "s3_4x_best": 42.2,
+        "kv_1x_pct": 99.22,
+        "kv_4x_pct": 84.38,
+        "worst_fixed_lyap": 0.016,
+        "worst_pert_lyap": 0.0179,
+        "lyap_by_domain": {
+          "wiki_4blk": {
+            "fixed_s0": -0.0075,
+            "perturbed_s0": -0.0027
+          },
+          "stem": {
+            "fixed_s0": 0.016,
+            "perturbed_s0": 0.0179
+          },
+          "math": {
+            "fixed_s0": 0.0049,
+            "perturbed_s0": 0.0088
+          },
+          "python_code": {
+            "fixed_s0": -0.0426,
+            "perturbed_s0": -0.0308
+          }
+        }
+      },
+      {
+        "arm_id": "M3d_v4_final",
+        "builder_id": "m3d",
+        "seed": 43,
+        "params": 8029757,
+        "base_lr": 0.02,
+        "muon_lr": 0.032,
+        "top_hinge_w": 0.0,
+        "train_wall_s": 96.62,
+        "train_tok_s": 25435.7,
+        "bf16_k1": 1.5953,
+        "bf16_k2": 1.5931,
+        "bf16_k4": 1.6793,
+        "bf16_k8": 2.2925,
+        "bf16_best": 1.5931,
+        "bf16_best_k": 2,
+        "bf16_per_domain": {
+          "wiki": {
+            "K1": 1.833,
+            "K2": 1.8336,
+            "K4": 1.8911,
+            "K8": 2.1154
+          },
+          "code": {
+            "K1": 1.9368,
+            "K2": 1.9432,
+            "K4": 2.0933,
+            "K8": 2.7012
+          },
+          "math": {
+            "K1": 1.0162,
+            "K2": 1.0025,
+            "K4": 1.0534,
+            "K8": 2.061
+          }
+        },
+        "d4_pc_k1": 1.6027,
+        "d4_pc_k2": 1.5994,
+        "d4_pc_k4": 1.6879,
+        "d4_pc_k8": 2.3128,
+        "d4_pc_best": 1.5994,
+        "d4_pc_drift_k1": 0.0074,
+        "d4_pc_qat_k1": null,
+        "d4_pc_packed_mb": 3.903,
+        "block3_free_energy_mean": -115.508,
+        "s3_1x_pct": 100.0,
+        "s3_4x_k1": 99.66,
+        "s3_4x_k2": 99.56,
+        "s3_4x_k4": 97.94,
+        "s3_4x_k8": 73.21,
+        "s3_4x_best": 99.66,
+        "kv_1x_pct": 99.61,
+        "kv_4x_pct": 93.36,
+        "worst_fixed_lyap": 0.0146,
+        "worst_pert_lyap": 0.0184,
+        "lyap_by_domain": {
+          "wiki_4blk": {
+            "fixed_s0": 0.0004,
+            "perturbed_s0": 0.0045
+          },
+          "stem": {
+            "fixed_s0": 0.0146,
+            "perturbed_s0": 0.0184
+          },
+          "math": {
+            "fixed_s0": 0.0008,
+            "perturbed_s0": 0.0058
+          },
+          "python_code": {
+            "fixed_s0": -0.0373,
+            "perturbed_s0": -0.0256
+          }
+        }
+      },
+      {
+        "arm_id": "M3d_v4_final",
+        "builder_id": "m3d",
+        "seed": 44,
+        "params": 8029757,
+        "base_lr": 0.02,
+        "muon_lr": 0.032,
+        "top_hinge_w": 0.0,
+        "train_wall_s": 87.05,
+        "train_tok_s": 28232.1,
+        "bf16_k1": 1.5487,
+        "bf16_k2": 1.5567,
+        "bf16_k4": 1.6446,
+        "bf16_k8": 2.1598,
+        "bf16_best": 1.5487,
+        "bf16_best_k": 1,
+        "bf16_per_domain": {
+          "wiki": {
+            "K1": 1.8385,
+            "K2": 1.841,
+            "K4": 1.8961,
+            "K8": 2.092
+          },
+          "code": {
+            "K1": 1.9231,
+            "K2": 1.9363,
+            "K4": 2.0827,
+            "K8": 2.6287
+          },
+          "math": {
+            "K1": 0.8844,
+            "K2": 0.8927,
+            "K4": 0.9551,
+            "K8": 1.7588
+          }
+        },
+        "d4_pc_k1": 1.5533,
+        "d4_pc_k2": 1.5607,
+        "d4_pc_k4": 1.6487,
+        "d4_pc_k8": 2.1632,
+        "d4_pc_best": 1.5533,
+        "d4_pc_drift_k1": 0.0046,
+        "d4_pc_qat_k1": null,
+        "d4_pc_packed_mb": 3.903,
+        "block3_free_energy_mean": -117.6,
+        "s3_1x_pct": 89.55,
+        "s3_4x_k1": 55.31,
+        "s3_4x_k2": 49.12,
+        "s3_4x_k4": 41.66,
+        "s3_4x_k8": 24.6,
+        "s3_4x_best": 55.31,
+        "kv_1x_pct": 100.0,
+        "kv_4x_pct": 87.11,
+        "worst_fixed_lyap": 0.015,
+        "worst_pert_lyap": 0.0215,
+        "lyap_by_domain": {
+          "wiki_4blk": {
+            "fixed_s0": -0.0014,
+            "perturbed_s0": 0.0074
+          },
+          "stem": {
+            "fixed_s0": 0.015,
+            "perturbed_s0": 0.0215
+          },
+          "math": {
+            "fixed_s0": 0.004,
+            "perturbed_s0": 0.011
+          },
+          "python_code": {
+            "fixed_s0": -0.0404,
+            "perturbed_s0": -0.0269
+          }
+        }
+      }
+    ]
+  },
+  "m3d_top_hinge_fallback": {
+    "arm_id": "M3d_top_hinge",
+    "builder_id": "m3d",
+    "seed": 42,
+    "params": 8029757,
+    "base_lr": 0.02,
+    "muon_lr": 0.032,
+    "top_hinge_w": 0.4,
+    "train_wall_s": 93.82,
+    "train_tok_s": 26194.8,
+    "bf16_k1": 1.6166,
+    "bf16_k2": 1.6194,
+    "bf16_k4": 1.7059,
+    "bf16_k8": 2.2567,
+    "bf16_best": 1.6166,
+    "bf16_best_k": 1,
+    "bf16_per_domain": {
+      "wiki": {
+        "K1": 1.8338,
+        "K2": 1.8361,
+        "K4": 1.898,
+        "K8": 2.0974
+      },
+      "code": {
+        "K1": 1.9584,
+        "K2": 1.9758,
+        "K4": 2.1358,
+        "K8": 2.6782
+      },
+      "math": {
+        "K1": 1.0577,
+        "K2": 1.0463,
+        "K4": 1.0839,
+        "K8": 1.9946
+      }
+    },
+    "d4_pc_k1": 1.6205,
+    "d4_pc_k2": 1.6237,
+    "d4_pc_k4": 1.7139,
+    "d4_pc_k8": 2.2701,
+    "d4_pc_best": 1.6205,
+    "d4_pc_drift_k1": 0.0039,
+    "d4_pc_qat_k1": null,
+    "d4_pc_packed_mb": 3.903,
+    "block3_free_energy_mean": -117.397,
+    "s3_1x_pct": 0.0,
+    "s3_4x_k1": 0.0,
+    "s3_4x_k2": 0.0,
+    "s3_4x_k4": 0.0,
+    "s3_4x_k8": 0.0,
+    "s3_4x_best": 0.0,
+    "kv_1x_pct": 0.0,
+    "kv_4x_pct": 0.0,
+    "worst_fixed_lyap": 0.0105,
+    "worst_pert_lyap": 0.0134,
+    "lyap_by_domain": {
+      "wiki_4blk": {
+        "fixed_s0": 0.0018,
+        "perturbed_s0": 0.0039
+      },
+      "stem": {
+        "fixed_s0": 0.0105,
+        "perturbed_s0": 0.0134
+      },
+      "math": {
+        "fixed_s0": 0.0012,
+        "perturbed_s0": 0.0053
+      },
+      "python_code": {
+        "fixed_s0": -0.0323,
+        "perturbed_s0": -0.0254
+      }
+    }
+  },
+  "m5c_lr_sweep_s42": {
+    "0.004": {
+      "bf16_best": 1.6115,
+      "d4_pc_best": 1.6162,
+      "d4_pc_qat_k1": 1.6225,
+      "s3_4x_best": 21.07,
+      "kv_4x_pct": 15.62
+    },
+    "0.012": {
+      "bf16_best": 1.6137,
+      "d4_pc_best": 1.6133,
+      "d4_pc_qat_k1": 1.6242,
+      "s3_4x_best": 22.44,
+      "kv_4x_pct": 12.5
+    },
+    "0.020": {
+      "bf16_best": 1.6232,
+      "d4_pc_best": 1.6256,
+      "d4_pc_qat_k1": 1.6368,
+      "s3_4x_best": 37.7,
+      "kv_4x_pct": 8.98
+    }
+  },
+  "m5c_winning_base_lr": 0.004,
+  "m5c_flat_deltanet_L4": {
+    "arm_id": "M5c_flat_deltanet_L4",
+    "builder_id": "m5c",
+    "params": 8059840,
+    "n_seeds": 3,
+    "bf16_k1": {
+      "mean": 1.6209,
+      "std": 0.0082
+    },
+    "bf16_k2": {
+      "mean": 1.6209,
+      "std": 0.0082
+    },
+    "bf16_k4": {
+      "mean": 1.6209,
+      "std": 0.0082
+    },
+    "bf16_k8": {
+      "mean": 1.6209,
+      "std": 0.0082
+    },
+    "bf16_best": {
+      "mean": 1.6209,
+      "std": 0.0082
+    },
+    "d4_pc_k1": {
+      "mean": 1.6239,
+      "std": 0.0072
+    },
+    "d4_pc_k2": {
+      "mean": 1.6239,
+      "std": 0.0072
+    },
+    "d4_pc_k4": {
+      "mean": 1.6239,
+      "std": 0.0072
+    },
+    "d4_pc_k8": {
+      "mean": 1.6239,
+      "std": 0.0072
+    },
+    "d4_pc_best": {
+      "mean": 1.6239,
+      "std": 0.0072
+    },
+    "d4_pc_drift_k1": {
+      "mean": 0.0031,
+      "std": 0.002
+    },
+    "s3_4x_k1": {
+      "mean": 31.6367,
+      "std": 9.185
+    },
+    "s3_4x_k4": {
+      "mean": 31.6367,
+      "std": 9.185
+    },
+    "s3_4x_k8": {
+      "mean": 31.6367,
+      "std": 9.185
+    },
+    "s3_4x_best": {
+      "mean": 31.6367,
+      "std": 9.185
+    },
+    "kv_4x_pct": {
+      "mean": 32.94,
+      "std": 22.9576
+    },
+    "worst_fixed_lyap": {
+      "mean": -0.116,
+      "std": 0.0153
+    },
+    "worst_pert_lyap": {
+      "mean": -0.116,
+      "std": 0.0153
+    },
+    "train_tok_s": {
+      "mean": 67560.3667,
+      "std": 239.2456
+    },
+    "d4_pc_qat_k1": {
+      "mean": 1.6336,
+      "std": 0.0118
+    },
+    "seed_runs": [
+      {
+        "arm_id": "M5c_flat_deltanet_L4",
+        "builder_id": "m5c",
+        "seed": 42,
+        "params": 8059840,
+        "base_lr": 0.004,
+        "muon_lr": 0.028,
+        "top_hinge_w": 0.0,
+        "train_wall_s": 36.47,
+        "train_tok_s": 67386.9,
+        "bf16_k1": 1.6115,
+        "bf16_k2": 1.6115,
+        "bf16_k4": 1.6115,
+        "bf16_k8": 1.6115,
+        "bf16_best": 1.6115,
+        "bf16_best_k": 1,
+        "bf16_per_domain": {
+          "wiki": {
+            "K1": 1.8066,
+            "K2": 1.8066,
+            "K4": 1.8066,
+            "K8": 1.8066
+          },
+          "code": {
+            "K1": 1.9684,
+            "K2": 1.9684,
+            "K4": 1.9684,
+            "K8": 1.9684
+          },
+          "math": {
+            "K1": 1.0594,
+            "K2": 1.0594,
+            "K4": 1.0594,
+            "K8": 1.0594
+          }
+        },
+        "d4_pc_k1": 1.6162,
+        "d4_pc_k2": 1.6162,
+        "d4_pc_k4": 1.6162,
+        "d4_pc_k8": 1.6162,
+        "d4_pc_best": 1.6162,
+        "d4_pc_drift_k1": 0.0047,
+        "d4_pc_qat_k1": 1.6225,
+        "d4_pc_packed_mb": 3.917,
+        "block3_free_energy_mean": null,
+        "s3_1x_pct": 36.72,
+        "s3_4x_k1": 21.07,
+        "s3_4x_k2": 21.07,
+        "s3_4x_k4": 21.07,
+        "s3_4x_k8": 21.07,
+        "s3_4x_best": 21.07,
+        "kv_1x_pct": 23.83,
+        "kv_4x_pct": 15.62,
+        "worst_fixed_lyap": -0.1039,
+        "worst_pert_lyap": -0.1039,
+        "lyap_by_domain": {
+          "wiki_4blk": {
+            "fixed_s0": -0.1644,
+            "perturbed_s0": -0.1644
+          },
+          "stem": {
+            "fixed_s0": -0.1448,
+            "perturbed_s0": -0.1448
+          },
+          "math": {
+            "fixed_s0": -0.1039,
+            "perturbed_s0": -0.1039
+          },
+          "python_code": {
+            "fixed_s0": -0.1903,
+            "perturbed_s0": -0.1903
+          }
+        }
+      },
+      {
+        "arm_id": "M5c_flat_deltanet_L4",
+        "builder_id": "m5c",
+        "seed": 43,
+        "params": 8059840,
+        "base_lr": 0.004,
+        "muon_lr": 0.028,
+        "top_hinge_w": 0.0,
+        "train_wall_s": 36.43,
+        "train_tok_s": 67460.9,
+        "bf16_k1": 1.6269,
+        "bf16_k2": 1.6269,
+        "bf16_k4": 1.6269,
+        "bf16_k8": 1.6269,
+        "bf16_best": 1.6269,
+        "bf16_best_k": 1,
+        "bf16_per_domain": {
+          "wiki": {
+            "K1": 1.7989,
+            "K2": 1.7989,
+            "K4": 1.7989,
+            "K8": 1.7989
+          },
+          "code": {
+            "K1": 1.9639,
+            "K2": 1.9639,
+            "K4": 1.9639,
+            "K8": 1.9639
+          },
+          "math": {
+            "K1": 1.1179,
+            "K2": 1.1179,
+            "K4": 1.1179,
+            "K8": 1.1179
+          }
+        },
+        "d4_pc_k1": 1.6305,
+        "d4_pc_k2": 1.6305,
+        "d4_pc_k4": 1.6305,
+        "d4_pc_k8": 1.6305,
+        "d4_pc_best": 1.6305,
+        "d4_pc_drift_k1": 0.0036,
+        "d4_pc_qat_k1": 1.6459,
+        "d4_pc_packed_mb": 3.917,
+        "block3_free_energy_mean": null,
+        "s3_1x_pct": 44.34,
+        "s3_4x_k1": 36.13,
+        "s3_4x_k2": 36.13,
+        "s3_4x_k4": 36.13,
+        "s3_4x_k8": 36.13,
+        "s3_4x_best": 36.13,
+        "kv_1x_pct": 78.91,
+        "kv_4x_pct": 58.98,
+        "worst_fixed_lyap": -0.1332,
+        "worst_pert_lyap": -0.1332,
+        "lyap_by_domain": {
+          "wiki_4blk": {
+            "fixed_s0": -0.1535,
+            "perturbed_s0": -0.1535
+          },
+          "stem": {
+            "fixed_s0": -0.1466,
+            "perturbed_s0": -0.1466
+          },
+          "math": {
+            "fixed_s0": -0.1332,
+            "perturbed_s0": -0.1332
+          },
+          "python_code": {
+            "fixed_s0": -0.1909,
+            "perturbed_s0": -0.1909
+          }
+        }
+      },
+      {
+        "arm_id": "M5c_flat_deltanet_L4",
+        "builder_id": "m5c",
+        "seed": 44,
+        "params": 8059840,
+        "base_lr": 0.004,
+        "muon_lr": 0.028,
+        "top_hinge_w": 0.0,
+        "train_wall_s": 36.23,
+        "train_tok_s": 67833.3,
+        "bf16_k1": 1.6242,
+        "bf16_k2": 1.6242,
+        "bf16_k4": 1.6242,
+        "bf16_k8": 1.6242,
+        "bf16_best": 1.6242,
+        "bf16_best_k": 1,
+        "bf16_per_domain": {
+          "wiki": {
+            "K1": 1.8222,
+            "K2": 1.8222,
+            "K4": 1.8222,
+            "K8": 1.8222
+          },
+          "code": {
+            "K1": 2.0211,
+            "K2": 2.0211,
+            "K4": 2.0211,
+            "K8": 2.0211
+          },
+          "math": {
+            "K1": 1.0294,
+            "K2": 1.0294,
+            "K4": 1.0294,
+            "K8": 1.0294
+          }
+        },
+        "d4_pc_k1": 1.6251,
+        "d4_pc_k2": 1.6251,
+        "d4_pc_k4": 1.6251,
+        "d4_pc_k8": 1.6251,
+        "d4_pc_best": 1.6251,
+        "d4_pc_drift_k1": 0.0009,
+        "d4_pc_qat_k1": 1.6323,
+        "d4_pc_packed_mb": 3.917,
+        "block3_free_energy_mean": null,
+        "s3_1x_pct": 50.54,
+        "s3_4x_k1": 37.71,
+        "s3_4x_k2": 37.71,
+        "s3_4x_k4": 37.71,
+        "s3_4x_k8": 37.71,
+        "s3_4x_best": 37.71,
+        "kv_1x_pct": 45.31,
+        "kv_4x_pct": 24.22,
+        "worst_fixed_lyap": -0.111,
+        "worst_pert_lyap": -0.111,
+        "lyap_by_domain": {
+          "wiki_4blk": {
+            "fixed_s0": -0.1698,
+            "perturbed_s0": -0.1698
+          },
+          "stem": {
+            "fixed_s0": -0.1319,
+            "perturbed_s0": -0.1319
+          },
+          "math": {
+            "fixed_s0": -0.111,
+            "perturbed_s0": -0.111
+          },
+          "python_code": {
+            "fixed_s0": -0.1816,
+            "perturbed_s0": -0.1816
+          }
+        }
+      }
+    ]
+  },
+  "gaps_m3d_minus_m5c": {
+    "bf16_bpb": -0.0453,
+    "d4_pc_zeroqat_bpb": -0.0424,
+    "d4_pc_muonswa_qat_bpb": -0.0521,
+    "s3_4x_pts": 34.09,
+    "kv_4x_pts": 55.34
+  },
+  "m3d_pass_bars": {
+    "bf16_le_1p545": false,
+    "d4pc_le_1p550": false,
+    "worst_fixed_lyap_lt_0": false,
+    "worst_pert_lyap_lt_0": false,
+    "s3_4x_mean_ge_85": false,
+    "s3_4x_std_lt_10": false,
+    "kv_4x_ge_90": false,
+    "k8_drift_lt_0p25": false
+  },
+  "peak_vram_mb": 2186.0,
+  "wall_s": 1050.4
+}

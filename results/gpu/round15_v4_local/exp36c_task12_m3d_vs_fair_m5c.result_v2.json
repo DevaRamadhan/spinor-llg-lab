@@ -1,0 +1,50 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_exp36c_v4_lock",
+  "experiment": "round15_exp36c_task12_m3d_vs_fair_m5c",
+  "env": "local_pc_rtx4060_sm89_8m_3seed_m3d_vs_m5c",
+  "model": "M3d_v4_final_vs_M5c_flat_L4",
+  "seed": 42,
+  "params_neural": 8029757,
+  "params_q15_kb": 15683.12,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 600,
+  "wall_clock_s": 1050.4,
+  "tokens_per_sec_train": 26154.8,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 2186.0,
+  "metrics": {
+    "m3d_bf16_best": 1.5756,
+    "m3d_d4pc_best": 1.5815,
+    "m3d_bf16_k8": 2.2266,
+    "m3d_s3_4x_mean": 65.7233,
+    "m3d_s3_4x_std": 30.1121,
+    "m3d_kv_4x_mean": 88.2833,
+    "m5c_winning_base_lr": 0.004,
+    "m5c_bf16_best": 1.6209,
+    "m5c_d4pc_zeroqat": 1.6239,
+    "m5c_d4pc_muonswa_qat": 1.6336,
+    "m5c_s3_4x_mean": 31.6367,
+    "m5c_kv_4x_mean": 32.94,
+    "gap_bf16_m3d_minus_m5c": -0.0453,
+    "gap_d4pc_zeroqat_m3d_minus_m5c": -0.0424,
+    "gap_d4pc_muonswa_qat_m3d_minus_m5c": -0.0521
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "m3d_worst_fixed_lyap": 0.0152,
+    "m3d_worst_pert_lyap": 0.0193,
+    "m3d_top_hinge_pert_lyap": 0.0134,
+    "m3d_pass_bars_count": "0/8",
+    "su2_assoc_scan_err": 2.98e-06
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "results/gpu/round15_v4_local/exp36c_task12_m3d_vs_fair_m5c.json"
+  }
+}
