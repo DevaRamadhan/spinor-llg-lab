@@ -675,9 +675,8 @@ def build_phase2_model(
         if model_id == "M3b_v4_dp2_swiglu":
             return SpinorV4LM(vocab_size=vocab_size, n_heads=24, n_layers=8, n_ewald=8, n_delta=16, cluster_g=8, d_k=16, d_ff=80, ffn_type="swiglu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=24, n_loop_blocks=2)
         if model_id == "M3c_v4_dp2_shallow":
-        # Champion Phase 2b backbone: L=4, H=128 (d=384=12*32), DeltaProduct-2 (Nc=5, g=16, d_k=48, d_v=48), bounded_glu -> 8.028M!
-        return SpinorV4LM(vocab_size=vocab_size, n_heads=128, n_layers=4, n_ewald=48, n_delta=80, cluster_g=16, d_k=48, d_ff=376, ffn_type="bounded_glu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=48, n_loop_blocks=1)
-    if model_id == "M5_flat_gated_deltanet":
+            return SpinorV4LM(vocab_size=vocab_size, n_heads=32, n_layers=4, n_ewald=8, n_delta=24, cluster_g=8, d_k=16, d_ff=96, ffn_type="bounded_glu", dynamics="sl2c_gibbs", deltaproduct_steps=2, use_loxo_ewald=False, base_n_heads=32, n_loop_blocks=1)
+        if model_id == "M5_flat_gated_deltanet":
             return FlatGatedDeltaNetLM(vocab_size=vocab_size, d_model=96, n_layers=8, n_heads=4, d_k=24, d_v=24, d_ff=256)
         raise ValueError(f"Unknown model_id: {model_id}")
 
