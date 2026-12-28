@@ -879,7 +879,7 @@ def run_sc049_path2b_polish_gpu(
                 ]
             else:
                 ep = sample_round11_tool_episode(tok, train_prefixes, 100, 999, _FALLBACK_PROSE_SENTS, rng, 1, 1)
-                batch_ids.append(ep["ids"][:256])
+                batch_ids.append(ep["tok_ids"][:256])
                 batch_masks.append(ep["agent_mask"][:256])
                 continue
             ids_e, msk_e = [], []
@@ -919,23 +919,27 @@ def run_sc049_path2b_polish_gpu(
                     dw_orth = sc049_project_rows_2pass(dw, Q_map[nm])
                     mod.weight.data.copy_((W_snap[nm] + dw_orth).to(mod.weight.dtype))
         apply_contraction_guard_v31(model)
+        if st == 1 or st % 30 == 0 or st == steps:
+            print(f"    [SC-049 step {st:3d}/{steps}] loss={float(loss.item()):.4f} elapsed={time.perf_counter()-t0:.1f}s", flush=True)
 
-    # Measure exact 2D subspace interference ||ΔW Q^T||_F / ||W Q^T||_F
-    drifts = []
+    # Measure exact 2D subspace interference ||ΔW Q^T||_F / max(||W Q^T||_F, 1e-3)
+    drifts, abs_drifts = [], []
     with torch.no_grad():
         for nm, mod in model.named_modules():
             if nm in Q_map:
                 dw = mod.weight.data.float() - W_snap[nm]
                 Q = Q_map[nm]
                 num = float((dw @ Q.T).norm().item())
-                den = float((W_snap[nm] @ Q.T).norm().clamp_min(1e-8).item())
+                den = float((W_snap[nm] @ Q.T).norm().clamp_min(1e-3).item())
                 drifts.append(num / den)
+                abs_drifts.append(num)
     return {
         "steps": steps,
         "wall_s": round(time.perf_counter() - t0, 1),
         "n_projected_linears": len(Q_map),
         "mean_free_nullspace_pct": round(100.0 * float(np.mean(free_fracs)), 1),
         "max_2d_prose_subspace_drift": float(f"{max(drifts):.2e}"),
+        "max_abs_2d_prose_drift": float(f"{max(abs_drifts):.2e}"),
     }
 
 
