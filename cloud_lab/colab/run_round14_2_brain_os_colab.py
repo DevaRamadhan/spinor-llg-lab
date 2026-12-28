@@ -1130,14 +1130,14 @@ def main():
     p2b_post = eval_unseen_path2b_and_westworld_gpu(m_agent, tok, device)
     sd_ag_post = audit_selfdiag_v33_4domain_amp(m_agent, tok, device, bf16_bpb=ag_fp_post["wiki_r6"], d4_bpb=ag_d4_post["wiki_r6"], k8_rel_bpb=ag_k2_post)
 
-    # Also verify 0% forgetting on 4x OOD RegB & RegA OOV (30 eps each)
+    # Also verify 0% forgetting on canonical 4x OOD (5..7 sents) RegB & RegA OOV (30 eps each)
     train_p, test_p = tok.build_disjoint_pools()
     fams = ("lookup_1tool", "chain_2tool", "math_3tool", "retry_4tool", "evicted_escalate")
     ev_rng = np.random.default_rng(14290)
-    eps_oov4 = [sample_round11_tool_episode(tok, test_p, 100, 999, _FALLBACK_PROSE_SENTS, ev_rng, 10, 12, forced_type=fams[i % 5]) for i in range(30)]
-    eps_id4 = [sample_round11_tool_episode(tok, train_p, 100, 999, _FALLBACK_PROSE_SENTS, ev_rng, 10, 12, forced_type=fams[i % 5]) for i in range(30)]
-    r_oov4 = eval_closed_loop_agent_amp(m_agent, tok, eps_oov4, _FALLBACK_PROSE_SENTS, 10, 12, device, K_top=1, batch_size=6)
-    r_id4 = eval_closed_loop_agent_amp(m_agent, tok, eps_id4, _FALLBACK_PROSE_SENTS, 10, 12, device, K_top=1, batch_size=6)
+    eps_oov4 = [sample_round11_tool_episode(tok, test_p, 100, 999, _FALLBACK_PROSE_SENTS, ev_rng, 5, 7, forced_type=fams[i % 5]) for i in range(30)]
+    eps_id4 = [sample_round11_tool_episode(tok, train_p, 100, 999, _FALLBACK_PROSE_SENTS, ev_rng, 5, 7, forced_type=fams[i % 5]) for i in range(30)]
+    r_oov4 = eval_closed_loop_agent_amp(m_agent, tok, eps_oov4, _FALLBACK_PROSE_SENTS, 5, 7, device, K_top=1, batch_size=6)
+    r_id4 = eval_closed_loop_agent_amp(m_agent, tok, eps_id4, _FALLBACK_PROSE_SENTS, 5, 7, device, K_top=1, batch_size=6)
     print(f"  [Agent Post-SC049] Wiki={ag_fp_post['wiki_r6']} (Δ={ag_fp_post['wiki_r6']-ag_fp_pre['wiki_r6']:+.4f}) | K2={ag_k2_post} | D4_PC={ag_d4_post['wiki_r6']} | SelfDiag={sd_ag_post['n_defects']}/5 ALL_GREEN={sd_ag_post['all_green']}", flush=True)
     print(f"  [Agent Post-SC049 Live] Path2b={100*p2b_post['path2b_unseen_exact_span_acc']:.0f}% | WW norm/flip={100*p2b_post['westworld_normal_acc']:.0f}%/{100*p2b_post['westworld_hostile_flipped_acc']:.0f}% | RegB4x={100*r_id4['all_acc']:.1f}% | OOV4x={100*r_oov4['all_acc']:.1f}%", flush=True)
 

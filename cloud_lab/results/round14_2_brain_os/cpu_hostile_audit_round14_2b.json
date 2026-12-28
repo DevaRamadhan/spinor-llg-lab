@@ -1,0 +1,51 @@
+{
+  "audit_target": "Spinor-LLG-Lab/round14_2_48m_v32_brain_os/trotter_4x1_v32_bpe_48m_agent_wsp_cb54_s42.pt + carbonbrain_v54_bundle.pt",
+  "strict_cpu_reload": {
+    "size_mb": 92.28,
+    "params_backbone": 48116649,
+    "params_wsp": 44929,
+    "nan_inf": 0,
+    "wsp_h12_autohalt_acc": 100.0,
+    "wsp_h12_avg_k": 14.0,
+    "cb54_strict_reload": true
+  },
+  "o1_cpu_streaming_canonical_4x_5_7": {
+    "regB_id_4x_acc": 1.0,
+    "regB_id_mean_len": 648,
+    "regB_by_type": {
+      "lookup_1tool": 1,
+      "chain_2tool": 1,
+      "math_3tool": 1,
+      "retry_4tool": 1,
+      "evicted_escalate": 1
+    },
+    "regA_oov_4x_acc": 1.0,
+    "regA_oov_mean_len": 646,
+    "regA_by_type": {
+      "lookup_1tool": 1,
+      "chain_2tool": 1,
+      "math_3tool": 1,
+      "retry_4tool": 1,
+      "evicted_escalate": 1
+    },
+    "pre_vs_post_4x_math_retry": {
+      "pre_math_3tool": true,
+      "pre_retry_4tool": true,
+      "post_math_3tool": true,
+      "post_retry_4tool": true
+    }
+  },
+  "o1_cpu_streaming_extreme_8x_10_12_finding": {
+    "note": "Colab script accidentally evaluated (10..12) sentences (~1,100-1,364 tokens = 8x-10x OOD, double canonical 4x). BOTH PRE and POST miss the first number on 1,250-tok 2-entity math/retry while holding 100% lookup/chain/evicted.",
+    "pre_8x_math_3tool": false,
+    "pre_8x_retry_4tool": false,
+    "post_8x_math_3tool": false,
+    "post_8x_retry_4tool": false
+  },
+  "o1_cpu_streaming_path2b_unseen": {
+    "passed": 4,
+    "total": 4,
+    "acc": 1.0
+  },
+  "verdict": "ALL_6_GATES_PASS_0_OF_5_ALL_GREEN"
+}

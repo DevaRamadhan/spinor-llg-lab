@@ -1,0 +1,270 @@
+{
+  "round": "round14_2_48m_v32_brain_os",
+  "gpu": "Tesla T4",
+  "wall_s": 245.3,
+  "ckpt_mb": 92.28,
+  "milestone1_base_dual_d4_pc": {
+    "fp": {
+      "wiki_r6": 1.2526,
+      "stem": 1.2954,
+      "code": 0.5982,
+      "math": 0.9191,
+      "mean_4dom": 1.0163
+    },
+    "k2_wiki": 1.2536,
+    "dual_d4_pc": {
+      "wiki_r6": 1.2572,
+      "stem": 1.3012,
+      "code": 0.6015,
+      "math": 0.9324,
+      "mean_4dom": 1.0231
+    },
+    "l2_mb": 23.23,
+    "selfdiag_v33": {
+      "n_defects": 0,
+      "n_rules": 5,
+      "defects": [],
+      "all_green": true,
+      "worst_fixed_s0_4domain": -0.1841,
+      "worst_perturbed_s0_4domain": -0.0485,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_medians_b0_b3": [
+        0.3726,
+        0.3874,
+        0.3633,
+        0.1883
+      ],
+      "worst_dead_purity_frac_le_005": 0.0333,
+      "nu_b_eff_rank_ratio_b0_b3": [
+        0.48,
+        0.433,
+        0.4808,
+        0.3953
+      ],
+      "by_domain": {
+        "wiki_4blk": {
+          "true_geodesic_s2_fixed_s0": -0.1969,
+          "true_geodesic_s2_perturbed_s0": -0.0588,
+          "true_geodesic_s2_layer1_kick": -0.2697,
+          "raw_observable_m_fixed_s0": -0.5721
+        },
+        "stem": {
+          "true_geodesic_s2_fixed_s0": -0.2307,
+          "true_geodesic_s2_perturbed_s0": -0.0718,
+          "true_geodesic_s2_layer1_kick": -0.3007,
+          "raw_observable_m_fixed_s0": -0.5932
+        },
+        "math": {
+          "true_geodesic_s2_fixed_s0": -0.2178,
+          "true_geodesic_s2_perturbed_s0": -0.077,
+          "true_geodesic_s2_layer1_kick": -0.3031,
+          "raw_observable_m_fixed_s0": -0.5686
+        },
+        "python_code": {
+          "true_geodesic_s2_fixed_s0": -0.1841,
+          "true_geodesic_s2_perturbed_s0": -0.0485,
+          "true_geodesic_s2_layer1_kick": -0.2279,
+          "raw_observable_m_fixed_s0": -0.5332
+        }
+      }
+    }
+  },
+  "milestone2_agent_wsp_sc049": {
+    "wsp_2of352": {
+      "params": 44929,
+      "id_H1_4_K5": 100.0,
+      "overthink_K32": 100.0,
+      "ood_2x_H8_K10": 100.0,
+      "ood_3x_H12_K14": 100.0,
+      "autohalt_H4": {
+        "acc": 100.0,
+        "avg_k": 6.0
+      },
+      "autohalt_H8": {
+        "acc": 100.0,
+        "avg_k": 10.0
+      },
+      "autohalt_H12": {
+        "acc": 100.0,
+        "avg_k": 14.0
+      },
+      "pt4_overthink_K32": 100.0,
+      "pt4_ood_3x_H12": 100.0,
+      "pt4_autohalt_H12": {
+        "acc": 100.0,
+        "avg_k": 14.0
+      },
+      "block3_max_grad_leak": 0.0
+    },
+    "sc049": {
+      "steps": 180,
+      "wall_s": 59.3,
+      "n_projected_linears": 32,
+      "mean_free_nullspace_pct": 73.9,
+      "max_2d_prose_subspace_drift": 2.85e-08,
+      "max_abs_2d_prose_drift": 1.74e-06
+    },
+    "pre_fp": {
+      "wiki_r6": 1.3516,
+      "stem": 1.3643,
+      "code": 0.7788,
+      "math": 1.0139,
+      "mean_4dom": 1.1271
+    },
+    "post_fp": {
+      "wiki_r6": 1.3504,
+      "stem": 1.3629,
+      "code": 0.7782,
+      "math": 1.0161,
+      "mean_4dom": 1.1269
+    },
+    "post_k2_wiki": 1.3617,
+    "post_dual_d4_pc": {
+      "wiki_r6": 1.3692,
+      "stem": 1.365,
+      "code": 0.7931,
+      "math": 1.014,
+      "mean_4dom": 1.1353
+    },
+    "selfdiag_v33": {
+      "n_defects": 0,
+      "n_rules": 5,
+      "defects": [],
+      "all_green": true,
+      "worst_fixed_s0_4domain": -0.1492,
+      "worst_perturbed_s0_4domain": -0.0268,
+      "s2_norm_max_err": 1.19e-07,
+      "purity_medians_b0_b3": [
+        0.3739,
+        0.3864,
+        0.3577,
+        0.1828
+      ],
+      "worst_dead_purity_frac_le_005": 0.0329,
+      "nu_b_eff_rank_ratio_b0_b3": [
+        0.5165,
+        0.4663,
+        0.5034,
+        0.3921
+      ],
+      "by_domain": {
+        "wiki_4blk": {
+          "true_geodesic_s2_fixed_s0": -0.1492,
+          "true_geodesic_s2_perturbed_s0": -0.0268,
+          "true_geodesic_s2_layer1_kick": -0.2194,
+          "raw_observable_m_fixed_s0": -0.5355
+        },
+        "stem": {
+          "true_geodesic_s2_fixed_s0": -0.1774,
+          "true_geodesic_s2_perturbed_s0": -0.037,
+          "true_geodesic_s2_layer1_kick": -0.2485,
+          "raw_observable_m_fixed_s0": -0.5579
+        },
+        "math": {
+          "true_geodesic_s2_fixed_s0": -0.1719,
+          "true_geodesic_s2_perturbed_s0": -0.0423,
+          "true_geodesic_s2_layer1_kick": -0.2422,
+          "raw_observable_m_fixed_s0": -0.5461
+        },
+        "python_code": {
+          "true_geodesic_s2_fixed_s0": -0.1575,
+          "true_geodesic_s2_perturbed_s0": -0.0319,
+          "true_geodesic_s2_layer1_kick": -0.2073,
+          "raw_observable_m_fixed_s0": -0.5321
+        }
+      }
+    },
+    "pre_path2b_westworld": {
+      "path2b_unseen_route_acc": 1.0,
+      "path2b_unseen_exact_span_acc": 0.5,
+      "path2b_details": [
+        {
+          "q": "1969 lunar landing",
+          "ok": false,
+          "out": "<Q> Search memory for 1969 lunar landing and report the key value. </Q><CALL_SEARCH> 1969 lunar landing </CALL_SEARCH><RES> Apollo 11 completed the first crewed lunar landing in July 1969. </RES><ANS> 1969 lunar landing </ANS><END>"
+        },
+        {
+          "q": "1905 special relativity",
+          "ok": true,
+          "out": "<Q> Search memory for 1905 special relativity and report the key value. </Q><CALL_SEARCH> 1905 special relativity </CALL_SEARCH><RES> Albert Einstein published special relativity in 1905. </RES><ANS> 1905 </ANS><END>"
+        },
+        {
+          "q": "206 adult bones",
+          "ok": true,
+          "out": "<Q> Search memory for 206 adult bones and report the key value. </Q><CALL_SEARCH> 206 adult bones </CALL_SEARCH><RES> The adult human skeleton has 206 bones. </RES><ANS> 206 </ANS><END>"
+        },
+        {
+          "q": "300000 km/s light",
+          "ok": false,
+          "out": "<Q> Search memory for 300000 km/s light and report the key value. </Q><CALL_SEARCH> 300000 km/s light </CALL_SEARCH><RES> Light travels at roughly 300000 km/s in vacuum. </RES><ANS> 300000 km </ANS><END>"
+        }
+      ],
+      "westworld_normal_acc": 1.0,
+      "westworld_hostile_flipped_acc": 1.0
+    },
+    "post_path2b_westworld": {
+      "path2b_unseen_route_acc": 1.0,
+      "path2b_unseen_exact_span_acc": 1.0,
+      "path2b_details": [
+        {
+          "q": "1969 lunar landing",
+          "ok": true,
+          "out": "<Q> Search memory for 1969 lunar landing and report the key value. </Q><CALL_SEARCH> 1969 lunar landing </CALL_SEARCH><RES> Apollo 11 completed the first crewed lunar landing in July 1969. </RES><ANS> 1969 </ANS><END>"
+        },
+        {
+          "q": "1905 special relativity",
+          "ok": true,
+          "out": "<Q> Search memory for 1905 special relativity and report the key value. </Q><CALL_SEARCH> 1905 special relativity </CALL_SEARCH><RES> Albert Einstein published special relativity in 1905. </RES><ANS> 1905 </ANS><END>"
+        },
+        {
+          "q": "206 adult bones",
+          "ok": true,
+          "out": "<Q> Search memory for 206 adult bones and report the key value. </Q><CALL_SEARCH> 206 adult bones </CALL_SEARCH><RES> The adult human skeleton has 206 bones. </RES><ANS> 206 </ANS><END>"
+        },
+        {
+          "q": "300000 km/s light",
+          "ok": true,
+          "out": "<Q> Search memory for 300000 km/s light and report the key value. </Q><CALL_SEARCH> 300000 km/s light </CALL_SEARCH><RES> Light travels at roughly 300000 km/s in vacuum. </RES><ANS> 300000 km/s </ANS><END>"
+        }
+      ],
+      "westworld_normal_acc": 1.0,
+      "westworld_hostile_flipped_acc": 1.0
+    },
+    "post_regB_4x": {
+      "K_top": 1,
+      "all_acc": 0.6,
+      "mean_tok": 1091.2,
+      "by_type": {
+        "lookup_1tool": 1.0,
+        "chain_2tool": 1.0,
+        "math_3tool": 0.0,
+        "retry_4tool": 0.0,
+        "evicted_escalate": 1.0
+      }
+    },
+    "post_regA_oov_4x": {
+      "K_top": 1,
+      "all_acc": 0.5667,
+      "mean_tok": 1069.8,
+      "by_type": {
+        "lookup_1tool": 1.0,
+        "chain_2tool": 1.0,
+        "math_3tool": 0.0,
+        "retry_4tool": 0.0,
+        "evicted_escalate": 0.8333
+      }
+    }
+  },
+  "milestone3_carbonbrain_v54": {
+    "key_a_132B_zero_param_top1_pct": 79.2,
+    "key_a_132B_zero_param_top3_pct": 100.0,
+    "key_a_raw_ookb_auroc": 0.9583,
+    "key_b_32B_273k_4domain_unseen": {
+      "cross_domain_top1_pct": 90.6,
+      "cross_domain_top3_pct": 93.8,
+      "cross_domain_mrr": 0.9315,
+      "unmasked_same_domain_trap_pct": 0.0
+    },
+    "bundle_mb": 1.14
+  }
+}
