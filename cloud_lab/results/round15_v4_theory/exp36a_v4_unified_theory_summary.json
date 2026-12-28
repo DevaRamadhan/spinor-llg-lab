@@ -1,0 +1,182 @@
+{
+  "experiment": "exp36a_v4_unified_theory_crucible",
+  "wall_clock_s": 366.89,
+  "part1_unified_math": {
+    "max_s2_vs_2x2_sl2c_err": 6.217248937900877e-15,
+    "max_s2_norm_err": 2.220446049250313e-16,
+    "max_mixed_rho_vs_2x2_err": 4.440892098500626e-16,
+    "pole_grad_checks": {
+      "south_pole": {
+        "finite_grad": true,
+        "fd_grad_err": 2.1389290338902356e-10
+      },
+      "north_pole": {
+        "finite_grad": true,
+        "fd_grad_err": 1.7072562807918246e-10
+      }
+    },
+    "antiparallel_conflict_nuance": {
+      "p_init": 0.8,
+      "p_after_exact_rho_boost": 0.461,
+      "p_after_gibbs_scalar_step": 0.8132,
+      "note": "Exact 2x2 density-matrix dips purity during anti-parallel conflict (0.80->0.388) signaling ambiguity; Gibbs scalar moves monotonically toward tanh|H| (0.813)."
+    },
+    "tied_hopfield_lyapunov": {
+      "n_instances": 50,
+      "monotone_descent_pct": 100.0,
+      "median_delta25_over_delta1": 0.068528,
+      "max_m_norm": 0.999354
+    },
+    "all_pass": true
+  },
+  "part2_state_tracking": {
+    "parity": {
+      "delta_beta01": {
+        "params": 482,
+        "id_acc": 49.66,
+        "ood_4x_mean_acc": 50.48,
+        "ood_4x_final_acc": 47.27
+      },
+      "delta_beta02": {
+        "params": 482,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 99.0,
+        "ood_4x_final_acc": 87.89
+      },
+      "deltaproduct_2": {
+        "params": 562,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 92.92,
+        "ood_4x_final_acc": 53.12
+      },
+      "sl2c_scan_bilinear": {
+        "params": 258,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 81.76,
+        "ood_4x_final_acc": 63.28
+      },
+      "su2_unitary_scan": {
+        "params": 210,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 100.0,
+        "ood_4x_final_acc": 100.0
+      }
+    },
+    "s3": {
+      "delta_beta01": {
+        "params": 1046,
+        "id_acc": 57.52,
+        "ood_4x_mean_acc": 26.89,
+        "ood_4x_final_acc": 17.19
+      },
+      "delta_beta02": {
+        "params": 1046,
+        "id_acc": 95.51,
+        "ood_4x_mean_acc": 51.44,
+        "ood_4x_final_acc": 32.42
+      },
+      "deltaproduct_2": {
+        "params": 1166,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 95.87,
+        "ood_4x_final_acc": 68.75
+      },
+      "sl2c_scan_bilinear": {
+        "params": 502,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 100.0,
+        "ood_4x_final_acc": 100.0
+      },
+      "su2_unitary_scan": {
+        "params": 430,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 99.84,
+        "ood_4x_final_acc": 98.83
+      }
+    },
+    "a5": {
+      "delta_beta01": {
+        "params": 8012,
+        "id_acc": 64.3,
+        "ood_4x_mean_acc": 17.57,
+        "ood_4x_final_acc": 2.34
+      },
+      "delta_beta02": {
+        "params": 8012,
+        "id_acc": 90.51,
+        "ood_4x_mean_acc": 26.6,
+        "ood_4x_final_acc": 2.34
+      },
+      "deltaproduct_2": {
+        "params": 8132,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 98.38,
+        "ood_4x_final_acc": 92.19
+      },
+      "sl2c_scan_bilinear": {
+        "params": 3148,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 100.0,
+        "ood_4x_final_acc": 100.0
+      },
+      "su2_unitary_scan": {
+        "params": 3076,
+        "id_acc": 100.0,
+        "ood_4x_mean_acc": 99.56,
+        "ood_4x_final_acc": 98.83
+      }
+    },
+    "sl2c_parallel_scan_max_diff": 7.748603820800781e-06
+  },
+  "part3_variable_binding": {
+    "v4_no_B": {
+      "params": 48188,
+      "id_deriv_acc": 100.0,
+      "ood_symbols_acc": 0.0,
+      "rename_consistency_pct": 1.56,
+      "semantic_physics_acc": 100.0
+    },
+    "v4_opus_hard_mask": {
+      "params": 50554,
+      "id_deriv_acc": 100.0,
+      "ood_symbols_acc": 100.0,
+      "rename_consistency_pct": 100.0,
+      "semantic_physics_acc": 20.0
+    },
+    "v4_unmasked_no_drop": {
+      "params": 50554,
+      "id_deriv_acc": 100.0,
+      "ood_symbols_acc": 5.47,
+      "rename_consistency_pct": 2.34,
+      "semantic_physics_acc": 100.0
+    },
+    "v4_fullvocab_stoch_drop": {
+      "params": 50554,
+      "id_deriv_acc": 100.0,
+      "ood_symbols_acc": 94.53,
+      "rename_consistency_pct": 89.84,
+      "semantic_physics_acc": 100.0
+    }
+  },
+  "part4_basin_agreement_48m": {
+    "n_prompts": 64,
+    "accuracy_pct": 45.31,
+    "n_errors": 35,
+    "auroc_entropy_H1": 0.8138,
+    "auroc_fp_residual": 0.3232,
+    "auroc_raw_chi": 0.3734,
+    "basin_agreement_native_zeeman": {
+      "mean_D_token": 0.3,
+      "frac_zero_disagreement": 0.3281,
+      "auroc_D_token": 0.6251,
+      "auroc_D_js": 0.5202
+    },
+    "basin_agreement_free_s0": {
+      "mean_D_token": 0.6656,
+      "frac_zero_disagreement": 0.0,
+      "auroc_D_token": 0.5369,
+      "auroc_D_js": 0.6217
+    },
+    "opus_kill_bar_D_pass": false
+  }
+}
