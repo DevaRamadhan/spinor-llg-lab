@@ -1,0 +1,96 @@
+{
+  "experiment": "audit_round15_exp36c_v4_lock",
+  "audited_commits": "e1d42b4..f28af90",
+  "wall_clock_s": 25.21,
+  "receipts_and_gaps": {
+    "all_8_receipts_valid": true,
+    "arithmetic_match": true,
+    "gaps_m3c_vs_fair_m5c": {
+      "bf16_bpb": -0.0889,
+      "d4_pc_0qat_bpb": -0.0875,
+      "d4_pc_vs_m5c_muonswa_qat_bpb": -0.0972,
+      "s3_4x_pts": 38.6,
+      "kv_4x_pts": 58.47
+    },
+    "gaps_m3d_vs_fair_m5c": {
+      "bf16_bpb": -0.0453,
+      "d4_pc_0qat_bpb": -0.0424,
+      "d4_pc_vs_m5c_muonswa_qat_bpb": -0.0521,
+      "s3_4x_pts": 34.09,
+      "kv_4x_pts": 55.34
+    },
+    "m3d_pass_bars_passed": 0,
+    "task3_1tok_acc": 73.9,
+    "task3_multitok_acc": 0.0,
+    "task4_max_ood_gain": 1.4,
+    "task4_b64_d4_seq128_tok_s": 193526.3,
+    "task4_b64_bf16_seq128_tok_s": 171344.9
+  },
+  "bpe_cont_bug_and_det_bspan": {
+    "total_sym_occurrences": 949,
+    "multitok_sym_occurrences": 647,
+    "max_subword_len": 4,
+    "old_1tok_false_operator_merges": 503,
+    "old_1tok_corrupted_pct": 53.0,
+    "new_2tok_false_operator_merges": 0,
+    "new_2tok_clean_pct": 100.0,
+    "sample_multitok_splits": [
+      [
+        "xi",
+        [
+          "x",
+          "i"
+        ],
+        "prev='('"
+      ],
+      [
+        "xi",
+        [
+          " x",
+          "i"
+        ],
+        "prev=' ='"
+      ],
+      [
+        "zeta",
+        [
+          "z",
+          "et",
+          "a"
+        ],
+        "prev='*'"
+      ],
+      [
+        "xi",
+        [
+          " x",
+          "i"
+        ],
+        "prev=' from'"
+      ],
+      [
+        "xi",
+        [
+          " x",
+          "i"
+        ],
+        "prev=' to'"
+      ],
+      [
+        "X0",
+        [
+          " X",
+          "0"
+        ],
+        "prev=' ='"
+      ]
+    ],
+    "bspan_det_32kb_all_ood_exact_pct": 100.0,
+    "bspan_det_32kb_multitok_exact_pct": 100.0
+  },
+  "locked_v4_recommendation": {
+    "backbone": "M3c-E (L=4, H=128, 48 Ewald + 80 DeltaProduct-2 beta in (0,2), ZERO slow SU(2) scan, bounded_glu Blocks 0..2 + TiedHopfieldFFN Block 3 for scalar Energy-F + EqProp sleep, + light 4-block contraction hinge w=0.50 every 10 steps + ext_sp<=1.0 + 0.05 K=2 FP MSE)",
+    "binding": "Deterministic 2-token `is_cont = prev_is_id & ~has_sp & cur_is_id` + occupancy-driven read cursor inside 32 KB `B_span` (PLUS first-class `<CALL_SYMPY>` in Round 15.1!)",
+    "round15_1_loop": "Wire <CALL_SYMPY> (Idea #4) -> 3-round SC-049 + STaR w/ 30% prose replay (Idea #2) -> SymPy-verdict Block-3 Energy-F reranker (Idea #3) -> 10-sleep-cycle streaming CarbonBrain benchmark (Idea #5) -> THEN scale to 150M!"
+  }
+}

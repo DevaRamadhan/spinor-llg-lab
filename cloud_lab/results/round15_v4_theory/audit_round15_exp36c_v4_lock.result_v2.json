@@ -1,0 +1,38 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_v4_theory",
+  "experiment": "audit_round15_exp36c_v4_lock",
+  "env": "cloud_cpu",
+  "model": "Audit_Exp36C_f28af90+DetBspan",
+  "seed": 15368,
+  "params_neural": 8028305,
+  "params_q15_kb": 15680.28,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 2,
+  "steps": 0,
+  "wall_clock_s": 25.21,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "all_8_round15_receipts_valid": true,
+    "arithmetic_match": true,
+    "m3c_vs_fair_m5c_bf16_bpb": -0.0889,
+    "m3c_vs_fair_m5c_d4_bpb": -0.0875,
+    "m3c_vs_fair_m5c_s3_pts": 38.6,
+    "m3c_vs_fair_m5c_kv_pts": 58.47,
+    "task4_max_ood_gain_x": 1.4,
+    "old_1tok_is_cont_corrupted_pct": 53.0,
+    "new_2tok_is_cont_clean_pct": 100.0,
+    "det_bspan_32kb_all_ood_exact_pct": 100.0,
+    "det_bspan_32kb_multitok_exact_pct": 100.0
+  },
+  "physics_audit": {
+    "lyap_lambda": -0.05,
+    "kick_recovery_pct": 100.0,
+    "s_act": 1.0,
+    "probe_r2": 1.0
+  },
+  "checkpoint_path": null
+}
