@@ -274,6 +274,8 @@ def _bspan_write_scan_jit(
     id_seq: torch.Tensor,         # [B, T, 1]
     cont_seq: torch.Tensor,       # [B, T, 1]
     w_h_seq: torch.Tensor,        # [B, T, 1]
+    aw_seq: torch.Tensor,         # [B, T, 1] (1.0=allow B_mat writes, 0.0=freeze B_mat!)
+    aw_any_t: List[bool],         # CPU length-T flag: False -> fast skip all write/flush/fork ops!
     W_w_rec: torch.Tensor,        # [1, d_r + n_slots + 2]
     S_write: torch.Tensor,        # [n_offs, n_offs]
     e0_off: torch.Tensor,         # [n_offs]
@@ -289,6 +291,9 @@ def _bspan_write_scan_jit(
             mid-generation `slot_occ` drift!
           * Prefix-shared spans (`x` vs `xdot` vs `xdd` in ANY order!) fork cleanly into distinct empty slots
             by copying `u_buf` prefix subwords on first mismatch or shorter-prefix end!
+      - Round 15.1b-v2 `aw_seq` write-freeze gate: freezes `B_mat` (`b_eff=0, need_flush=0`) during model-generated
+        `<STEP>/<CALL_SYMPY>/<FINAL>` tokens so a `<STEP>` typo can NEVER pollute `B_mat`, with fast O(1) skip when
+        `not aw_any_t[t]`!
     """
     B = u_seq.size(0)
     T = u_seq.size(1)
@@ -302,12 +307,15 @@ def _bspan_write_scan_jit(
     off_prev = e0_off.view(1, n_offs).expand(B, n_offs).clone()
     prev_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
     slot_range = torch.arange(n_slots, device=device, dtype=torch.float32).view(1, n_slots)
+    s_occ_cur = torch.full((B, n_slots), 1e-6, device=device, dtype=torch.float32)
 
     # Exact O(1) trie-dedup state for active span (max 4 subwords)
     cand_mask = torch.zeros((B, n_slots), device=device, dtype=torch.float32)
     dup_active = torch.zeros((B, 1), device=device, dtype=torch.float32)
     dup_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
     u_buf = torch.zeros((B, n_offs, d_u), device=device, dtype=torch.float32)
+    zero_b1 = torch.zeros((B, 1), device=device, dtype=torch.float32)
+    zero_bs = torch.zeros((B, n_slots), device=device, dtype=torch.float32)
 
     B_list: List[torch.Tensor] = []
     g_match_list: List[torch.Tensor] = []
@@ -323,8 +331,22 @@ def _bspan_write_scan_jit(
 
     for t in range(T):
         u_t = u_seq[:, t, :]
+        if not aw_any_t[t]:
+            # Fast frozen-B_mat path (bit-exact with aw_t == 0.0: zero write/flush/fork/norm ops!)
+            g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)
+            g_match_list.append(g_t)
+            slot_occ_list.append(s_occ_cur)
+            b_raw_list.append(zero_b1)
+            B_list.append(B_mat)
+            slot_wr_list.append(zero_bs)
+            prev_b = zero_b1
+            dup_active = zero_b1
+            cand_mask = zero_bs
+            continue
+
         id_t = id_seq[:, t, :]
         c_t = cont_seq[:, t, :]
+        aw_t = aw_seq[:, t, :]
 
         # --- Branchless GPU flush of shorter prefix if previous dup span ended (`c_t == 0`) without an exact-length slot! ---
         end_dup = dup_active * (1.0 - c_t)  # [B, 1]
@@ -332,7 +354,7 @@ def _bspan_write_scan_jit(
         next_off_prev = torch.cat([torch.zeros((B, 1), device=device), off_prev[:, :-1]], dim=-1)
         next_occ_slot = (occ_4 * next_off_prev.unsqueeze(1)).sum(dim=-1)  # [B, S]
         exact_len_exists = ((cand_mask * (next_occ_slot < 0.35).to(torch.float32)).sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
-        need_flush = end_dup * (1.0 - exact_len_exists) * (dup_b > 0.25).to(torch.float32)  # [B, 1]
+        need_flush = end_dup * (1.0 - exact_len_exists) * (dup_b > 0.25).to(torch.float32) * aw_t  # [B, 1]
         s_occ_f = occ_4[:, :, 0]
         uncl_f = (s_occ_f < claim_thresh).to(torch.float32)
         free_f = (uncl_f * slot_range + (1.0 - uncl_f) * (float(n_slots) + s_occ_f)).argmin(dim=-1)
@@ -345,8 +367,8 @@ def _bspan_write_scan_jit(
         sl_mask_f = (sl_f.unsqueeze(-1) * (need_flush * pref_m).unsqueeze(1)).reshape(B, d_r)
         rf_mat = (sl_f.view(B, 1, n_slots, 1) * I_off * w_pref.view(B, n_offs, 1, 1)).reshape(B, n_offs, d_r)
         B_mat = B_mat * (1.0 - sl_mask_f.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rf_mat)
-        dup_active = dup_active * c_t
-        cand_mask = cand_mask * c_t
+        dup_active = dup_active * c_t * aw_t
+        cand_mask = cand_mask * c_t * aw_t
 
         # --- Standard causal match & write gate at token t ---
         g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)  # [B, d_r]
@@ -357,7 +379,7 @@ def _bspan_write_scan_jit(
 
         rec_in = torch.cat([g_t, s_occ.clamp(0.0, 1.5), c_t, prev_b], dim=-1)
         b_logit = w_h_seq[:, t, :] + F.linear(rec_in, W_w_rec)
-        b_raw = torch.sigmoid(b_logit) * id_t
+        b_raw = torch.sigmoid(b_logit) * id_t * aw_t
         b_raw_list.append(b_raw)
         b_new = b_raw * torch.sigmoid(10.0 * (b_raw - 0.25))
 
@@ -377,15 +399,15 @@ def _bspan_write_scan_jit(
         # Update candidate mask & check whether we are deduplicating or must write/fork!
         cand_fresh = match_here                                  # if c_t == 0
         cand_cont = cand_mask * match_here                       # if c_t == 1 and dup_active == 1
-        new_cand = (1.0 - c_t) * cand_fresh + c_t * (dup_active * cand_cont)
+        new_cand = ((1.0 - c_t) * cand_fresh + c_t * (dup_active * cand_cont)) * aw_t
         has_cand = (new_cand.sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
 
         # Case A: Fresh start (c_t == 0) that matches an existing slot -> enter dup_active (no write!)
-        enter_dup = (1.0 - c_t) * has_cand * (b_new > 0.20).to(torch.float32)
+        enter_dup = (1.0 - c_t) * has_cand * (b_new > 0.20).to(torch.float32) * aw_t
         # Case B: Continuing dup (c_t == 1 & dup_active == 1) that STILL matches -> stay dup_active (no write!)
-        stay_dup = c_t * dup_active * has_cand
+        stay_dup = c_t * dup_active * has_cand * aw_t
         # Case C: Continuing dup (c_t == 1 & dup_active == 1) that MISMATCHED (`xdot` after `x`!) -> FORK new slot!
-        fork_dup = c_t * dup_active * (1.0 - has_cand)
+        fork_dup = c_t * dup_active * (1.0 - has_cand) * aw_t
 
         next_dup_active = (enter_dup + stay_dup).clamp(0.0, 1.0)
         next_dup_b = (1.0 - c_t) * b_new + c_t * dup_b
@@ -411,17 +433,13 @@ def _bspan_write_scan_jit(
         B_mat = B_mat * (1.0 - sl_mask_k.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rk_mat)
 
         # Select active slot & write strength for current token t:
-        #   - fresh non-dup: slot_free, b_new
-        #   - fork_dup     : slot_free, dup_b
-        #   - normal cont  : slot_prev, prev_b
-        #   - dup (enter/stay): best matched candidate slot (for slot_wr tag!), write strength = 0!
         use_free = ((1.0 - c_t) * (1.0 - enter_dup) + fork_dup).clamp(0.0, 1.0)
         slot_cur = use_free * slot_free + (1.0 - use_free) * slot_prev
-        b_write_raw = (1.0 - c_t) * b_new + c_t * (fork_dup * dup_b + (1.0 - fork_dup) * prev_b)
+        b_write_raw = ((1.0 - c_t) * b_new + c_t * (fork_dup * dup_b + (1.0 - fork_dup) * prev_b)) * aw_t
         b_eff = b_write_raw * (1.0 - next_dup_active)
 
         # Clear tail ONLY on fresh non-dup write (`c_t == 0` and `b_eff > 0.25`)
-        clear_w = (1.0 - c_t) * torch.sigmoid(16.0 * (b_eff - 0.25))
+        clear_w = (1.0 - c_t) * torch.sigmoid(16.0 * (b_eff - 0.25)) * aw_t
         slot_tail = (slot_cur.unsqueeze(-1) * tail_1).reshape(B, d_r)
         B_mat = B_mat * (1.0 - (clear_w * slot_tail).clamp(0.0, 1.0).unsqueeze(1))
 
@@ -435,6 +453,7 @@ def _bspan_write_scan_jit(
 
         B_list.append(B_mat)
         slot_wr_list.append(slot_tag)
+        s_occ_cur = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs)[:, :, :, 0].pow(2).sum(dim=1) + 1e-12).clamp(0.0, 1.5)
         slot_prev = slot_cur
         off_prev = off_cur
         prev_b = b_eff
@@ -505,10 +524,12 @@ def _bspan_read_cursor_jit(
         occ_ratio = occ_next / (occ_0 + 0.05)
         if is_training:
             has_more = torch.sigmoid(10.0 * (occ_ratio - 0.5)) * torch.sigmoid(12.0 * (occ_0 - 0.10))
+            rd_cont_prev = copy_p_eff * has_more
         else:
             has_more = ((occ_ratio > 0.5) & (occ_0 > 0.10)).to(torch.float32)
+            copy_fire = (copy_p_eff > 0.35).to(torch.float32)
+            rd_cont_prev = copy_fire * has_more
 
-        rd_cont_prev = copy_p_eff * has_more
         rd_slot_prev = slot_eff
         rd_off_prev = off_next
 
@@ -612,6 +633,7 @@ class O1SpanDetBinding(nn.Module):
         K_top: int = 1,
         sym_drop_mask: Optional[torch.Tensor] = None,
         sym_tgt_drop_mask: Optional[torch.Tensor] = None,
+        allow_write_mask: Optional[torch.Tensor] = None,
     ) -> Dict[str, Any]:
         B, T = tokens.shape
         device = tokens.device
@@ -638,22 +660,28 @@ class O1SpanDetBinding(nn.Module):
             s, p, m = bb.blocks[idx](s, p, m, (s0 if idx == 0 else s), s0, wy_mode=bb.wy_mode)
         h_mid = self.mid_norm(m.reshape(B, T, self.d_model)).float()
 
-        # 3. JIT-compiled Collision-Free 32 KB Write Scan with Universal 2-Token Continuation Rule!
+        # 3. JIT-compiled Collision-Free 32 KB Write Scan with Universal 2-Token Continuation Rule + v2 Write-Freeze!
         with torch.amp.autocast(device_type=device.type, enabled=False):
             u_seq = F.embedding(tokens, self.U_lex)                                 # [B, T, 128]
             id_seq = F.embedding(tokens, self.is_id_tok.unsqueeze(-1))              # [B, T, 1]
             cont_seq = compute_universal_2tok_is_cont(tokens, self.is_id_tok, self.has_sp_tok).unsqueeze(-1)
+            if allow_write_mask is None:
+                aw_seq = torch.ones((B, T, 1), device=device, dtype=torch.float32)
+                aw_any_t = [True] * T
+            else:
+                aw_seq = allow_write_mask.unsqueeze(-1).to(device=device, dtype=torch.float32)
+                aw_any_t = (allow_write_mask.max(dim=0).values > 0.5).cpu().tolist()
 
             W_w_h = self.write_proj.weight[:, : self.d_model]
             W_w_rec = self.write_proj.weight[:, self.d_model :]
             w_h_seq = F.linear(h_mid, W_w_h, self.write_proj.bias)                  # [B, T, 1]
 
             B_hist, g_match_seq, slot_occ_seq, slot_wr_seq, b_raw_seq = _bspan_write_scan_jit(
-                u_seq, id_seq, cont_seq, w_h_seq, W_w_rec,
+                u_seq, id_seq, cont_seq, w_h_seq, aw_seq, aw_any_t, W_w_rec,
                 self.S_write, self.e0_off, self.tail_mask,
                 self.n_slots, self.n_offs, self.claim_thresh,
             )
-            write_sparse_pen = b_raw_seq.mean()
+            write_sparse_pen = b_raw_seq.sum() / aw_seq.sum().clamp_min(1.0)
 
             # Offset-invariant 16D slot identity INCLUDING post-write tag so single-occurrence variables tag Blocks 2..3!
             g_slot_pre = g_match_seq.view(B, T, self.n_slots, self.n_offs).max(dim=-1).values
@@ -718,9 +746,14 @@ class O1SpanDetBinding(nn.Module):
         }
 
     @torch.no_grad()
-    def init_eval_bspan_cache(self, tokens: torch.Tensor) -> Tuple[torch.Tensor, Dict[str, Any]]:
+    def init_eval_bspan_cache(
+        self,
+        tokens: torch.Tensor,
+        allow_write_mask: Optional[torch.Tensor] = None,
+    ) -> Tuple[torch.Tensor, Dict[str, Any]]:
         """Prefill exact causal `B_span` state on `tokens` `[B, T]` (no padding!), returning `(last_logits, cache)`
         so subsequent autoregressive tokens advance `B_span` in `O(1)` (`~25x` faster eval with `< 1e-5` parity!).
+        Supports `allow_write_mask` (`[B, T]`, 1=allow writes on prompt/`<RES_SYMPY>`, 0=freeze during model output).
         """
         B, T = tokens.shape
         device = tokens.device
@@ -741,6 +774,12 @@ class O1SpanDetBinding(nn.Module):
             u_seq = F.embedding(tokens, self.U_lex)
             id_seq = F.embedding(tokens, self.is_id_tok.unsqueeze(-1))
             cont_seq = compute_universal_2tok_is_cont(tokens, self.is_id_tok, self.has_sp_tok).unsqueeze(-1)
+            if allow_write_mask is None:
+                aw_seq = None
+                aw_any_t = [True] * T
+            else:
+                aw_seq = allow_write_mask.unsqueeze(-1).to(device=device, dtype=torch.float32)
+                aw_any_t = (allow_write_mask.max(dim=0).values > 0.5).cpu().tolist()
             W_w_h = self.write_proj.weight[:, : self.d_model]
             W_w_rec = self.write_proj.weight[:, self.d_model :]
             w_h_seq = F.linear(h_mid, W_w_h, self.write_proj.bias)
@@ -755,15 +794,20 @@ class O1SpanDetBinding(nn.Module):
             dup_active = torch.zeros((B, 1), device=device, dtype=torch.float32)
             dup_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
             u_buf = torch.zeros((B, self.n_offs, self.d_u), device=device, dtype=torch.float32)
+            s_occ_post = torch.full((B, self.n_slots), 1e-6, device=device, dtype=torch.float32)
+            occ_post = torch.zeros((B, self.n_slots, self.n_offs), device=device, dtype=torch.float32)
 
             st_w = {
                 "B_mat": B_mat, "slot_prev": slot_prev, "off_prev": off_prev, "prev_b": prev_b,
                 "cand_mask": cand_mask, "dup_active": dup_active, "dup_b": dup_b, "u_buf": u_buf,
+                "s_occ_post": s_occ_post, "occ_post": occ_post,
             }
             g_slot_l, s_occ_l, occ_all_l = [], [], []
             for t in range(T):
+                aw_t = None if aw_seq is None else aw_seq[:, t, :]
                 g_slot_t, s_occ_t, occ_t, st_w = self._write_one_step_eval(
-                    u_seq[:, t, :], id_seq[:, t, :], cont_seq[:, t, :], w_h_seq[:, t, :], W_w_rec, st_w
+                    u_seq[:, t, :], id_seq[:, t, :], cont_seq[:, t, :], w_h_seq[:, t, :], W_w_rec, st_w,
+                    allow_write=aw_any_t[t], allow_write_t=aw_t,
                 )
                 g_slot_l.append(g_slot_t)
                 s_occ_l.append(s_occ_t)
@@ -805,7 +849,8 @@ class O1SpanDetBinding(nn.Module):
                 occ_0 = occ_slot[:, 0:1]
                 occ_next = (occ_slot * off_next).sum(dim=-1, keepdim=True)
                 has_more = ((occ_next / (occ_0 + 0.05) > 0.5) & (occ_0 > 0.10)).to(torch.float32)
-                rd_cont_prev = copy_p_eff * has_more
+                copy_fire = (copy_p_eff > 0.35).to(torch.float32)
+                rd_cont_prev = copy_fire * has_more
                 rd_slot_prev, rd_off_prev = slot_eff, off_next
 
             r_last = (slot_eff.unsqueeze(-1) * off_eff.unsqueeze(1)).reshape(B, self.d_r)
@@ -831,12 +876,33 @@ class O1SpanDetBinding(nn.Module):
         w_h_t: torch.Tensor,
         W_w_rec: torch.Tensor,
         st: Dict[str, torch.Tensor],
+        allow_write: bool = True,
+        allow_write_t: Optional[torch.Tensor] = None,
     ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, torch.Tensor]]:
-        """Exact single-token mirror of `_bspan_write_scan_jit` for `O(1)` eval cache parity."""
+        """Exact single-token mirror of `_bspan_write_scan_jit` for `O(1)` eval cache parity (with v2 write-freeze!)."""
         B = u_t.size(0)
         device = u_t.device
         n_slots, n_offs, d_u, d_r = self.n_slots, self.n_offs, self.d_u, self.d_r
         B_mat = st["B_mat"]
+
+        if not allow_write:
+            g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)
+            g_slot_new = g_t.view(B, n_slots, n_offs).max(dim=-1).values
+            st_new = {
+                "B_mat": B_mat,
+                "slot_prev": st["slot_prev"],
+                "off_prev": st["off_prev"],
+                "prev_b": torch.zeros((B, 1), device=device, dtype=torch.float32),
+                "cand_mask": torch.zeros((B, n_slots), device=device, dtype=torch.float32),
+                "dup_active": torch.zeros((B, 1), device=device, dtype=torch.float32),
+                "dup_b": st["dup_b"],
+                "u_buf": st["u_buf"],
+                "s_occ_post": st["s_occ_post"],
+                "occ_post": st["occ_post"],
+            }
+            return g_slot_new, st["s_occ_post"], st["occ_post"], st_new
+
+        aw_t = torch.ones((B, 1), device=device, dtype=torch.float32) if allow_write_t is None else allow_write_t
         slot_prev, off_prev, prev_b = st["slot_prev"], st["off_prev"], st["prev_b"]
         cand_mask, dup_active, dup_b, u_buf = st["cand_mask"], st["dup_active"], st["dup_b"], st["u_buf"]
         slot_range = torch.arange(n_slots, device=device, dtype=torch.float32).view(1, n_slots)
@@ -849,7 +915,7 @@ class O1SpanDetBinding(nn.Module):
         next_off_prev = torch.cat([torch.zeros((B, 1), device=device), off_prev[:, :-1]], dim=-1)
         next_occ_slot = (occ_4 * next_off_prev.unsqueeze(1)).sum(dim=-1)
         exact_len_exists = ((cand_mask * (next_occ_slot < 0.35).to(torch.float32)).sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
-        need_flush = end_dup * (1.0 - exact_len_exists) * (dup_b > 0.25).to(torch.float32)
+        need_flush = end_dup * (1.0 - exact_len_exists) * (dup_b > 0.25).to(torch.float32) * aw_t
         s_occ_f = occ_4[:, :, 0]
         uncl_f = (s_occ_f < self.claim_thresh).to(torch.float32)
         free_f = (uncl_f * slot_range + (1.0 - uncl_f) * (float(n_slots) + s_occ_f)).argmin(dim=-1)
@@ -861,14 +927,14 @@ class O1SpanDetBinding(nn.Module):
         sl_mask_f = (sl_f.unsqueeze(-1) * (need_flush * pref_m).unsqueeze(1)).reshape(B, d_r)
         rf_mat = (sl_f.view(B, 1, n_slots, 1) * I_off * w_pref.view(B, n_offs, 1, 1)).reshape(B, n_offs, d_r)
         B_mat = B_mat * (1.0 - sl_mask_f.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rf_mat)
-        dup_active = dup_active * c_t
-        cand_mask = cand_mask * c_t
+        dup_active = dup_active * c_t * aw_t
+        cand_mask = cand_mask * c_t * aw_t
 
         g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)
         occ_all_t = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs).pow(2).sum(dim=1) + 1e-12)
         s_occ = occ_all_t[:, :, 0]
         rec_in = torch.cat([g_t, s_occ.clamp(0.0, 1.5), c_t, prev_b], dim=-1)
-        b_raw = torch.sigmoid(w_h_t + F.linear(rec_in, W_w_rec)) * id_t
+        b_raw = torch.sigmoid(w_h_t + F.linear(rec_in, W_w_rec)) * id_t * aw_t
         b_new = b_raw * torch.sigmoid(10.0 * (b_raw - 0.25))
 
         g_4 = g_t.view(B, n_slots, n_offs)
@@ -880,11 +946,11 @@ class O1SpanDetBinding(nn.Module):
         val_at_off = (occ_valid_4 * off_cur.unsqueeze(1)).sum(dim=-1)
         match_here = ((cos_at_off > 0.72) & (val_at_off > 0.5)).to(torch.float32)
 
-        new_cand = (1.0 - c_t) * match_here + c_t * (dup_active * cand_mask * match_here)
+        new_cand = ((1.0 - c_t) * match_here + c_t * (dup_active * cand_mask * match_here)) * aw_t
         has_cand = (new_cand.sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
-        enter_dup = (1.0 - c_t) * has_cand * (b_new > 0.20).to(torch.float32)
-        stay_dup = c_t * dup_active * has_cand
-        fork_dup = c_t * dup_active * (1.0 - has_cand)
+        enter_dup = (1.0 - c_t) * has_cand * (b_new > 0.20).to(torch.float32) * aw_t
+        stay_dup = c_t * dup_active * has_cand * aw_t
+        fork_dup = c_t * dup_active * (1.0 - has_cand) * aw_t
         next_dup_active = (enter_dup + stay_dup).clamp(0.0, 1.0)
         next_dup_b = (1.0 - c_t) * b_new + c_t * dup_b
 
@@ -904,10 +970,10 @@ class O1SpanDetBinding(nn.Module):
 
         use_free = ((1.0 - c_t) * (1.0 - enter_dup) + fork_dup).clamp(0.0, 1.0)
         slot_cur = use_free * slot_free + (1.0 - use_free) * slot_prev
-        b_write_raw = (1.0 - c_t) * b_new + c_t * (fork_dup * dup_b + (1.0 - fork_dup) * prev_b)
+        b_write_raw = ((1.0 - c_t) * b_new + c_t * (fork_dup * dup_b + (1.0 - fork_dup) * prev_b)) * aw_t
         b_eff = b_write_raw * (1.0 - next_dup_active)
 
-        clear_w = (1.0 - c_t) * torch.sigmoid(16.0 * (b_eff - 0.25))
+        clear_w = (1.0 - c_t) * torch.sigmoid(16.0 * (b_eff - 0.25)) * aw_t
         slot_tail = (slot_cur.unsqueeze(-1) * tail_1).reshape(B, d_r)
         B_mat = B_mat * (1.0 - (clear_w * slot_tail).clamp(0.0, 1.0).unsqueeze(1))
 
@@ -919,15 +985,24 @@ class O1SpanDetBinding(nn.Module):
         slot_tag = (1.0 - next_dup_active) * (slot_cur * b_eff) + next_dup_active * dup_slot_tag
         g_slot_new = torch.maximum(g_t.view(B, n_slots, n_offs).max(dim=-1).values, slot_tag)
         occ_post = B_mat.view(B, d_u, n_slots, n_offs).norm(dim=1)
+        s_occ_post = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs)[:, :, :, 0].pow(2).sum(dim=1) + 1e-12).clamp(0.0, 1.5)
         st_new = {
             "B_mat": B_mat, "slot_prev": slot_cur, "off_prev": off_cur, "prev_b": b_eff,
             "cand_mask": new_cand, "dup_active": next_dup_active, "dup_b": next_dup_b, "u_buf": u_buf,
+            "s_occ_post": s_occ_post, "occ_post": occ_post,
         }
         return g_slot_new, s_occ.clamp(0.0, 1.5), occ_post, st_new
 
     @torch.no_grad()
-    def step_eval_bspan_cache(self, tokens_full: torch.Tensor, cache: Dict[str, Any]) -> Tuple[torch.Tensor, Dict[str, Any]]:
-        """Advance exact cached `B_span` state by 1 newly appended token `tokens_full[:, -1]` (`~25x` faster eval!)."""
+    def step_eval_bspan_cache(
+        self,
+        tokens_full: torch.Tensor,
+        cache: Dict[str, Any],
+        allow_write: bool = True,
+    ) -> Tuple[torch.Tensor, Dict[str, Any]]:
+        """Advance exact cached `B_span` state by 1 newly appended token `tokens_full[:, -1]` (`~25x` faster eval!).
+        Pass `allow_write=False` during model-generated `<STEP>/<CALL_SYMPY>/<FINAL>` tokens to freeze `B_mat`!
+        """
         B, T = tokens_full.shape
         device = tokens_full.device
         bb = self.backbone
@@ -955,7 +1030,7 @@ class O1SpanDetBinding(nn.Module):
             w_h_t = F.linear(h_mid_last, W_w_h, self.write_proj.bias)
 
             g_slot_new, s_occ_cl, occ_t, st_w_new = self._write_one_step_eval(
-                u_t, id_t, c_t, w_h_t, W_w_rec, cache["st_w"]
+                u_t, id_t, c_t, w_h_t, W_w_rec, cache["st_w"], allow_write=allow_write
             )
             B_mat = st_w_new["B_mat"]
             g_slot_hist = torch.cat([cache["g_slot_hist"], g_slot_new.unsqueeze(1)], dim=1)
@@ -987,6 +1062,7 @@ class O1SpanDetBinding(nn.Module):
             occ_0 = occ_slot[:, 0:1]
             occ_next = (occ_slot * off_next).sum(dim=-1, keepdim=True)
             has_more = ((occ_next / (occ_0 + 0.05) > 0.5) & (occ_0 > 0.10)).to(torch.float32)
+            copy_fire = (copy_p_eff > 0.35).to(torch.float32)
 
             r_last = (slot_eff.unsqueeze(-1) * off_eff.unsqueeze(1)).reshape(B, self.d_r)
             v_ret = torch.bmm(B_mat, r_last.unsqueeze(-1)).squeeze(-1)
@@ -998,7 +1074,7 @@ class O1SpanDetBinding(nn.Module):
         new_cache = {
             "st_w": st_w_new, "g_slot_hist": g_slot_hist,
             "rd_slot_prev": slot_eff, "rd_off_prev": off_next,
-            "rd_cont_prev": copy_p_eff * has_more, "last_id": id_t,
+            "rd_cont_prev": copy_fire * has_more, "last_id": id_t,
         }
         return logits_last, new_cache
 
@@ -1451,17 +1527,43 @@ if __name__ == "__main__":
         torch.cuda.synchronize()
         dt = (_time.perf_counter() - t_s) / 5.0
         print(f"  3b. O1SpanDetBinding train step (B16x180): {dt*1000:.1f} ms -> {16*180/dt:.0f} tok/s", flush=True)
-        # Verify exact incremental eval cache parity vs full forward!
+        # Verify exact incremental eval cache parity vs full forward (BOTH full-write AND v2 write-freeze!)
         bdet.eval()
         with torch.no_grad():
             x_c = torch.randint(0, 8192, (4, 24), device=dev)
             full_lg = bdet(x_c)["logits"][:, -1, :]
             lg0, cch = bdet.init_eval_bspan_cache(x_c[:, :18])
             for tt in range(18, 24):
-                lg_step, cch = bdet.step_eval_bspan_cache(x_c[:, : tt + 1], cch)
+                lg_step, cch = bdet.step_eval_bspan_cache(x_c[:, : tt + 1], cch, allow_write=True)
             c_err = float((full_lg - lg_step).abs().max().item())
-        print(f"  3c. O1SpanDetBinding incremental eval cache parity max_diff = {c_err:.2e}", flush=True)
-        assert c_err < 1e-4, f"Cache parity error too large: {c_err}"
+
+            aw_c = torch.zeros((4, 24), device=dev, dtype=torch.float32)
+            aw_c[:, :10] = 1.0
+            aw_c[:, 14:18] = 1.0
+            full_lg_f = bdet(x_c, allow_write_mask=aw_c)["logits"][:, -1, :]
+            lg0_f, cch_f = bdet.init_eval_bspan_cache(x_c[:, :18], allow_write_mask=aw_c[:, :18])
+            for tt in range(18, 24):
+                lg_step_f, cch_f = bdet.step_eval_bspan_cache(x_c[:, : tt + 1], cch_f, allow_write=False)
+            c_err_f = float((full_lg_f - lg_step_f).abs().max().item())
+        print(f"  3c. O1SpanDetBinding incremental eval cache parity: full={c_err:.2e} | v2_freeze={c_err_f:.2e}", flush=True)
+        assert c_err < 1e-4 and c_err_f < 1e-4, f"Cache parity error too large: full={c_err}, freeze={c_err_f}"
+
+        # Benchmark v2 write-freeze speedup (~35% prompt writes, ~65% frozen generation tokens!)
+        bdet.train()
+        aw_b = torch.zeros((16, 180), device=dev, dtype=torch.float32)
+        aw_b[:, :64] = 1.0
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            bdet(x_b, allow_write_mask=aw_b)["logits"].sum().backward()
+        bdet.zero_grad(set_to_none=True)
+        torch.cuda.synchronize()
+        t_s2 = _time.perf_counter()
+        for _ in range(5):
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                bdet(x_b, allow_write_mask=aw_b)["logits"].sum().backward()
+            bdet.zero_grad(set_to_none=True)
+        torch.cuda.synchronize()
+        dt2 = (_time.perf_counter() - t_s2) / 5.0
+        print(f"  3d. O1SpanDetBinding v2 write-freeze train step (B16x180): {dt2*1000:.1f} ms -> {16*180/dt2:.0f} tok/s ({dt/dt2:.2f}x vs full-write)", flush=True)
 
     # 4. Verify general <CALL_SYMPY> CAS Sandbox on ALL 4 splits (100% exact SymPy match!)
     for sp_nm in ("train", "id_val", "ood_symbols", "ood_combos"):
