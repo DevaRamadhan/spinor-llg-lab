@@ -1,0 +1,2200 @@
+{
+  "experiment": "round15_1c_exp37c_alpha_events_sympy_sc049",
+  "hardware": "NVIDIA GeForce RTX 4060 (SM 8.9)",
+  "base_ckpt_used": "m3ce_base_s42.pt",
+  "alpha_event_token_ids": [
+    182,
+    186,
+    188,
+    189,
+    190,
+    191,
+    192,
+    193,
+    194,
+    195,
+    196,
+    197,
+    198,
+    199,
+    200,
+    201,
+    202,
+    203,
+    204,
+    205,
+    206,
+    207,
+    208,
+    209,
+    210,
+    211,
+    212,
+    213,
+    215,
+    216,
+    217,
+    218
+  ],
+  "alpha_precheck_audit": {
+    "alpha_prose_collision_hits": 0,
+    "split_roundtrip_cas_exact": {
+      "train": "200/200",
+      "id_val": "120/120",
+      "ood_symbols": "120/120",
+      "ood_combos": "120/120"
+    },
+    "renaming_bit_identical": "2000/2000",
+    "renaming_bit_identical_pct": 100.0
+  },
+  "data_audit": {
+    "n_std_train": 3924,
+    "n_gencopy_factored": 3000,
+    "total_train_rows": 6924,
+    "eval_n600_counts": {
+      "id_val": 200,
+      "ood_symbols": 600,
+      "ood_combos": 600
+    },
+    "raw_eval_prompt_overlap": 0,
+    "alpha_ood_combos_overlap": 0,
+    "gencopy_cas_exact_check": "120/120"
+  },
+  "sc049_audit": {
+    "n_linear_layers_protected": 32,
+    "q_vram_mb": 4.48,
+    "mean_free_nullspace_pct": 75.0,
+    "mean_captured_energy_pct": 75.5,
+    "mgs2_max_orth_err_f64": 3.29e-08,
+    "extract_wall_s": 2.65
+  },
+  "retention_baseline": {
+    "wikir6_bpb_before": 2.0886,
+    "bf16_full_mean_bpb": 1.5735,
+    "bf16_full_per_domain": {
+      "wiki": 1.8312,
+      "code": 1.922,
+      "math": 0.9673
+    },
+    "bf16_backbone_mean_bpb": 1.5735,
+    "d4_pc_backbone_mean_bpb": 1.5787,
+    "d4_pc_backbone_per_domain": {
+      "wiki": 1.836,
+      "code": 1.9314,
+      "math": 0.9686
+    },
+    "d4_packed_mb": 3.902
+  },
+  "arms": {
+    "arm1_alpha_events_pure": {
+      "arm_id": "Arm1_M3cE_AlphaEvents_SC049",
+      "use_role_centered_16kb_b": false,
+      "params": 8029433,
+      "readout_tied": true,
+      "binding_state_bytes": 0,
+      "steps": 2000,
+      "prose_replay_steps": 600,
+      "train_wall_s": 177.0,
+      "eval_wall_s": 358.6,
+      "train_tok_s": 36032.7,
+      "final_tool_ce_avg20": 0.0005,
+      "final_prose_ce_avg10": 3.1855,
+      "sc049_max_drift": 5.36e-07,
+      "wikir6_bpb_after": 2.1076,
+      "domain3_after": {
+        "bf16_full_mean_bpb": 1.4987,
+        "bf16_full_per_domain": {
+          "wiki": 1.8125,
+          "code": 1.8618,
+          "math": 0.8217
+        },
+        "bf16_backbone_mean_bpb": 1.4987,
+        "d4_pc_backbone_mean_bpb": 1.5055,
+        "d4_pc_backbone_per_domain": {
+          "wiki": 1.8191,
+          "code": 1.8706,
+          "math": 0.8267
+        },
+        "d4_packed_mb": 3.902
+      },
+      "mean_pairwise_role_cos_eval": null,
+      "eval_n600": {
+        "id_val_200": {
+          "n": 200,
+          "sympy_acc": 100.0,
+          "direct_commit_e2e_acc": 100.0,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 100.0,
+            "arg_bind_exact_pct": 100.0
+          },
+          "mean_pairwise_role_cos": null,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(z) = 4*k*z, derive the work W done from z = 0 to z = L. </DERIVE>",
+              "expected": "2*L**2*k",
+              "pred": "2*L**2*k",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*k*z, (z, 0, L))",
+              "gt_call": "integrate(4*k*z, (z, 0, L))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "2*L**2*k",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(z) from 0 to L </STEP><CALL_SYMPY> integrate(4*k*z, (z, 0, L)) </CALL_SYMPY><RES_SYMPY> 2*L**2*k </RES_SYMPY><FINAL> 2*L**2*k </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -4*beta*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "4*beta*x**2 + 2*m*xdd",
+              "pred": "4*beta*x**2 + 2*m*xdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = -4*beta*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "gt_call": "L = -4*beta*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*beta*x**2 + 2*m*xdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -4*beta*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x)) </CALL_SYMPY><RES_SYMPY> 4*beta*x**2 + 2*m*xdd </RES_SYMPY><FINAL> 4*beta*x**2 + 2*m*xdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(h*v**2 - 10*k)/(2*h) = 0, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(k)/sqrt(h)",
+              "pred": "sqrt(10)*sqrt(k)/sqrt(h)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((M*(h*v**2 - 10*k)/(2*h)) - (0), v)",
+              "gt_call": "solve_pos((M*(h*v**2 - 10*k)/(2*h)) - (0), v)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(10)*sqrt(k)/sqrt(h)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((M*(h*v**2 - 10*k)/(2*h)) - (0), v) </CALL_SYMPY><RES_SYMPY> sqrt(10)*sqrt(k)/sqrt(h) </RES_SYMPY><FINAL> sqrt(10)*sqrt(k)/sqrt(h) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (5*g*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(e, C, 5*g*cross(C, e))",
+              "gt_call": "vec3_dot_simplify(e, C, 5*g*cross(C, e))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "0",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, 5*g*cross(C, e)) </CALL_SYMPY><RES_SYMPY> 0 </RES_SYMPY><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": []
+        },
+        "ood_symbols_600": {
+          "n": 600,
+          "sympy_acc": 97.7,
+          "direct_commit_e2e_acc": 98.5,
+          "parse_rate": 99.3,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 94.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 96.7
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 94.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 98.5,
+            "arg_bind_exact_pct": 98.5
+          },
+          "mean_pairwise_role_cos": null,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(u) = eta + 3*lam*u, derive the work W done from u = 0 to u = R0. </DERIVE>",
+              "expected": "R0*(3*R0*lam + 2*eta)/2",
+              "pred": "R0*(3*R0*lam + 2*eta)/2",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(eta + 3*lam*u, (u, 0, R0))",
+              "gt_call": "integrate(eta + 3*lam*u, (u, 0, R0))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "R0*(3*R0*lam + 2*eta)/2",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(u) from 0 to R0 </STEP><CALL_SYMPY> integrate(eta + 3*lam*u, (u, 0, R0)) </CALL_SYMPY><RES_SYMPY> R0*(3*R0*lam + 2*eta)/2 </RES_SYMPY><FINAL> R0*(3*R0*lam + 2*eta)/2 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -4*eta*w + mu*wdot**2/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "4*eta + mu*wdd",
+              "pred": "4*eta + mu*wdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = -4*eta*w + mu*wdot**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = -4*eta*w + mu*wdot**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*eta + mu*wdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = -4*eta*w + mu*wdot**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> 4*eta + mu*wdd </RES_SYMPY><FINAL> 4*eta + mu*wdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m0*(H0*w_s**2 - 6*gam)/(2*H0) = 0, solve for the positive speed w_s. </DERIVE>",
+              "expected": "sqrt(6)*sqrt(gam)/sqrt(H0)",
+              "pred": "sqrt(6)*sqrt(gam)/sqrt(H0)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((m0*(H0*w_s**2 - 6*gam)/(2*H0)) - (0), w_s)",
+              "gt_call": "solve_pos((m0*(H0*w_s**2 - 6*gam)/(2*H0)) - (0), w_s)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(6)*sqrt(gam)/sqrt(H0)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive w_s </STEP><CALL_SYMPY> solve_pos((m0*(H0*w_s**2 - 6*gam)/(2*H0)) - (0), w_s) </CALL_SYMPY><RES_SYMPY> sqrt(6)*sqrt(gam)/sqrt(H0) </RES_SYMPY><FINAL> sqrt(6)*sqrt(gam)/sqrt(H0) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (-1*kap*(phi x D) + 4*zeta*phi). </DERIVE>",
+              "expected": "4*S2*zeta",
+              "pred": "4*S2*zeta",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(phi, D, -1*kap*cross(phi, D) + 4*zeta*phi)",
+              "gt_call": "vec3_dot_simplify(phi, D, -1*kap*cross(phi, D) + 4*zeta*phi)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*S2*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product phi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(phi, D, -1*kap*cross(phi, D) + 4*zeta*phi) </CALL_SYMPY><RES_SYMPY> 4*S2*zeta </RES_SYMPY><FINAL> 4*S2*zeta </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (-5*gam*(psi x (psi x W)) + 5*zeta*W). </DERIVE>",
+              "expected": "5*sdotH*zeta",
+              "pred": "5*simplify(psi, W, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26)",
+              "reason": "parse_err:TypeError",
+              "pred_call": "vec3_dot_simplify(psi, W, -5*gam*cross(psi, cross(psi, W)) + 5*zeta*W)",
+              "gt_call": "vec3_dot_simplify(psi, W, -5*gam*cross(psi, cross(psi, W)) + 5*zeta*W)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "5*sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product psi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(psi, W, -5*gam*cross(psi, cross(psi, W)) + 5*zeta*W) </CALL_SYMPY><RES_SYMPY> 5*sdotH*zeta </RES_SYMPY><FINAL> 5*simplify(psi, W, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26, UNK_ID_26) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -2*K0*w + mu*wdot**2/2 - 5*w**2*zeta/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "2*K0 + mu*wdd + 5*w*zeta",
+              "pred": "2*K0 + mu*wdd + 15*w**2/2",
+              "reason": "wrong_math",
+              "pred_call": "L = -2*K0*w + mu*wdot**2/2 - 5*w*w**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = -2*K0*w + mu*wdot**2/2 - 5*w**2*zeta/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "2*K0 + mu*wdd + 15*w**2/2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = -2*K0*w + mu*wdot**2/2 - 5*w*w**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> 2*K0 + mu*wdd + 15*w**2/2 </RES_SYMPY><FINAL> 2*K0 + mu*wdd + 15*w**2/2 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = m0*wdot**2 - w**2*zeta with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "2*m0*wdd + 2*w*zeta",
+              "pred": "2*m0*wdd + 2*w",
+              "reason": "wrong_math",
+              "pred_call": "L = m0*wdot**2 - w*w; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = m0*wdot**2 - w**2*zeta; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "2*m0*wdd + 2*w",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = m0*wdot**2 - w*w; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> 2*m0*wdd + 2*w </RES_SYMPY><FINAL> 2*m0*wdd + 2*w </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (-2*kap*(psi x (psi x W)) + 1*zeta*W). </DERIVE>",
+              "expected": "sdotH*zeta",
+              "pred": "sqrt(4*kap*W**2 + 2*zeta*W)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(psi, W, -2*kap*cross(psi, cross(psi, W)) + 1*zeta*W)",
+              "gt_call": "vec3_dot_simplify(psi, W, -2*kap*cross(psi, cross(psi, W)) + 1*zeta*W)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product psi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(psi, W, -2*kap*cross(psi, cross(psi, W)) + 1*zeta*W) </CALL_SYMPY><RES_SYMPY> sdotH*zeta </RES_SYMPY><FINAL> sqrt(4*kap*W**2 + 2*zeta*W) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = mu*u_v**2/2 - u**3*zeta/3 with coordinate u, velocity u_v, and acceleration acc, derive the Euler-Lagrange LHS d/dt(dL/du_v) - dL/du. </DERIVE>",
+              "expected": "acc*mu + u**2*zeta",
+              "pred": "acc*mu + 2*u/3",
+              "reason": "wrong_math",
+              "pred_call": "L = mu*u_v**2/2 - u*u/3; simplify(acc*diff(L, u_v, 2) - diff(L, u))",
+              "gt_call": "L = mu*u_v**2/2 - u**3*zeta/3; simplify(acc*diff(L, u_v, 2) - diff(L, u))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "acc*mu + 2*u/3",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for u, u_v, acc </STEP><CALL_SYMPY> L = mu*u_v**2/2 - u*u/3; simplify(acc*diff(L, u_v, 2) - diff(L, u)) </CALL_SYMPY><RES_SYMPY> acc*mu + 2*u/3 </RES_SYMPY><FINAL> acc*mu + 2*u/3 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = mu*wdot**2/2 - 3*w**2*zeta/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "mu*wdd + 3*w*zeta",
+              "pred": "mu*wdd + 9*w**2/2",
+              "reason": "wrong_math",
+              "pred_call": "L = mu*wdot**2/2 - 3*w*w**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = mu*wdot**2/2 - 3*w**2*zeta/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "mu*wdd + 9*w**2/2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = mu*wdot**2/2 - 3*w*w**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> mu*wdd + 9*w**2/2 </RES_SYMPY><FINAL> mu*wdd + 9*w**2/2 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-4*D*(w_vec x (w_vec x K)) + 1*zeta*K). </DERIVE>",
+              "expected": "sdotH*zeta",
+              "pred": "sqrt(K, K, K, K))",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -4*D*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -4*D*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -4*D*cross(w_vec, cross(w_vec, K)) + 1*zeta*K) </CALL_SYMPY><RES_SYMPY> sdotH*zeta </RES_SYMPY><FINAL> sqrt(K, K, K, K)) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (-3*gam*(psi x (psi x W)) + 4*zeta*W). </DERIVE>",
+              "expected": "4*sdotH*zeta",
+              "pred": "4*simplify(psi, W, W, W, W, W, W, W, W)",
+              "reason": "parse_err:TypeError",
+              "pred_call": "vec3_dot_simplify(psi, W, -3*gam*cross(psi, cross(psi, W)) + 4*zeta*W)",
+              "gt_call": "vec3_dot_simplify(psi, W, -3*gam*cross(psi, cross(psi, W)) + 4*zeta*W)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product psi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(psi, W, -3*gam*cross(psi, cross(psi, W)) + 4*zeta*W) </CALL_SYMPY><RES_SYMPY> 4*sdotH*zeta </RES_SYMPY><FINAL> 4*simplify(psi, W, W, W, W, W, W, W, W) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = m0*ydot**2/2 - y*zeta with coordinate y, velocity ydot, and acceleration ydd, derive the Euler-Lagrange LHS d/dt(dL/dydot) - dL/dy. </DERIVE>",
+              "expected": "m0*ydd + zeta",
+              "pred": "m0*ydd + 2*y",
+              "reason": "wrong_math",
+              "pred_call": "L = m0*ydot**2/2 - y*y; simplify(ydd*diff(L, ydot, 2) - diff(L, y))",
+              "gt_call": "L = m0*ydot**2/2 - y*zeta; simplify(ydd*diff(L, ydot, 2) - diff(L, y))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "m0*ydd + 2*y",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for y, ydot, ydd </STEP><CALL_SYMPY> L = m0*ydot**2/2 - y*y; simplify(ydd*diff(L, ydot, 2) - diff(L, y)) </CALL_SYMPY><RES_SYMPY> m0*ydd + 2*y </RES_SYMPY><FINAL> m0*ydd + 2*y </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = m0*wdot**2 - w**3*zeta with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "2*m0*wdd + 3*w**2*zeta",
+              "pred": "2*m0*wdd + 2*w",
+              "reason": "wrong_math",
+              "pred_call": "L = m0*wdot**2 - w*w; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = m0*wdot**2 - w**3*zeta; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "2*m0*wdd + 2*w",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = m0*wdot**2 - w*w; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> 2*m0*wdd + 2*w </RES_SYMPY><FINAL> 2*m0*wdd + 2*w </FINAL><END>"
+            }
+          ],
+          "breakdowns": {
+            "1tok": {
+              "n": 104,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            },
+            "multitok": {
+              "n": 496,
+              "sympy_acc": 97.2,
+              "direct_commit_e2e_acc": 98.2,
+              "arg_bind_exact_pct": 98.2
+            },
+            "non_zero": {
+              "n": 527,
+              "sympy_acc": 97.3,
+              "direct_commit_e2e_acc": 98.3,
+              "arg_bind_exact_pct": 98.3
+            },
+            "zero_ans": {
+              "n": 73,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            }
+          }
+        },
+        "ood_combos_600": {
+          "n": 600,
+          "sympy_acc": 74.0,
+          "direct_commit_e2e_acc": 79.8,
+          "parse_rate": 81.5,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 77.3,
+            "energy_conserv": 66.0,
+            "cross_llg": 52.7
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 78.7,
+            "energy_conserv": 76.0,
+            "cross_llg": 64.7
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 95.5,
+            "sandbox_exec_ok_pct": 86.7,
+            "syms_present_ok_pct": 89.3,
+            "arg_bind_exact_pct": 79.8
+          },
+          "mean_pairwise_role_cos": null,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = q*(c*q + g), derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "X**2*(X*c/3 + g/2)",
+              "pred": "X**2*(X*c/3 + g/2)",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(q*(c*q + g), (q, 0, X))",
+              "gt_call": "integrate(q*(c*q + g), (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "X**2*(X*c/3 + g/2)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(q*(c*q + g), (q, 0, X)) </CALL_SYMPY><RES_SYMPY> X**2*(X*c/3 + g/2) </RES_SYMPY><FINAL> X**2*(X*c/3 + g/2) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -A*r**3 + M*v**2/2 - 2*beta*r with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "3*A*r**2 + M*a + 2*beta",
+              "pred": "3*A*r**2 + M*a + 2*beta",
+              "reason": "exact_sympy",
+              "pred_call": "L = -A*r**3 + M*v**2/2 - 2*beta*r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "gt_call": "L = -A*r**3 + M*v**2/2 - 2*beta*r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "3*A*r**2 + M*a + 2*beta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = -A*r**3 + M*v**2/2 - 2*beta*r; simplify(a*diff(L, v, 2) - diff(L, r)) </CALL_SYMPY><RES_SYMPY> 3*A*r**2 + M*a + 2*beta </RES_SYMPY><FINAL> 3*A*r**2 + M*a + 2*beta </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 4*beta*q**4, derive the work W done from q = 0 to q = L. </DERIVE>",
+              "expected": "4*L**5*beta/5",
+              "pred": "4*L**5*beta/5",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*beta*q**4, (q, 0, L))",
+              "gt_call": "integrate(4*beta*q**4, (q, 0, L))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*L**5*beta/5",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to L </STEP><CALL_SYMPY> integrate(4*beta*q**4, (q, 0, L)) </CALL_SYMPY><RES_SYMPY> 4*L**5*beta/5 </RES_SYMPY><FINAL> 4*L**5*beta/5 </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*B*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*B*X**5/5",
+              "pred": "3*B*X**5/5",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(3*B*q**4, (q, 0, X))",
+              "gt_call": "integrate(3*B*q**4, (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "3*B*X**5/5",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(3*B*q**4, (q, 0, X)) </CALL_SYMPY><RES_SYMPY> 3*B*X**5/5 </RES_SYMPY><FINAL> 3*B*X**5/5 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(-6*A + R*v_e**2)/(2*R) = E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(6*A/R + 2*E/M)",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "solve_pos((M*(-6*A + R*v_e**2)/(E)",
+              "gt_call": "solve_pos((M*(-6*A + R*v_e**2)/(2*R)) - (E), v_e)",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((M*(-6*A + R*v_e**2)/(E) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> RASTEP><CALL_SYMPY> solve_pos((M*(-6*A*(-6*A*(-6*A*(-6*A*(-6*A*(-6*A*(-6*A*(-6*A"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-5*k*(s x H) - 3*beta*(s x (s x H)) + 5*c*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*cross(H, s))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product s . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*c**2 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (G + r*(-3*B*r**2 + m*v**2)/2)/r with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "3*B*r + G/r**2 + a*m",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "L = (G + r*(-3*B*r**2 + m*v**2)/2)/r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = G*(-3*B*r**2 + r*v**2)/2) </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-8*alpha + h*v_e**2)/(2*h) = E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2*E/m + 8*alpha/h)",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "solve_pos((m*(-8*alpha + h*v_e**2)/(E)",
+              "gt_call": "solve_pos((m*(-8*alpha + h*v_e**2)/(2*h)) - (E), v_e)",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*(-8*alpha + h*v_e**2)/(E) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> RAINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-5*k*(s x H) - 2*g*(s x (s x H)) + 2*beta*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 2*g*cross(s, cross(s, H)) + 2*beta*cross(H, s))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product s . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(s, H, -5*k*cross(s, H) - 2*g*cross(s, cross(s, H)) + 2*beta*beta**2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-4*k + v**2*x)/(2*x) = E, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(2*E/m + 4*k/x)",
+              "pred": "sqrt(4*k*m + 2*x**2)/(sqrt(m)*sqrt(x)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((m*(-4*k + v**2*x)/(2*x)) - (1*x), v)",
+              "gt_call": "solve_pos((m*(-4*k + v**2*x)/(2*x)) - (E), v)",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(4*k*m + 2*x**2)/(sqrt(m)*sqrt(x))",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((m*(-4*k + v**2*x)/(2*x)) - (1*x), v) </CALL_SYMPY><RES_SYMPY> sqrt(4*k*m + 2*x**2)/(sqrt(m)*sqrt(x)) </RES_SYMPY><FINAL> sqrt(4*k*m + 2*x**2)/(sqrt(m)*sqrt(x) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (5*beta*(e x C) + 2*A*C - 4*k*e). </DERIVE>",
+              "expected": "2*A*sdotH - 4*S2*k",
+              "pred": "2*A*sdotH + 4*S2*k",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*C - 4*k*e)",
+              "gt_call": "vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*C - 4*k*e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "2*A*sdotH - 4*S2*k",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*C - 4*k*e) </CALL_SYMPY><RES_SYMPY> 2*A*sdotH - 4*S2*k </RES_SYMPY><FINAL> 2*A*sdotH + 4*S2*k </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (8*G + q*(-B*q**2 + m*qdot**2))/(2*q) with coordinate q, velocity qdot, and acceleration qdd, derive the Euler-Lagrange LHS d/dt(dL/dqdot) - dL/dq. </DERIVE>",
+              "expected": "B*q + 4*G/q**2 + m*qdd",
+              "pred": "qdd**2*2 + qdot**2",
+              "reason": "wrong_math",
+              "pred_call": "L = -8*G + q*qdot**2 + m*qdot**2/2; simplify(qdd*diff(L, qdot, 2) - diff(L, q))",
+              "gt_call": "L = (8*G + q*(-B*q**2 + m*qdot**2))/(2*q); simplify(qdd*diff(L, qdot, 2) - diff(L, q))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "qdd*(m + 2*q) - qdot**2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for q, qdot, qdd </STEP><CALL_SYMPY> L = -8*G + q*qdot**2 + m*qdot**2/2; simplify(qdd*diff(L, qdot, 2) - diff(L, q)) </CALL_SYMPY><RES_SYMPY> qdd*(m + 2*q) - qdot**2 </RES_SYMPY><FINAL> qdd**2*2 + qdot**2 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors n, B (write S2 for |n|^2 and sdotH for n.B), compute the dot product n . (-5*g*(n x B) - 3*A*(n x (n x B)) + 4*beta*(B x n)). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "vec3_dot_simplify(n, B, -5*g*cross(n, B) - 3*A*cross(n, cross(n, B)) + 4*beta*cross(B, n))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product n . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(n, B, -5*g*cross(n, B) - 3*A*cross(n, cross(n, B)) + 4*beta*B**25 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (4*B + x*(-3*c*x**2 + m*xdot**2))/(2*x) with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "2*B/x**2 + 3*c*x + m*xdd",
+              "pred": "xdd**2*2 + 2*x) - xdot**2",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "L = -4*B + x*xdot**2 + m*xdot**2/2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "gt_call": "L = (4*B + x*(-3*c*x**2 + m*xdot**2))/(2*x); simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "xdd*(m + 2*x) - xdot**2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -4*B + x*xdot**2 + m*xdot**2/2; simplify(xdd*diff(L, xdot, 2) - diff(L, x)) </CALL_SYMPY><RES_SYMPY> xdd*(m + 2*x) - xdot**2 </RES_SYMPY><FINAL> xdd**2*2 + 2*x) - xdot**2 </FINAL><END>"
+            }
+          ]
+        },
+        "renaming_200pairs": {
+          "n_pairs": 200,
+          "parsed_both_pct": 99.0,
+          "equivariant_f_pi_eq_pi_f_pct": 99.0,
+          "both_sympy_correct_pct": 98.0,
+          "direct_commit_equivariant_pct": 100.0,
+          "direct_commit_both_correct_pct": 99.0
+        },
+        "renaming_64pairs_independent_random_U": null
+      },
+      "eval_n120_orig_slice": {
+        "id_val_120": {
+          "n": 120,
+          "sympy_acc": 100.0,
+          "direct_commit_e2e_acc": 100.0,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 100.0,
+            "arg_bind_exact_pct": 100.0
+          },
+          "mean_pairwise_role_cos": null,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 4*B*q**3, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "B*X**4",
+              "pred": "B*X**4",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*B*q**3, (q, 0, X))",
+              "gt_call": "integrate(4*B*q**3, (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "B*X**4",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(4*B*q**3, (q, 0, X)) </CALL_SYMPY><RES_SYMPY> B*X**4 </RES_SYMPY><FINAL> B*X**4 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = M*v**2/2 - alpha*r**2 with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "M*a + 2*alpha*r",
+              "pred": "M*a + 2*alpha*r",
+              "reason": "exact_sympy",
+              "pred_call": "L = M*v**2/2 - alpha*r**2; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "gt_call": "L = M*v**2/2 - alpha*r**2; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "M*a + 2*alpha*r",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = M*v**2/2 - alpha*r**2; simplify(a*diff(L, v, 2) - diff(L, r)) </CALL_SYMPY><RES_SYMPY> M*a + 2*alpha*r </RES_SYMPY><FINAL> M*a + 2*alpha*r </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*v_e**2/2 = 4*E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "pred": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((m*v_e**2/2) - (4*E), v_e)",
+              "gt_call": "solve_pos((m*v_e**2/2) - (4*E), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*v_e**2/2) - (4*E), v_e) </CALL_SYMPY><RES_SYMPY> 2*sqrt(2)*sqrt(E)/sqrt(m) </RES_SYMPY><FINAL> 2*sqrt(2)*sqrt(E)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors p, F (write S2 for |p|^2 and sdotH for p.F), compute the dot product p . (-1*beta*(p x F) + 4*g*p). </DERIVE>",
+              "expected": "4*S2*g",
+              "pred": "4*S2*g",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(p, F, -1*beta*cross(p, F) + 4*g*p)",
+              "gt_call": "vec3_dot_simplify(p, F, -1*beta*cross(p, F) + 4*g*p)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*S2*g",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product p . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(p, F, -1*beta*cross(p, F) + 4*g*p) </CALL_SYMPY><RES_SYMPY> 4*S2*g </RES_SYMPY><FINAL> 4*S2*g </FINAL><END>"
+            }
+          ],
+          "samples_fail": []
+        },
+        "ood_symbols_120": {
+          "n": 120,
+          "sympy_acc": 97.5,
+          "direct_commit_e2e_acc": 98.3,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 93.3,
+            "energy_conserv": 100.0,
+            "cross_llg": 96.7
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 93.3,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 99.2,
+            "arg_bind_exact_pct": 98.3
+          },
+          "mean_pairwise_role_cos": null,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(xi) = 4*kap*xi**2, derive the work W done from xi = 0 to xi = R0. </DERIVE>",
+              "expected": "4*R0**3*kap/3",
+              "pred": "4*R0**3*kap/3",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*kap*xi**2, (xi, 0, R0))",
+              "gt_call": "integrate(4*kap*xi**2, (xi, 0, R0))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*R0**3*kap/3",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(xi) from 0 to R0 </STEP><CALL_SYMPY> integrate(4*kap*xi**2, (xi, 0, R0)) </CALL_SYMPY><RES_SYMPY> 4*R0**3*kap/3 </RES_SYMPY><FINAL> 4*R0**3*kap/3 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = Q/w + mu*wdot**2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "Q/w**2 + 2*mu*wdd",
+              "pred": "Q/w**2 + 2*mu*wdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = Q/w + mu*wdot**2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = Q/w + mu*wdot**2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "Q/w**2 + 2*mu*wdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = Q/w + mu*wdot**2; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> Q/w**2 + 2*mu*wdd </RES_SYMPY><FINAL> Q/w**2 + 2*mu*wdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation mu*(-10*R0*zeta + w_s**2)/2 = 0, solve for the positive speed w_s. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(R0)*sqrt(zeta)",
+              "pred": "sqrt(10)*sqrt(R0)*sqrt(zeta)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((mu*(-10*R0*zeta + w_s**2)/2) - (0), w_s)",
+              "gt_call": "solve_pos((mu*(-10*R0*zeta + w_s**2)/2) - (0), w_s)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(10)*sqrt(R0)*sqrt(zeta)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive w_s </STEP><CALL_SYMPY> solve_pos((mu*(-10*R0*zeta + w_s**2)/2) - (0), w_s) </CALL_SYMPY><RES_SYMPY> sqrt(10)*sqrt(R0)*sqrt(zeta) </RES_SYMPY><FINAL> sqrt(10)*sqrt(R0)*sqrt(zeta) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-5*kap*(w_vec x K) - 4*zeta*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -5*kap*cross(w_vec, K) - 4*zeta*cross(w_vec, cross(w_vec, K)))",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -5*kap*cross(w_vec, K) - 4*zeta*cross(w_vec, cross(w_vec, K)))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "0",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -5*kap*cross(w_vec, K) - 4*zeta*cross(w_vec, cross(w_vec, K))) </CALL_SYMPY><RES_SYMPY> 0 </RES_SYMPY><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-2*eta*(w_vec x (w_vec x K)) + 1*zeta*K). </DERIVE>",
+              "expected": "sdotH*zeta",
+              "pred": "sqrt(4*eta*K**2 + 2*zeta*K)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -2*eta*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -2*eta*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -2*eta*cross(w_vec, cross(w_vec, K)) + 1*zeta*K) </CALL_SYMPY><RES_SYMPY> sdotH*zeta </RES_SYMPY><FINAL> sqrt(4*eta*K**2 + 2*zeta*K) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -2*Q*u + mu*u_v**2 - 2*u**2*zeta with coordinate u, velocity u_v, and acceleration acc, derive the Euler-Lagrange LHS d/dt(dL/du_v) - dL/du. </DERIVE>",
+              "expected": "2*Q + 2*acc*mu + 4*u*zeta",
+              "pred": "2*Q + 2*acc*mu + 6*u**2*UNK_ID_13",
+              "reason": "wrong_math",
+              "pred_call": "L = -2*Q*u + mu*u_v**2 - 2*u*u**2 - 2*u; simplify(acc*diff(L, u_v, 2) - diff(L, u))",
+              "gt_call": "L = -2*Q*u + mu*u_v**2 - 2*u**2*zeta; simplify(acc*diff(L, u_v, 2) - diff(L, u))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "2*Q + 2*acc*mu + 6*u**2 + 2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for u, u_v, acc </STEP><CALL_SYMPY> L = -2*Q*u + mu*u_v**2 - 2*u*u**2 - 2*u; simplify(acc*diff(L, u_v, 2) - diff(L, u)) </CALL_SYMPY><RES_SYMPY> 2*Q + 2*acc*mu + 6*u**2 + 2 </RES_SYMPY><FINAL> 2*Q + 2*acc*mu + 6*u**2*UNK_ID_13 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -kap*w + m0*wdot**2/2 - 2*w**2*zeta with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "kap + m0*wdd + 4*w*zeta",
+              "pred": "kap + m0*wdd + 3*zeta**2 + 2*zeta",
+              "reason": "wrong_math",
+              "pred_call": "L = -kap*w + m0*wdot**2/2 - 2*w*w**2/2 - 2*w*zeta; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = -kap*w + m0*wdot**2/2 - 2*w**2*zeta; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "kap + m0*wdd + 3*w**2 + 2*zeta",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = -kap*w + m0*wdot**2/2 - 2*w*w**2/2 - 2*w*zeta; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> kap + m0*wdd + 3*w**2 + 2*zeta </RES_SYMPY><FINAL> kap + m0*wdd + 3*zeta**2 + 2*zeta </FINAL><END>"
+            }
+          ],
+          "breakdowns": {
+            "1tok": {
+              "n": 23,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            },
+            "multitok": {
+              "n": 97,
+              "sympy_acc": 96.9,
+              "direct_commit_e2e_acc": 97.9,
+              "arg_bind_exact_pct": 97.9
+            },
+            "non_zero": {
+              "n": 104,
+              "sympy_acc": 97.1,
+              "direct_commit_e2e_acc": 98.1,
+              "arg_bind_exact_pct": 98.1
+            },
+            "zero_ans": {
+              "n": 16,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            }
+          }
+        },
+        "ood_combos_120": {
+          "n": 120,
+          "sympy_acc": 75.8,
+          "direct_commit_e2e_acc": 79.2,
+          "parse_rate": 80.0,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 83.3,
+            "energy_conserv": 60.0,
+            "cross_llg": 60.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 83.3,
+            "energy_conserv": 70.0,
+            "cross_llg": 63.3
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 95.8,
+            "sandbox_exec_ok_pct": 81.7,
+            "syms_present_ok_pct": 90.8,
+            "arg_bind_exact_pct": 79.2
+          },
+          "mean_pairwise_role_cos": null,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*c*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*X**5*c/5",
+              "pred": "3*X**5*c/5",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(3*c*q**4, (q, 0, X))",
+              "gt_call": "integrate(3*c*q**4, (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "3*X**5*c/5",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(3*c*q**4, (q, 0, X)) </CALL_SYMPY><RES_SYMPY> 3*X**5*c/5 </RES_SYMPY><FINAL> 3*X**5*c/5 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -G*x - 4*alpha*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "G + 4*alpha*x**2 + 2*m*xdd",
+              "pred": "G + 4*alpha*x**2 + 2*m*xdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = -G*x - 4*alpha*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "gt_call": "L = -G*x - 4*alpha*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "G + 4*alpha*x**2 + 2*m*xdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -G*x - 4*alpha*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x)) </CALL_SYMPY><RES_SYMPY> G + 4*alpha*x**2 + 2*m*xdd </RES_SYMPY><FINAL> G + 4*alpha*x**2 + 2*m*xdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*v_e**2/2 = R*(A*R + 5*M*k), solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "pred": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((M*v_e**2/2) - (R*(A*R + 5*M*k)), v_e)",
+              "gt_call": "solve_pos((M*v_e**2/2) - (R*(A*R + 5*M*k)), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((M*v_e**2/2) - (R*(A*R + 5*M*k)), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M) </RES_SYMPY><FINAL> sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M) </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(x) = x*(alpha*x + 2*beta), derive the work W done from x = 0 to x = X. </DERIVE>",
+              "expected": "X**2*(X*alpha/3 + beta)",
+              "pred": "X**2*(X*alpha/3 + beta)",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(x*(alpha*x + 2*beta), (x, 0, X))",
+              "gt_call": "integrate(x*(alpha*x + 2*beta), (x, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "X**2*(X*alpha/3 + beta)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(x) from 0 to X </STEP><CALL_SYMPY> integrate(x*(alpha*x + 2*beta), (x, 0, X)) </CALL_SYMPY><RES_SYMPY> X**2*(X*alpha/3 + beta) </RES_SYMPY><FINAL> X**2*(X*alpha/3 + beta) </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-5*k*(e x C) - 4*B*(e x (e x C)) + 1*beta*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "beta*sdotH",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(e, C, -5*k*cross(e, C) - 4*B*cross(e, cross(e, C)) + 1*beta*C)",
+              "gt_call": "vec3_dot_simplify(e, C, -5*k*cross(e, C) - 4*B*cross(e, cross(e, C)) + 1*beta*cross(C, e))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "beta*sdotH",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, -5*k*cross(e, C) - 4*B*cross(e, cross(e, C)) + 1*beta*C) </CALL_SYMPY><RES_SYMPY> beta*sdotH </RES_SYMPY><FINAL> beta*sdotH </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-8*G + R*v_e**2)/(2*R) = U0, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(8*G/R + 2*U0/m)",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "solve_pos((m*(-8*G + R*v_e**2)/(U0)",
+              "gt_call": "solve_pos((m*(-8*G + R*v_e**2)/(2*R)) - (U0), v_e)",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*(-8*G + R*v_e**2)/(U0) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> RAINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-4*beta*(s x H) - 4*G*(s x (s x H)) + 3*B*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "vec3_dot_simplify(s, H, -4*beta*cross(s, H) - 4*G*cross(s, cross(s, H)) + 3*B*cross(H, s))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product s . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(s, H, -4*beta*cross(s, H) - 4*G*cross(s, cross(s, H)) + 3*B*UNK_ID_23**2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-4*G + h*v_e**2)/(2*h) = E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2*E/m + 4*G/h)",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "solve_pos((m*(-4*G + h*v_e**2)/(E)",
+              "gt_call": "solve_pos((m*(-4*G + h*v_e**2)/(2*h)) - (E), v_e)",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*(-4*G + h*v_e**2)/(E) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> RASTEP><CALL_SYMPY> solve_pos((m*(-4*G**2*h**2)/(E*(-4*G**2)/(E*(-4*G**2)/(E*(-4"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (8*G + r*(M*v**2 - 5*alpha*r**2))/(2*r) with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "4*G/r**2 + M*a + 5*alpha*r",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "L = -8*G + r*(M*v**2 - 5*alpha*r**2)/(2*r)) - (7*r)",
+              "gt_call": "L = (8*G + r*(M*v**2 - 5*alpha*r**2))/(2*r); simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = -8*G + r*(M*v**2 - 5*alpha*r**2)/(2*r)) - (7*r) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> > EFINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (c + r*(-3*g*r**2 + m*v**2)/2)/r with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "a*m + c/r**2 + 3*g*r",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "L = (c + r*(-3*g*r**2 + m*v**2)/2)/r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = c*(-3*g*r**2 + r*v**2)/2) </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(-4*B + R*v**2)/(2*R) = U0, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(4*B/R + 2*U0/M)",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "solve_pos((M*(-4*B + R*v**2)/(U0)",
+              "gt_call": "solve_pos((M*(-4*B + R*v**2)/(2*R)) - (U0), v)",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((M*(-4*B + R*v**2)/(U0) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> RASTEP><CALL_SYMPY> solve_pos((M*(-4*B**2*R**2)/(U0*(-4*B**2)/(U0*(-4*B**2)/(U0*(-4"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-3*A*(e x C) - 3*k*(e x (e x C)) + 1*alpha*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "vec3_dot_simplify(e, C, -3*A*cross(e, C) - 3*k*cross(e, cross(e, C)) + 1*alpha*cross(C, e))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, -3*A*cross(e, C) - 3*k*cross(e, cross(e, C)) + 1*alpha*C**4/2 </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(-8*beta + h*v**2)/(2*h) = U0, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(8*beta/h + 2*U0/M)",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "solve_pos((M*(-8*beta + h*v**2)/(U0)",
+              "gt_call": "solve_pos((M*(-8*beta + h*v**2)/(2*h)) - (U0), v)",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((M*(-8*beta + h*v**2)/(U0) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> RAINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (4*alpha + x*(-5*G*x**2 + M*xdot**2))/(2*x) with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "5*G*x + M*xdd + 2*alpha/x**2",
+              "pred": "UNK_ID_17*alpha**2 + x*xdot**2/2",
+              "reason": "wrong_math",
+              "pred_call": "L = -4*alpha + x*xdot**2 + M*xdot**2)/(2*x)) - (7*alpha)",
+              "gt_call": "L = (4*alpha + x*(-5*G*x**2 + M*xdot**2))/(2*x); simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -4*alpha + x*xdot**2 + M*xdot**2)/(2*x)) - (7*alpha) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> UNK_ID_17*alpha**2 + x*xdot**2/2 </FINAL><END>"
+            }
+          ]
+        }
+      }
+    },
+    "arm2_alpha_events_role_centered_16kb_b": {
+      "arm_id": "Arm2_M3cE_AlphaEvents_RoleB16KB",
+      "use_role_centered_16kb_b": true,
+      "params": 8104699,
+      "readout_tied": true,
+      "binding_state_bytes": 16384,
+      "steps": 2000,
+      "prose_replay_steps": 600,
+      "train_wall_s": 280.4,
+      "eval_wall_s": 1927.3,
+      "train_tok_s": 22684.3,
+      "final_tool_ce_avg20": 0.0005,
+      "final_prose_ce_avg10": 3.0849,
+      "sc049_max_drift": 7.15e-07,
+      "wikir6_bpb_after": 2.0886,
+      "domain3_after": {
+        "bf16_full_mean_bpb": 1.5386,
+        "bf16_full_per_domain": {
+          "wiki": 1.8252,
+          "code": 1.8952,
+          "math": 0.8954
+        },
+        "bf16_backbone_mean_bpb": 1.5386,
+        "d4_pc_backbone_mean_bpb": 1.5428,
+        "d4_pc_backbone_per_domain": {
+          "wiki": 1.8317,
+          "code": 1.907,
+          "math": 0.8896
+        },
+        "d4_packed_mb": 3.902
+      },
+      "mean_pairwise_role_cos_eval": 0.0037,
+      "eval_n600": {
+        "id_val_200": {
+          "n": 200,
+          "sympy_acc": 100.0,
+          "direct_commit_e2e_acc": 100.0,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 100.0,
+            "arg_bind_exact_pct": 100.0
+          },
+          "mean_pairwise_role_cos": 0.0034,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(z) = 4*k*z, derive the work W done from z = 0 to z = L. </DERIVE>",
+              "expected": "2*L**2*k",
+              "pred": "2*L**2*k",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*k*z, (z, 0, L))",
+              "gt_call": "integrate(4*k*z, (z, 0, L))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "2*L**2*k",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(z) from 0 to L </STEP><CALL_SYMPY> integrate(4*k*z, (z, 0, L)) </CALL_SYMPY><RES_SYMPY> 2*L**2*k </RES_SYMPY><FINAL> 2*L**2*k </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -4*beta*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "4*beta*x**2 + 2*m*xdd",
+              "pred": "4*beta*x**2 + 2*m*xdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = -4*beta*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "gt_call": "L = -4*beta*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*beta*x**2 + 2*m*xdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -4*beta*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x)) </CALL_SYMPY><RES_SYMPY> 4*beta*x**2 + 2*m*xdd </RES_SYMPY><FINAL> 4*beta*x**2 + 2*m*xdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(h*v**2 - 10*k)/(2*h) = 0, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(k)/sqrt(h)",
+              "pred": "sqrt(10)*sqrt(k)/sqrt(h)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((M*(h*v**2 - 10*k)/(2*h)) - (0), v)",
+              "gt_call": "solve_pos((M*(h*v**2 - 10*k)/(2*h)) - (0), v)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(10)*sqrt(k)/sqrt(h)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((M*(h*v**2 - 10*k)/(2*h)) - (0), v) </CALL_SYMPY><RES_SYMPY> sqrt(10)*sqrt(k)/sqrt(h) </RES_SYMPY><FINAL> sqrt(10)*sqrt(k)/sqrt(h) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (5*g*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(e, C, 5*g*cross(C, e))",
+              "gt_call": "vec3_dot_simplify(e, C, 5*g*cross(C, e))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "0",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, 5*g*cross(C, e)) </CALL_SYMPY><RES_SYMPY> 0 </RES_SYMPY><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": []
+        },
+        "ood_symbols_600": {
+          "n": 600,
+          "sympy_acc": 98.8,
+          "direct_commit_e2e_acc": 99.8,
+          "parse_rate": 99.8,
+          "by_family_pct": {
+            "work_energy": 99.3,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 96.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 99.3,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 100.0,
+            "arg_bind_exact_pct": 99.8
+          },
+          "mean_pairwise_role_cos": 0.0037,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(u) = eta + 3*lam*u, derive the work W done from u = 0 to u = R0. </DERIVE>",
+              "expected": "R0*(3*R0*lam + 2*eta)/2",
+              "pred": "R0*(3*R0*lam + 2*eta)/2",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(eta + 3*lam*u, (u, 0, R0))",
+              "gt_call": "integrate(eta + 3*lam*u, (u, 0, R0))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "R0*(3*R0*lam + 2*eta)/2",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(u) from 0 to R0 </STEP><CALL_SYMPY> integrate(eta + 3*lam*u, (u, 0, R0)) </CALL_SYMPY><RES_SYMPY> R0*(3*R0*lam + 2*eta)/2 </RES_SYMPY><FINAL> R0*(3*R0*lam + 2*eta)/2 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -4*eta*w + mu*wdot**2/2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "4*eta + mu*wdd",
+              "pred": "4*eta + mu*wdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = -4*eta*w + mu*wdot**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = -4*eta*w + mu*wdot**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*eta + mu*wdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = -4*eta*w + mu*wdot**2/2; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> 4*eta + mu*wdd </RES_SYMPY><FINAL> 4*eta + mu*wdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m0*(H0*w_s**2 - 6*gam)/(2*H0) = 0, solve for the positive speed w_s. </DERIVE>",
+              "expected": "sqrt(6)*sqrt(gam)/sqrt(H0)",
+              "pred": "sqrt(6)*sqrt(gam)/sqrt(H0)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((m0*(H0*w_s**2 - 6*gam)/(2*H0)) - (0), w_s)",
+              "gt_call": "solve_pos((m0*(H0*w_s**2 - 6*gam)/(2*H0)) - (0), w_s)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(6)*sqrt(gam)/sqrt(H0)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive w_s </STEP><CALL_SYMPY> solve_pos((m0*(H0*w_s**2 - 6*gam)/(2*H0)) - (0), w_s) </CALL_SYMPY><RES_SYMPY> sqrt(6)*sqrt(gam)/sqrt(H0) </RES_SYMPY><FINAL> sqrt(6)*sqrt(gam)/sqrt(H0) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors phi, D (write S2 for |phi|^2 and sdotH for phi.D), compute the dot product phi . (-1*kap*(phi x D) + 4*zeta*phi). </DERIVE>",
+              "expected": "4*S2*zeta",
+              "pred": "4*S2*zeta",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(phi, D, -1*kap*cross(phi, D) + 4*zeta*phi)",
+              "gt_call": "vec3_dot_simplify(phi, D, -1*kap*cross(phi, D) + 4*zeta*phi)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*S2*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product phi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(phi, D, -1*kap*cross(phi, D) + 4*zeta*phi) </CALL_SYMPY><RES_SYMPY> 4*S2*zeta </RES_SYMPY><FINAL> 4*S2*zeta </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (-5*gam*(psi x (psi x W)) + 5*zeta*W). </DERIVE>",
+              "expected": "5*sdotH*zeta",
+              "pred": "5*sqrt(5*zeta*W**2 + 4*zeta*W)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(psi, W, -5*gam*cross(psi, cross(psi, W)) + 5*zeta*W)",
+              "gt_call": "vec3_dot_simplify(psi, W, -5*gam*cross(psi, cross(psi, W)) + 5*zeta*W)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "5*sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product psi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(psi, W, -5*gam*cross(psi, cross(psi, W)) + 5*zeta*W) </CALL_SYMPY><RES_SYMPY> 5*sdotH*zeta </RES_SYMPY><FINAL> 5*sqrt(5*zeta*W**2 + 4*zeta*W) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (-2*kap*(psi x (psi x W)) + 1*zeta*W). </DERIVE>",
+              "expected": "sdotH*zeta",
+              "pred": "sqrt(psi - W**2*kap*W**2 + psi*psi)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(psi, W, -2*kap*cross(psi, cross(psi, W)) + 1*zeta*W)",
+              "gt_call": "vec3_dot_simplify(psi, W, -2*kap*cross(psi, cross(psi, W)) + 1*zeta*W)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product psi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(psi, W, -2*kap*cross(psi, cross(psi, W)) + 1*zeta*W) </CALL_SYMPY><RES_SYMPY> sdotH*zeta </RES_SYMPY><FINAL> sqrt(psi - W**2*kap*W**2 + psi*psi) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors u_vec, J (write S2 for |u_vec|^2 and sdotH for u_vec.J), compute the dot product u_vec . (-1*lam*(u_vec x (u_vec x J)) + 2*zeta*J). </DERIVE>",
+              "expected": "2*sdotH*zeta",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "vec3_dot_simplify(u_vec, J, -1*lam*cross(u_vec, cross(u_vec, J)) + 2*zeta*J)",
+              "gt_call": "vec3_dot_simplify(u_vec, J, -1*lam*cross(u_vec, cross(u_vec, J)) + 2*zeta*J)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "2*sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product u_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(u_vec, J, -1*lam*cross(u_vec, cross(u_vec, J)) + 2*zeta*J) </CALL_SYMPY><RES_SYMPY> 2*sdotH*zeta </RES_SYMPY><FINAL> 2*sdotHSTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTESTEST"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-4*D*(w_vec x (w_vec x K)) + 1*zeta*K). </DERIVE>",
+              "expected": "sdotH*zeta",
+              "pred": "sqrt(w_vec - K**2*D*K**2 + w_vec*w_vec)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -4*D*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -4*D*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -4*D*cross(w_vec, cross(w_vec, K)) + 1*zeta*K) </CALL_SYMPY><RES_SYMPY> sdotH*zeta </RES_SYMPY><FINAL> sqrt(w_vec - K**2*D*K**2 + w_vec*w_vec) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors psi, W (write S2 for |psi|^2 and sdotH for psi.W), compute the dot product psi . (-3*gam*(psi x (psi x W)) + 4*zeta*W). </DERIVE>",
+              "expected": "4*sdotH*zeta",
+              "pred": "4*sdotH",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(psi, W, -3*gam*cross(psi, cross(psi, W)) + 4*zeta*W)",
+              "gt_call": "vec3_dot_simplify(psi, W, -3*gam*cross(psi, cross(psi, W)) + 4*zeta*W)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product psi . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(psi, W, -3*gam*cross(psi, cross(psi, W)) + 4*zeta*W) </CALL_SYMPY><RES_SYMPY> 4*sdotH*zeta </RES_SYMPY><FINAL> 4*sdotH </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(u) = 2*D + 3*u*zeta, derive the work W done from u = 0 to u = X0. </DERIVE>",
+              "expected": "X0*(4*D + 3*X0*zeta)/2",
+              "pred": "X0*(4*D + 3*X0*u)/2",
+              "reason": "wrong_math",
+              "pred_call": "integrate(2*D + 3*u*zeta, (zeta, 0, X0))",
+              "gt_call": "integrate(2*D + 3*u*zeta, (u, 0, X0))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "X0*(4*D + 3*X0*u)/2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Integrate force F(u) from 0 to X0 </STEP><CALL_SYMPY> integrate(2*D + 3*u*zeta, (zeta, 0, X0)) </CALL_SYMPY><RES_SYMPY> X0*(4*D + 3*X0*u)/2 </RES_SYMPY><FINAL> X0*(4*D + 3*X0*u)/2 </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-3*gam*(w_vec x (w_vec x K)) + 4*zeta*K). </DERIVE>",
+              "expected": "4*sdotH*zeta",
+              "pred": "4*sdotH",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -3*gam*cross(w_vec, cross(w_vec, K)) + 4*zeta*K)",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -3*gam*cross(w_vec, cross(w_vec, K)) + 4*zeta*K)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -3*gam*cross(w_vec, cross(w_vec, K)) + 4*zeta*K) </CALL_SYMPY><RES_SYMPY> 4*sdotH*zeta </RES_SYMPY><FINAL> 4*sdotH </FINAL><END>"
+            }
+          ],
+          "breakdowns": {
+            "1tok": {
+              "n": 104,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            },
+            "multitok": {
+              "n": 496,
+              "sympy_acc": 98.6,
+              "direct_commit_e2e_acc": 99.8,
+              "arg_bind_exact_pct": 99.8
+            },
+            "non_zero": {
+              "n": 527,
+              "sympy_acc": 98.7,
+              "direct_commit_e2e_acc": 99.8,
+              "arg_bind_exact_pct": 99.8
+            },
+            "zero_ans": {
+              "n": 73,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            }
+          }
+        },
+        "ood_combos_600": {
+          "n": 600,
+          "sympy_acc": 66.5,
+          "direct_commit_e2e_acc": 79.8,
+          "parse_rate": 79.7,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 69.3,
+            "energy_conserv": 52.7,
+            "cross_llg": 44.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 75.3,
+            "energy_conserv": 100.0,
+            "cross_llg": 44.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 99.7,
+            "sandbox_exec_ok_pct": 94.0,
+            "syms_present_ok_pct": 93.7,
+            "arg_bind_exact_pct": 79.8
+          },
+          "mean_pairwise_role_cos": 0.0167,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = q*(c*q + g), derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "X**2*(X*c/3 + g/2)",
+              "pred": "X**2*(X*c/3 + g/2)",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(q*(c*q + g), (q, 0, X))",
+              "gt_call": "integrate(q*(c*q + g), (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "X**2*(X*c/3 + g/2)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(q*(c*q + g), (q, 0, X)) </CALL_SYMPY><RES_SYMPY> X**2*(X*c/3 + g/2) </RES_SYMPY><FINAL> X**2*(X*c/3 + g/2) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -A*r**3 + M*v**2/2 - 2*beta*r with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "3*A*r**2 + M*a + 2*beta",
+              "pred": "3*A*r**2 + M*a + 2*beta",
+              "reason": "exact_sympy",
+              "pred_call": "L = -A*r**3 + M*v**2/2 - 2*beta*r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "gt_call": "L = -A*r**3 + M*v**2/2 - 2*beta*r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "3*A*r**2 + M*a + 2*beta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = -A*r**3 + M*v**2/2 - 2*beta*r; simplify(a*diff(L, v, 2) - diff(L, r)) </CALL_SYMPY><RES_SYMPY> 3*A*r**2 + M*a + 2*beta </RES_SYMPY><FINAL> 3*A*r**2 + M*a + 2*beta </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 4*beta*q**4, derive the work W done from q = 0 to q = L. </DERIVE>",
+              "expected": "4*L**5*beta/5",
+              "pred": "4*L**5*beta/5",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*beta*q**4, (q, 0, L))",
+              "gt_call": "integrate(4*beta*q**4, (q, 0, L))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*L**5*beta/5",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to L </STEP><CALL_SYMPY> integrate(4*beta*q**4, (q, 0, L)) </CALL_SYMPY><RES_SYMPY> 4*L**5*beta/5 </RES_SYMPY><FINAL> 4*L**5*beta/5 </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*B*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*B*X**5/5",
+              "pred": "3*B*X**5/5",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(3*B*q**4, (q, 0, X))",
+              "gt_call": "integrate(3*B*q**4, (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "3*B*X**5/5",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(3*B*q**4, (q, 0, X)) </CALL_SYMPY><RES_SYMPY> 3*B*X**5/5 </RES_SYMPY><FINAL> 3*B*X**5/5 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(-6*A + R*v_e**2)/(2*R) = E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(6*A/R + 2*E/M)",
+              "pred": "sqrt(6*A*M + 2*E*R)/(sqrt(R)*sqrt(R)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((M*(-6*A + R*v_e**2)/(2*R)) - (E), v_e)",
+              "gt_call": "solve_pos((M*(-6*A + R*v_e**2)/(2*R)) - (E), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(6*A*M + 2*E*R)/(sqrt(M)*sqrt(R))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((M*(-6*A + R*v_e**2)/(2*R)) - (E), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(6*A*M + 2*E*R)/(sqrt(M)*sqrt(R)) </RES_SYMPY><FINAL> sqrt(6*A*M + 2*E*R)/(sqrt(R)*sqrt(R) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-5*k*(s x H) - 3*beta*(s x (s x H)) + 5*c*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "5*S2*c",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*s)",
+              "gt_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*cross(H, s))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "5*S2*c",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product s . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*s) </CALL_SYMPY><RES_SYMPY> 5*S2*c </RES_SYMPY><FINAL> 5*S2*c </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (G + r*(-3*B*r**2 + m*v**2)/2)/r with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "3*B*r + G/r**2 + a*m",
+              "pred": "sqrt(3*B*r**2 + m*v**2)/2)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "L = G*(-3*B*r**2 + m*v**2)/2)/2) - (3*v), v)",
+              "gt_call": "L = (G + r*(-3*B*r**2 + m*v**2)/2)/r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = G*(-3*B*r**2 + m*v**2)/2)/2) - (3*v), v) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> sqrt(3*B*r**2 + m*v**2)/2) </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-8*alpha + h*v_e**2)/(2*h) = E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2*E/m + 8*alpha/h)",
+              "pred": "sqrt(2*E*h + 8*alpha*m)/(sqrt(m)*sqrt(m)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((m*(-8*alpha + h*v_e**2)/(2*h)) - (E), v_e)",
+              "gt_call": "solve_pos((m*(-8*alpha + h*v_e**2)/(2*h)) - (E), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(2*E*h + 8*alpha*m)/(sqrt(h)*sqrt(m))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*(-8*alpha + h*v_e**2)/(2*h)) - (E), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(2*E*h + 8*alpha*m)/(sqrt(h)*sqrt(m)) </RES_SYMPY><FINAL> sqrt(2*E*h + 8*alpha*m)/(sqrt(m)*sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-5*k*(s x H) - 2*g*(s x (s x H)) + 2*beta*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 2*g*cross(s, cross(s, H)) + 2*beta*s**2)",
+              "gt_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 2*g*cross(s, cross(s, H)) + 2*beta*cross(H, s))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product s . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(s, H, -5*k*cross(s, H) - 2*g*cross(s, cross(s, H)) + 2*beta*s**2) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> 2*g*(-5*k*(s**2*H**2*H**2*s**2*s**2*s**2*s**2*s**2*s**2*s**2*s**2*s**2*s**"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-4*k + v**2*x)/(2*x) = E, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(2*E/m + 4*k/x)",
+              "pred": "sqrt(2*E*x + 4*k*m)/(sqrt(x)*sqrt(x)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((m*(-4*k + v**2*x)/(2*x)) - (E), v)",
+              "gt_call": "solve_pos((m*(-4*k + v**2*x)/(2*x)) - (E), v)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(2*E*x + 4*k*m)/(sqrt(m)*sqrt(x))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((m*(-4*k + v**2*x)/(2*x)) - (E), v) </CALL_SYMPY><RES_SYMPY> sqrt(2*E*x + 4*k*m)/(sqrt(m)*sqrt(x)) </RES_SYMPY><FINAL> sqrt(2*E*x + 4*k*m)/(sqrt(x)*sqrt(x) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (5*beta*(e x C) + 2*A*C - 4*k*e). </DERIVE>",
+              "expected": "2*A*sdotH - 4*S2*k",
+              "pred": "2*S2*(A + 2*k)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*e + 4*k*e)",
+              "gt_call": "vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*C - 4*k*e)",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "2*S2*(A + 2*k)",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*e + 4*k*e) </CALL_SYMPY><RES_SYMPY> 2*S2*(A + 2*k) </RES_SYMPY><FINAL> 2*S2*(A + 2*k) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors n, B (write S2 for |n|^2 and sdotH for n.B), compute the dot product n . (5*g*(n x B) + 4*c*B - 3*beta*n). </DERIVE>",
+              "expected": "-3*S2*beta + 4*c*sdotH",
+              "pred": "S2*(3*beta + 4*c)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(n, B, 5*g*cross(n, B) + 4*c*n + 3*beta*n)",
+              "gt_call": "vec3_dot_simplify(n, B, 5*g*cross(n, B) + 4*c*B - 3*beta*n)",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "S2*(3*beta + 4*c)",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product n . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(n, B, 5*g*cross(n, B) + 4*c*n + 3*beta*n) </CALL_SYMPY><RES_SYMPY> S2*(3*beta + 4*c) </RES_SYMPY><FINAL> S2*(3*beta + 4*c) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (8*G + q*(-B*q**2 + m*qdot**2))/(2*q) with coordinate q, velocity qdot, and acceleration qdd, derive the Euler-Lagrange LHS d/dt(dL/dqdot) - dL/dq. </DERIVE>",
+              "expected": "B*q + 4*G/q**2 + m*qdd",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "",
+              "gt_call": "L = (8*G + q*(-B*q**2 + m*qdot**2))/(2*q); simplify(qdd*diff(L, qdot, 2) - diff(L, q))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for q, qdot, qdd </STEP><CALL_SYMPY> L = -8*G + m*(2*B + m*qdot**2 + m*qdot)) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors n, B (write S2 for |n|^2 and sdotH for n.B), compute the dot product n . (-5*g*(n x B) - 3*A*(n x (n x B)) + 4*beta*(B x n)). </DERIVE>",
+              "expected": "0",
+              "pred": "4*S2*beta",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(n, B, -5*g*cross(n, B) - 3*A*cross(n, cross(n, B)) + 4*beta*n)",
+              "gt_call": "vec3_dot_simplify(n, B, -5*g*cross(n, B) - 3*A*cross(n, cross(n, B)) + 4*beta*cross(B, n))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "4*S2*beta",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product n . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(n, B, -5*g*cross(n, B) - 3*A*cross(n, cross(n, B)) + 4*beta*n) </CALL_SYMPY><RES_SYMPY> 4*S2*beta </RES_SYMPY><FINAL> 4*S2*beta </FINAL><END>"
+            }
+          ]
+        },
+        "renaming_200pairs": {
+          "n_pairs": 200,
+          "parsed_both_pct": 100.0,
+          "equivariant_f_pi_eq_pi_f_pct": 99.0,
+          "both_sympy_correct_pct": 99.0,
+          "direct_commit_equivariant_pct": 100.0,
+          "direct_commit_both_correct_pct": 100.0
+        },
+        "renaming_64pairs_independent_random_U": {
+          "n_pairs": 64,
+          "parsed_both_pct": 100.0,
+          "equivariant_f_pi_eq_pi_f_pct": 96.9,
+          "both_sympy_correct_pct": 96.9,
+          "direct_commit_equivariant_pct": 100.0,
+          "direct_commit_both_correct_pct": 100.0
+        }
+      },
+      "eval_n120_orig_slice": {
+        "id_val_120": {
+          "n": 120,
+          "sympy_acc": 100.0,
+          "direct_commit_e2e_acc": 100.0,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 100.0,
+            "arg_bind_exact_pct": 100.0
+          },
+          "mean_pairwise_role_cos": 0.0006,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 4*B*q**3, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "B*X**4",
+              "pred": "B*X**4",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*B*q**3, (q, 0, X))",
+              "gt_call": "integrate(4*B*q**3, (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "B*X**4",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(4*B*q**3, (q, 0, X)) </CALL_SYMPY><RES_SYMPY> B*X**4 </RES_SYMPY><FINAL> B*X**4 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = M*v**2/2 - alpha*r**2 with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "M*a + 2*alpha*r",
+              "pred": "M*a + 2*alpha*r",
+              "reason": "exact_sympy",
+              "pred_call": "L = M*v**2/2 - alpha*r**2; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "gt_call": "L = M*v**2/2 - alpha*r**2; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "M*a + 2*alpha*r",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = M*v**2/2 - alpha*r**2; simplify(a*diff(L, v, 2) - diff(L, r)) </CALL_SYMPY><RES_SYMPY> M*a + 2*alpha*r </RES_SYMPY><FINAL> M*a + 2*alpha*r </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*v_e**2/2 = 4*E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "pred": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((m*v_e**2/2) - (4*E), v_e)",
+              "gt_call": "solve_pos((m*v_e**2/2) - (4*E), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "2*sqrt(2)*sqrt(E)/sqrt(m)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*v_e**2/2) - (4*E), v_e) </CALL_SYMPY><RES_SYMPY> 2*sqrt(2)*sqrt(E)/sqrt(m) </RES_SYMPY><FINAL> 2*sqrt(2)*sqrt(E)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors p, F (write S2 for |p|^2 and sdotH for p.F), compute the dot product p . (-1*beta*(p x F) + 4*g*p). </DERIVE>",
+              "expected": "4*S2*g",
+              "pred": "4*S2*g",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(p, F, -1*beta*cross(p, F) + 4*g*p)",
+              "gt_call": "vec3_dot_simplify(p, F, -1*beta*cross(p, F) + 4*g*p)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*S2*g",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product p . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(p, F, -1*beta*cross(p, F) + 4*g*p) </CALL_SYMPY><RES_SYMPY> 4*S2*g </RES_SYMPY><FINAL> 4*S2*g </FINAL><END>"
+            }
+          ],
+          "samples_fail": []
+        },
+        "ood_symbols_120": {
+          "n": 120,
+          "sympy_acc": 98.3,
+          "direct_commit_e2e_acc": 99.2,
+          "parse_rate": 100.0,
+          "by_family_pct": {
+            "work_energy": 96.7,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 96.7
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 96.7,
+            "euler_lagrange": 100.0,
+            "energy_conserv": 100.0,
+            "cross_llg": 100.0
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 100.0,
+            "syms_present_ok_pct": 100.0,
+            "arg_bind_exact_pct": 99.2
+          },
+          "mean_pairwise_role_cos": 0.0035,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(xi) = 4*kap*xi**2, derive the work W done from xi = 0 to xi = R0. </DERIVE>",
+              "expected": "4*R0**3*kap/3",
+              "pred": "4*R0**3*kap/3",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(4*kap*xi**2, (xi, 0, R0))",
+              "gt_call": "integrate(4*kap*xi**2, (xi, 0, R0))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "4*R0**3*kap/3",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(xi) from 0 to R0 </STEP><CALL_SYMPY> integrate(4*kap*xi**2, (xi, 0, R0)) </CALL_SYMPY><RES_SYMPY> 4*R0**3*kap/3 </RES_SYMPY><FINAL> 4*R0**3*kap/3 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = Q/w + mu*wdot**2 with coordinate w, velocity wdot, and acceleration wdd, derive the Euler-Lagrange LHS d/dt(dL/dwdot) - dL/dw. </DERIVE>",
+              "expected": "Q/w**2 + 2*mu*wdd",
+              "pred": "Q/w**2 + 2*mu*wdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = Q/w + mu*wdot**2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "gt_call": "L = Q/w + mu*wdot**2; simplify(wdd*diff(L, wdot, 2) - diff(L, w))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "Q/w**2 + 2*mu*wdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for w, wdot, wdd </STEP><CALL_SYMPY> L = Q/w + mu*wdot**2; simplify(wdd*diff(L, wdot, 2) - diff(L, w)) </CALL_SYMPY><RES_SYMPY> Q/w**2 + 2*mu*wdd </RES_SYMPY><FINAL> Q/w**2 + 2*mu*wdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation mu*(-10*R0*zeta + w_s**2)/2 = 0, solve for the positive speed w_s. </DERIVE>",
+              "expected": "sqrt(10)*sqrt(R0)*sqrt(zeta)",
+              "pred": "sqrt(10)*sqrt(R0)*sqrt(zeta)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((mu*(-10*R0*zeta + w_s**2)/2) - (0), w_s)",
+              "gt_call": "solve_pos((mu*(-10*R0*zeta + w_s**2)/2) - (0), w_s)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(10)*sqrt(R0)*sqrt(zeta)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive w_s </STEP><CALL_SYMPY> solve_pos((mu*(-10*R0*zeta + w_s**2)/2) - (0), w_s) </CALL_SYMPY><RES_SYMPY> sqrt(10)*sqrt(R0)*sqrt(zeta) </RES_SYMPY><FINAL> sqrt(10)*sqrt(R0)*sqrt(zeta) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-5*kap*(w_vec x K) - 4*zeta*(w_vec x (w_vec x K))). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -5*kap*cross(w_vec, K) - 4*zeta*cross(w_vec, cross(w_vec, K)))",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -5*kap*cross(w_vec, K) - 4*zeta*cross(w_vec, cross(w_vec, K)))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "0",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -5*kap*cross(w_vec, K) - 4*zeta*cross(w_vec, cross(w_vec, K))) </CALL_SYMPY><RES_SYMPY> 0 </RES_SYMPY><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors w_vec, K (write S2 for |w_vec|^2 and sdotH for w_vec.K), compute the dot product w_vec . (-2*eta*(w_vec x (w_vec x K)) + 1*zeta*K). </DERIVE>",
+              "expected": "sdotH*zeta",
+              "pred": "sqrt(w_vec - K**2*eta*K**2 + w_vec*w_vec)",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(w_vec, K, -2*eta*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "gt_call": "vec3_dot_simplify(w_vec, K, -2*eta*cross(w_vec, cross(w_vec, K)) + 1*zeta*K)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sdotH*zeta",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product w_vec . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(w_vec, K, -2*eta*cross(w_vec, cross(w_vec, K)) + 1*zeta*K) </CALL_SYMPY><RES_SYMPY> sdotH*zeta </RES_SYMPY><FINAL> sqrt(w_vec - K**2*eta*K**2 + w_vec*w_vec) </FINAL><END>"
+            },
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(xi) = 3*eta + 3*xi*zeta, derive the work W done from xi = 0 to xi = X0. </DERIVE>",
+              "expected": "3*X0*(X0*zeta + 2*eta)/2",
+              "pred": "3*X0*(X0*xi + 2*eta)/2",
+              "reason": "wrong_math",
+              "pred_call": "integrate(3*eta + 3*xi*zeta, (zeta, 0, X0))",
+              "gt_call": "integrate(3*eta + 3*xi*zeta, (xi, 0, X0))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "3*X0*(X0*xi + 2*eta)/2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Integrate force F(xi) from 0 to X0 </STEP><CALL_SYMPY> integrate(3*eta + 3*xi*zeta, (zeta, 0, X0)) </CALL_SYMPY><RES_SYMPY> 3*X0*(X0*xi + 2*eta)/2 </RES_SYMPY><FINAL> 3*X0*(X0*xi + 2*eta)/2 </FINAL><END>"
+            }
+          ],
+          "breakdowns": {
+            "1tok": {
+              "n": 23,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            },
+            "multitok": {
+              "n": 97,
+              "sympy_acc": 97.9,
+              "direct_commit_e2e_acc": 99.0,
+              "arg_bind_exact_pct": 99.0
+            },
+            "non_zero": {
+              "n": 104,
+              "sympy_acc": 98.1,
+              "direct_commit_e2e_acc": 99.0,
+              "arg_bind_exact_pct": 99.0
+            },
+            "zero_ans": {
+              "n": 16,
+              "sympy_acc": 100.0,
+              "direct_commit_e2e_acc": 100.0,
+              "arg_bind_exact_pct": 100.0
+            }
+          }
+        },
+        "ood_combos_120": {
+          "n": 120,
+          "sympy_acc": 73.3,
+          "direct_commit_e2e_acc": 85.0,
+          "parse_rate": 83.3,
+          "by_family_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 70.0,
+            "energy_conserv": 56.7,
+            "cross_llg": 66.7
+          },
+          "by_family_direct_commit_pct": {
+            "work_energy": 100.0,
+            "euler_lagrange": 73.3,
+            "energy_conserv": 100.0,
+            "cross_llg": 66.7
+          },
+          "tool_metrics": {
+            "call_tag_rate_pct": 100.0,
+            "sandbox_exec_ok_pct": 95.8,
+            "syms_present_ok_pct": 95.0,
+            "arg_bind_exact_pct": 85.0
+          },
+          "mean_pairwise_role_cos": 0.0149,
+          "samples_ok": [
+            {
+              "family": "work_energy",
+              "prompt": "<DERIVE> Family: work_energy. Given force F(q) = 3*c*q**4, derive the work W done from q = 0 to q = X. </DERIVE>",
+              "expected": "3*X**5*c/5",
+              "pred": "3*X**5*c/5",
+              "reason": "exact_sympy",
+              "pred_call": "integrate(3*c*q**4, (q, 0, X))",
+              "gt_call": "integrate(3*c*q**4, (q, 0, X))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "3*X**5*c/5",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Integrate force F(q) from 0 to X </STEP><CALL_SYMPY> integrate(3*c*q**4, (q, 0, X)) </CALL_SYMPY><RES_SYMPY> 3*X**5*c/5 </RES_SYMPY><FINAL> 3*X**5*c/5 </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -G*x - 4*alpha*x**3/3 + m*xdot**2 with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "G + 4*alpha*x**2 + 2*m*xdd",
+              "pred": "G + 4*alpha*x**2 + 2*m*xdd",
+              "reason": "exact_sympy",
+              "pred_call": "L = -G*x - 4*alpha*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "gt_call": "L = -G*x - 4*alpha*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "G + 4*alpha*x**2 + 2*m*xdd",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -G*x - 4*alpha*x**3/3 + m*xdot**2; simplify(xdd*diff(L, xdot, 2) - diff(L, x)) </CALL_SYMPY><RES_SYMPY> G + 4*alpha*x**2 + 2*m*xdd </RES_SYMPY><FINAL> G + 4*alpha*x**2 + 2*m*xdd </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*v_e**2/2 = R*(A*R + 5*M*k), solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "pred": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "reason": "exact_sympy",
+              "pred_call": "solve_pos((M*v_e**2/2) - (R*(A*R + 5*M*k)), v_e)",
+              "gt_call": "solve_pos((M*v_e**2/2) - (R*(A*R + 5*M*k)), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((M*v_e**2/2) - (R*(A*R + 5*M*k)), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M) </RES_SYMPY><FINAL> sqrt(2)*sqrt(R)*sqrt(A*R + 5*M*k)/sqrt(M) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors e, C (write S2 for |e|^2 and sdotH for e.C), compute the dot product e . (-5*k*(e x C) - 4*B*(e x (e x C)) + 1*beta*(C x e)). </DERIVE>",
+              "expected": "0",
+              "pred": "0",
+              "reason": "exact_sympy",
+              "pred_call": "vec3_dot_simplify(e, C, -5*k*cross(e, C) - 4*B*cross(e, cross(e, C)) + 1*beta*cross(C, e))",
+              "gt_call": "vec3_dot_simplify(e, C, -5*k*cross(e, C) - 4*B*cross(e, cross(e, C)) + 1*beta*cross(C, e))",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "0",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Compute 3D dot product e . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(e, C, -5*k*cross(e, C) - 4*B*cross(e, cross(e, C)) + 1*beta*cross(C, e)) </CALL_SYMPY><RES_SYMPY> 0 </RES_SYMPY><FINAL> 0 </FINAL><END>"
+            }
+          ],
+          "samples_fail": [
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-8*G + R*v_e**2)/(2*R) = U0, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(8*G/R + 2*U0/m)",
+              "pred": "sqrt(8*G*m + 2*R*U0)/(sqrt(m)*sqrt(m)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((m*(-8*G + R*v_e**2)/(2*R)) - (U0), v_e)",
+              "gt_call": "solve_pos((m*(-8*G + R*v_e**2)/(2*R)) - (U0), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(8*G*m + 2*R*U0)/(sqrt(R)*sqrt(m))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*(-8*G + R*v_e**2)/(2*R)) - (U0), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(8*G*m + 2*R*U0)/(sqrt(R)*sqrt(m)) </RES_SYMPY><FINAL> sqrt(8*G*m + 2*R*U0)/(sqrt(m)*sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = -3*G*z**4/4 - beta*z**2/2 + m*v**2 with coordinate z, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dz. </DERIVE>",
+              "expected": "2*a*m + z*(3*G*z**2 + beta)",
+              "pred": "3*G*z**3 + 2*a*beta",
+              "reason": "wrong_math",
+              "pred_call": "L = -3*G*z**4/4 + beta*v**2; simplify(a*diff(L, v, 2) - diff(L, z))",
+              "gt_call": "L = -3*G*z**4/4 - beta*z**2/2 + m*v**2; simplify(a*diff(L, v, 2) - diff(L, z))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "3*G*z**3 + 2*a*beta",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for z, v, a </STEP><CALL_SYMPY> L = -3*G*z**4/4 + beta*v**2; simplify(a*diff(L, v, 2) - diff(L, z)) </CALL_SYMPY><RES_SYMPY> 3*G*z**3 + 2*a*beta </RES_SYMPY><FINAL> 3*G*z**3 + 2*a*beta </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*(-4*G + h*v_e**2)/(2*h) = E, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2*E/m + 4*G/h)",
+              "pred": "sqrt(2*E*h + 4*G*m)/(sqrt(m)*sqrt(m)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((m*(-4*G + h*v_e**2)/(2*h)) - (E), v_e)",
+              "gt_call": "solve_pos((m*(-4*G + h*v_e**2)/(2*h)) - (E), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(2*E*h + 4*G*m)/(sqrt(h)*sqrt(m))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*(-4*G + h*v_e**2)/(2*h)) - (E), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(2*E*h + 4*G*m)/(sqrt(h)*sqrt(m)) </RES_SYMPY><FINAL> sqrt(2*E*h + 4*G*m)/(sqrt(m)*sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (8*G + r*(M*v**2 - 5*alpha*r**2))/(2*r) with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "4*G/r**2 + M*a + 5*alpha*r",
+              "pred": "",
+              "reason": "no_final_tag",
+              "pred_call": "L = -8*G + r*(M*v + r*r**2 - 5*alpha*r**2);; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "gt_call": "L = (8*G + r*(M*v**2 - 5*alpha*r**2))/(2*r); simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = -8*G + r*(M*v + r*r**2 - 5*alpha*r**2);; simplify(a*diff(L, v, 2) - diff(L, r)) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> sqrt(A)*(M**2*(M**2*alpha*r**2)/(r**2)/(r**2)/(r**2)/(r**2)/(r**2)/(r**2)/(r**"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation m*v_e**2/2 = R**4*beta, solve for the positive speed v_e. </DERIVE>",
+              "expected": "sqrt(2)*R**2*sqrt(beta)/sqrt(m)",
+              "pred": "sqrt(2)*sqrt(beta)/sqrt(m)",
+              "reason": "wrong_math",
+              "pred_call": "solve_pos((m*v_e**2/2) - (R**4*beta), v_e)",
+              "gt_call": "solve_pos((m*v_e**2/2) - (R**4*beta), v_e)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(2)*R**2*sqrt(beta)/sqrt(m)",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v_e </STEP><CALL_SYMPY> solve_pos((m*v_e**2/2) - (R**4*beta), v_e) </CALL_SYMPY><RES_SYMPY> sqrt(2)*R**2*sqrt(beta)/sqrt(m) </RES_SYMPY><FINAL> sqrt(2)*sqrt(beta)/sqrt(m) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (c + r*(-3*g*r**2 + m*v**2)/2)/r with coordinate r, velocity v, and acceleration a, derive the Euler-Lagrange LHS d/dt(dL/dv) - dL/dr. </DERIVE>",
+              "expected": "a*m + c/r**2 + 3*g*r",
+              "pred": "sqrt(3*g*r**2 + m*v**2)/2)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "L = c*(-3*g*r**2 + m*v**2)/2)/2) - (3*v), v)",
+              "gt_call": "L = (c + r*(-3*g*r**2 + m*v**2)/2)/r; simplify(a*diff(L, v, 2) - diff(L, r))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for r, v, a </STEP><CALL_SYMPY> L = c*(-3*g*r**2 + m*v**2)/2)/2) - (3*v), v) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> sqrt(3*g*r**2 + m*v**2)/2) </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(-4*B + R*v**2)/(2*R) = U0, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(4*B/R + 2*U0/M)",
+              "pred": "sqrt(4*B*M + 2*R*U0)/(sqrt(R)*sqrt(R)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((M*(-4*B + R*v**2)/(2*R)) - (U0), v)",
+              "gt_call": "solve_pos((M*(-4*B + R*v**2)/(2*R)) - (U0), v)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(4*B*M + 2*R*U0)/(sqrt(M)*sqrt(R))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((M*(-4*B + R*v**2)/(2*R)) - (U0), v) </CALL_SYMPY><RES_SYMPY> sqrt(4*B*M + 2*R*U0)/(sqrt(M)*sqrt(R)) </RES_SYMPY><FINAL> sqrt(4*B*M + 2*R*U0)/(sqrt(R)*sqrt(R) </FINAL><END>"
+            },
+            {
+              "family": "energy_conserv",
+              "prompt": "<DERIVE> Family: energy_conserv. From energy conservation M*(-8*beta + h*v**2)/(2*h) = U0, solve for the positive speed v. </DERIVE>",
+              "expected": "sqrt(8*beta/h + 2*U0/M)",
+              "pred": "sqrt(8*M*beta + 2*U0*h)/(sqrt(h)*sqrt(h)",
+              "reason": "parse_err:SympifyError",
+              "pred_call": "solve_pos((M*(-8*beta + h*v**2)/(2*h)) - (U0), v)",
+              "gt_call": "solve_pos((M*(-8*beta + h*v**2)/(2*h)) - (U0), v)",
+              "arg_bind_ok": true,
+              "exec_ok": true,
+              "sandbox_result": "sqrt(8*M*beta + 2*U0*h)/(sqrt(M)*sqrt(h))",
+              "direct_commit_ok": true,
+              "raw_gen": "<STEP> Solve energy equation for positive v </STEP><CALL_SYMPY> solve_pos((M*(-8*beta + h*v**2)/(2*h)) - (U0), v) </CALL_SYMPY><RES_SYMPY> sqrt(8*M*beta + 2*U0*h)/(sqrt(M)*sqrt(h)) </RES_SYMPY><FINAL> sqrt(8*M*beta + 2*U0*h)/(sqrt(h)*sqrt(h) </FINAL><END>"
+            },
+            {
+              "family": "euler_lagrange",
+              "prompt": "<DERIVE> Family: euler_lagrange. Given Lagrangian L = (4*alpha + x*(-5*G*x**2 + M*xdot**2))/(2*x) with coordinate x, velocity xdot, and acceleration xdd, derive the Euler-Lagrange LHS d/dt(dL/dxdot) - dL/dx. </DERIVE>",
+              "expected": "5*G*x + M*xdd + 2*alpha/x**2",
+              "pred": "4*S2*(5*G*x**2 + M*xdot**2)",
+              "reason": "wrong_math",
+              "pred_call": "L = -4*alpha*(5*G + M*xdot**2 + M*xdot**2) - (0), xdot)",
+              "gt_call": "L = (4*alpha + x*(-5*G*x**2 + M*xdot**2))/(2*x); simplify(xdd*diff(L, xdot, 2) - diff(L, x))",
+              "arg_bind_ok": false,
+              "exec_ok": false,
+              "sandbox_result": "ERR_EXEC",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Evaluate Euler-Lagrange for x, xdot, xdd </STEP><CALL_SYMPY> L = -4*alpha*(5*G + M*xdot**2 + M*xdot**2) - (0), xdot) </CALL_SYMPY><RES_SYMPY> ERR_EXEC </RES_SYMPY><FINAL> 4*S2*(5*G*x**2 + M*xdot**2) </FINAL><END>"
+            },
+            {
+              "family": "cross_llg",
+              "prompt": "<DERIVE> Family: cross_llg. Given 3D vectors s, H (write S2 for |s|^2 and sdotH for s.H), compute the dot product s . (-1*beta*(s x H) - 4*A*(s x (s x H)) + 2*B*(H x s)). </DERIVE>",
+              "expected": "0",
+              "pred": "2*B*S2",
+              "reason": "wrong_math",
+              "pred_call": "vec3_dot_simplify(s, H, -1*beta*cross(s, H) - 4*A*cross(s, cross(s, H)) + 2*B*s)",
+              "gt_call": "vec3_dot_simplify(s, H, -1*beta*cross(s, H) - 4*A*cross(s, cross(s, H)) + 2*B*cross(H, s))",
+              "arg_bind_ok": false,
+              "exec_ok": true,
+              "sandbox_result": "2*B*S2",
+              "direct_commit_ok": false,
+              "raw_gen": "<STEP> Compute 3D dot product s . rhs </STEP><CALL_SYMPY> vec3_dot_simplify(s, H, -1*beta*cross(s, H) - 4*A*cross(s, cross(s, H)) + 2*B*s) </CALL_SYMPY><RES_SYMPY> 2*B*S2 </RES_SYMPY><FINAL> 2*B*S2 </FINAL><END>"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "winner_arm": "Arm2_M3cE_AlphaEvents_RoleB16KB",
+  "causal_deltas_vs_8ebb8a0_trie": {
+    "arm1_vs_trie_ood_sym_120_e2e_pts": 53.3,
+    "arm1_vs_trie_ood_sym_120_dc_pts": 50.8,
+    "arm1_vs_trie_ood_sym_120_argbind_pts": 60.8,
+    "arm1_vs_trie_ood_combos_120_dc_pts": 30.0,
+    "arm1_vs_trie_speedup_x": 17.61,
+    "arm2_minus_arm1_ood_sym_600_dc_pts": 1.3,
+    "arm2_minus_arm1_ood_combos_600_dc_pts": 0.0
+  },
+  "pass_bars": {
+    "rename_200_eq_100": true,
+    "ood_sym_600_argbind_ge_95": true,
+    "ood_sym_600_e2e_ge_90": true,
+    "ood_sym_600_neural_e2e_ge_90": true,
+    "ood_combos_600_dc_ge_85": false,
+    "ood_combos_600_dc_ge_90": false,
+    "wikir6_drift_le_002": true,
+    "sc049_drift_lt_1e5": true
+  },
+  "verdict": "PARTIAL_OR_INSPECT_TRACES",
+  "peak_vram_mb": 2827.4,
+  "wall_s": 2763.0
+}
