@@ -1,0 +1,198 @@
+{
+  "experiment": "audit_round15_1_exp37ab",
+  "audited_commits": [
+    "febb8fd",
+    "2606427"
+  ],
+  "wall_clock_s": 0.04,
+  "receipts_valid": true,
+  "receipt_details": {
+    "exp37a_m3ce_v4_lock.result_v2.json": {
+      "valid": true,
+      "errors": []
+    },
+    "exp37b_bspan_det_and_sympy_tool.result_v2.json": {
+      "valid": true,
+      "errors": []
+    }
+  },
+  "arithmetic_match": true,
+  "arithmetic_checks": {
+    "spec_vs_m5c_bf16_match": true,
+    "linh_vs_m5c_bf16_match": true,
+    "spec_fe_monotone_3of3": true,
+    "linh_fe_monotone_3of3": true,
+    "arm2_minus_arm3_argbind_match": true,
+    "arm2_minus_arm1_combos_match": true
+  },
+  "exp37a_diag": {
+    "spec_bf16_mean": 1.5568,
+    "spec_d4_mean": 1.5607,
+    "linh_bf16_mean": 1.5468,
+    "linh_bf16_seeds": [
+      1.5897,
+      1.5268,
+      1.5239
+    ],
+    "spec_hinge_fires_of_56": [
+      32,
+      31,
+      33
+    ],
+    "linh_hinge_fires_of_56": [
+      26,
+      27,
+      26
+    ],
+    "spec_worst_pert_lyap_mean": 0.0188,
+    "linh_worst_pert_lyap_mean": 0.019,
+    "why_rel062_halted_at_5p15": "Spinor v4 ticks decay smoothly (tau_2/tau_1 ~ 0.88 vs v3.1 0.43), so hardcoded v3.1 rel_halt_eps=0.62 waits until k~5; must calibrate eps via q90(tau_2/tau_1) ~ 0.90."
+  },
+  "exp35_bpe_subword_cliff": {
+    "train_unique_syms": 35,
+    "train_multitok_bare_count": 8,
+    "ood_unique_syms": 36,
+    "ood_multitok_bare_count": 27,
+    "ood_bare_vs_sp_mutated_count": 4,
+    "ood_bare_vs_sp_mutated_pct": 11.1,
+    "ood_bare_vs_sp_mutated_syms": [
+      "acc",
+      "eta",
+      "lam",
+      "psi"
+    ],
+    "ood_sp_len_gt_4_syms": [
+      "u_vec"
+    ],
+    "zero_train_to_high_ood_cliff_roles": [
+      "mass",
+      "limit",
+      "r_ec",
+      "vec1_llg"
+    ],
+    "by_role": {
+      "coord": {
+        "train_multitok_bare_pct": 0.0,
+        "ood_multitok_bare_pct": 25.0,
+        "train_max_bare_len": 1,
+        "ood_max_bare_len": 2,
+        "ood_max_sp_len": 2,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "mass": {
+        "train_multitok_bare_pct": 0.0,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 1,
+        "ood_max_bare_len": 2,
+        "ood_max_sp_len": 2,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "limit": {
+        "train_multitok_bare_pct": 0.0,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 1,
+        "ood_max_bare_len": 2,
+        "ood_max_sp_len": 2,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "speed_ec": {
+        "train_multitok_bare_pct": 50.0,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 3,
+        "ood_max_bare_len": 3,
+        "ood_max_sp_len": 4,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "r_ec": {
+        "train_multitok_bare_pct": 0.0,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 1,
+        "ood_max_bare_len": 2,
+        "ood_max_sp_len": 2,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "energy_ec": {
+        "train_multitok_bare_pct": 50.0,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 2,
+        "ood_max_bare_len": 2,
+        "ood_max_sp_len": 2,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "vec1_llg": {
+        "train_multitok_bare_pct": 0.0,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 1,
+        "ood_max_bare_len": 4,
+        "ood_max_sp_len": 5,
+        "ood_bare_vs_sp_diff_syms": [
+          "psi"
+        ]
+      },
+      "vec2_llg": {
+        "train_multitok_bare_pct": 0.0,
+        "ood_multitok_bare_pct": 0.0,
+        "train_max_bare_len": 1,
+        "ood_max_bare_len": 1,
+        "ood_max_sp_len": 1,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "coeff": {
+        "train_multitok_bare_pct": 25.0,
+        "ood_multitok_bare_pct": 62.5,
+        "train_max_bare_len": 3,
+        "ood_max_bare_len": 3,
+        "ood_max_sp_len": 3,
+        "ood_bare_vs_sp_diff_syms": [
+          "lam",
+          "eta"
+        ]
+      },
+      "vel_el": {
+        "train_multitok_bare_pct": 66.7,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 3,
+        "ood_max_bare_len": 3,
+        "ood_max_sp_len": 4,
+        "ood_bare_vs_sp_diff_syms": []
+      },
+      "acc_el": {
+        "train_multitok_bare_pct": 66.7,
+        "ood_multitok_bare_pct": 100.0,
+        "train_max_bare_len": 3,
+        "ood_max_bare_len": 3,
+        "ood_max_sp_len": 3,
+        "ood_bare_vs_sp_diff_syms": [
+          "acc"
+        ]
+      }
+    }
+  },
+  "exp37b_failure_taxonomy": {
+    "arm2_ood_sym_10fails": {
+      "dropped_op_or_rhythm_desync": 4,
+      "prefix_truncation_2nd_mention": 4,
+      "missing_call_or_syntax_loop": 1,
+      "res_to_final_corrupted": 4
+    },
+    "arm2_ood_sym_ok_note": "All 4/4 sampled Arm 2 OOD-Sym successes are 5-variable euler_lagrange (36.7% fam acc!), including 1 with -etay typo rescued in <FINAL>.",
+    "arm2_ood_combos_10fails": {
+      "ec_template_rhs_overfit": 3,
+      "call_ok_but_final_corrupted": 1,
+      "expr_copy_dropped_term_or_power": 3,
+      "syntax_or_loop_fail": 3
+    },
+    "arm3_ood_combos_10fails": {
+      "ec_template_rhs_overfit": 4,
+      "call_ok_but_final_corrupted": 0,
+      "expr_copy_dropped_term_or_power": 1,
+      "syntax_or_loop_fail": 5
+    }
+  },
+  "next_round_15_1b2_fixes": {
+    "fix1_train_length_randomization": "Randomize variable names of 1..4 BPE subwords across ALL roles in training (strictly disjoint from OOD_SYMBOLS!) so Blocks 2..3 learn length-agnostic syntax (eliminates muw_s, -etay, R0m, w_vec3!).",
+    "fix2_bspan_cursor_and_write_freeze": "Snap rd_cont_prev = 1.0 * has_more whenever copy_p > 0.35 (kills soft 0.45 R0->R / xi->x truncation!) AND freeze B_mat writes on generated <STEP>/<CALL_SYMPY> tokens (kills need_flush 1-tok slot pollution!).",
+    "fix3_general_expr_copy_and_res_echo": "Add synthetic multi-term LHS=RHS & factored-polynomial copy rows + lower sym_drop_p 0.95->0.50 (kills energy_conserv -(0) template overfit!) AND deterministic <RES_SYMPY> -> <FINAL> span copy (kills post-tool alpha->m corruption!).",
+    "fix4_sc049_plus_30pct_prose_replay": "Wrap Exp 37B-v2 & Round 15.1c STaR with Two-Pass SC-049 + 30% Wiki/Code/Math prose replay to cap WikiR6 drift <= +0.02 BPB (vs +1.33..+1.93 unguarded!)."
+  }
+}

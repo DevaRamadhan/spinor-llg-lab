@@ -1,0 +1,53 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_1_cloud_audit",
+  "experiment": "audit_round15_1_exp37ab",
+  "env": "cloud_cpu_pure_python_hostile_audit",
+  "model": "M3c-E_O1SpanDetBinding_SymPyCAS_Audit",
+  "seed": 1510,
+  "params_neural": 8044735,
+  "params_q15_kb": 15712.37,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 0.04,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "receipts_all_valid": 1.0,
+    "arithmetic_all_match": 1.0,
+    "m3ce_linhinge_vs_m5c_bf16_bpb": -0.0741,
+    "exp35_ood_multitok_bare_pct": 75.0,
+    "exp35_train_multitok_bare_pct": 22.9,
+    "exp35_ood_bare_vs_sp_mutated_pct": 11.1,
+    "zero_train_cliff_role_count": 4.0,
+    "arm2_minus_arm3_ood_argbind_pts": 13.3,
+    "arm2_minus_arm1_ood_combos_pts": 15.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "audited_commits": "febb8fd,2606427",
+    "fe_monotone_3of3": true,
+    "zero_train_cliff_roles": [
+      "mass",
+      "limit",
+      "r_ec",
+      "vec1_llg"
+    ],
+    "ood_bare_vs_sp_mutated_syms": [
+      "acc",
+      "eta",
+      "lam",
+      "psi"
+    ]
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "summary_json": "cloud_lab/results/round15_v4_theory/audit_round15_1_exp37ab.json"
+  }
+}
