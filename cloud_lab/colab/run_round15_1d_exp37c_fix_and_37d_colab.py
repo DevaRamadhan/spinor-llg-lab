@@ -105,13 +105,22 @@ from cloud_lab.receipt_v2 import make_receipt_v2, save_receipt_v2, validate_rece
 _HAS_GPU_M3CE = False
 _gpu_build_m3ce_model = None
 _gpu_convert_dual_d4_pc = None
+_gpu_triton_sl2c_gibbs_tick = None
 if torch.cuda.is_available():
     try:
+        from gpu_lab.kernels.triton_spinor_v4 import triton_sl2c_gibbs_tick as _gpu_triton_sl2c_gibbs_tick  # noqa: E402
         from gpu_lab.models_spinor_v4 import convert_any_model_to_dual_d4_pc as _gpu_convert_dual_d4_pc  # noqa: E402
         from gpu_lab.models_spinor_v4_r15_1 import build_m3ce_model as _gpu_build_m3ce_model  # noqa: E402
         _HAS_GPU_M3CE = True
     except Exception as _exc:
         print(f"[Warn] Falling back to pure-PyTorch M3c-E on CUDA ({type(_exc).__name__}: {_exc})", flush=True)
+
+
+def _pad_len_wy(L: int, enabled: bool = True) -> int:
+    """Round sequence length up so `(2 * T) >= 64` and `(2 * T) % 32 == 0` hits fast Triton WY."""
+    if not enabled:
+        return int(L)
+    return max(32, ((int(L) + 15) // 16) * 16)
 
 
 # =============================================================================
@@ -1271,12 +1280,18 @@ class O1FailClosedRoleCenteredAlphaB(nn.Module):
                 aw_seq = torch.ones((B, T, 1), device=device) if allow_write_mask is None else allow_write_mask.unsqueeze(-1).to(device=device, dtype=torch.float32)
                 w_all = is_alpha_f * aw_seq
                 wr_any_t = (w_all.squeeze(-1).max(dim=0).values > 0.5).cpu().tolist()
+                t_last_wr = -1
+                for ti, fl in enumerate(wr_any_t):
+                    if fl:
+                        t_last_wr = ti
+                t_suf = t_last_wr + 1
 
                 B_mat = torch.zeros((B, self.d_u, self.d_r), device=device, dtype=torch.float32)
                 r_sum = torch.zeros((B, self.d_r), device=device, dtype=torch.float32)
                 n_wr = torch.zeros((B, 1), device=device, dtype=torch.float32)
+                erase_acc = torch.tensor(0.0, device=device, dtype=torch.float32)
                 B_list, rm_list, g_list, rc_list = [], [], [], []
-                for t in range(T):
+                for t in range(t_suf):
                     g_t = torch.bmm(B_mat.transpose(1, 2), u_seq[:, t].unsqueeze(-1)).squeeze(-1) * is_alpha_f[:, t]
                     g_list.append(g_t)
                     if not wr_any_t[t]:
@@ -1288,25 +1303,46 @@ class O1FailClosedRoleCenteredAlphaB(nn.Module):
                     B_mat, r_sum, n_wr, rm_t, rc_t, er_t, _ = self._fail_closed_step_update(
                         B_mat, r_sum, n_wr, r_raw[:, t], u_seq[:, t], slot_safe[:, t], w_all[:, t], U_seq
                     )
-                    erase_cnt += float(er_t.sum().item())
+                    erase_acc = erase_acc + er_t.sum()
                     rm_list.append(rm_t)
                     B_list.append(B_mat)
                     rc_list.append(rc_t)
 
-                B_hist = torch.stack(B_list, dim=1)
-                r_mean_seq = torch.stack(rm_list, dim=1)
-                g_seq = torch.stack(g_list, dim=1)
-                r_cent_seq = torch.stack(rc_list, dim=1)
+                rm_final = (n_wr > 0.5).float() * (r_sum / n_wr.clamp_min(1.0))
+                if t_suf == 0:
+                    B_pre = None
+                    g_seq = torch.zeros((B, T, self.d_r), device=device, dtype=torch.float32)
+                    r_mean_seq = torch.zeros((B, T, self.d_r), device=device, dtype=torch.float32)
+                    r_cent_pre = None
+                else:
+                    B_pre = torch.stack(B_list, dim=1)
+                    g_pre = torch.stack(g_list, dim=1)
+                    rm_pre = torch.stack(rm_list, dim=1)
+                    r_cent_pre = torch.stack(rc_list, dim=1)
+                    if t_suf < T:
+                        g_suf = torch.bmm(u_seq[:, t_suf:], B_mat) * is_alpha_f[:, t_suf:]
+                        g_seq = torch.cat([g_pre, g_suf], dim=1)
+                        rm_suf = rm_final.unsqueeze(1).expand(B, T - t_suf, self.d_r)
+                        r_mean_seq = torch.cat([rm_pre, rm_suf], dim=1)
+                    else:
+                        g_seq = g_pre
+                        r_mean_seq = rm_pre
 
-                if return_role_stats or self.training:
-                    wm = w_all.squeeze(-1)
-                    G_r = torch.bmm(r_cent_seq, r_cent_seq.transpose(1, 2))
-                    dist_id = (slot_safe.unsqueeze(2) != slot_safe.unsqueeze(1)).float()
+                if return_role_stats:
+                    erase_cnt = float(erase_acc.item())
+
+                if (return_role_stats or self.training) and (r_cent_pre is not None):
+                    wm = w_all[:, :t_suf].squeeze(-1)
+                    G_r = torch.bmm(r_cent_pre, r_cent_pre.transpose(1, 2))
+                    ss_pre = slot_safe[:, :t_suf]
+                    dist_id = (ss_pre.unsqueeze(2) != ss_pre.unsqueeze(1)).float()
                     pair_m = (wm.unsqueeze(2) * wm.unsqueeze(1)) * dist_id
-                    denom = pair_m.sum().clamp_min(1.0)
-                    mean_dist_cos = float((G_r * pair_m).sum().item() / denom.item())
-                    if pair_m.sum().item() > 0.0:
-                        max_dist_cos = float((G_r * pair_m - 2.0 * (1.0 - pair_m)).amax().item())
+                    p_sum = pair_m.sum()
+                    denom = p_sum.clamp_min(1.0)
+                    if return_role_stats:
+                        mean_dist_cos = float((G_r * pair_m).sum().item() / denom.item())
+                        if float(p_sum.item()) > 0.0:
+                            max_dist_cos = float((G_r * pair_m - 2.0 * (1.0 - pair_m)).amax().item())
                     role_orth_pen = (
                         0.10 * (F.relu(G_r - 0.35).pow(2) * pair_m).sum() / denom
                         + 0.02 * (G_r.pow(2) * pair_m).sum() / denom
@@ -1327,7 +1363,7 @@ class O1FailClosedRoleCenteredAlphaB(nn.Module):
                 s, p, m = bb.blocks[-1](s, p, m, ha_top, s0, wy_mode=bb.wy_mode)
 
         logits = bb._readout_from_m(m).float()
-        if any_alpha:
+        if any_alpha and (t_suf > 0):
             with torch.amp.autocast(device_type=device.type, enabled=False):
                 h_top = self.top_norm(m.reshape(B, T, self.d_model)).float()
                 q_c = F.normalize(self.read_role_proj(h_top) - r_mean_seq, dim=-1, eps=1e-6)
@@ -1337,8 +1373,14 @@ class O1FailClosedRoleCenteredAlphaB(nn.Module):
                     # Unscaled 0/1 dropout so backbone learns full copy backup when B abstains!
                     drop_m = (torch.rand((B, T, 1), device=device) >= self.read_dropout).float()
                     copy_w = copy_w * drop_m
-                copy_gate_mean = float(copy_w.mean().item())
-                v_ret = torch.einsum("btur,btr->btu", B_hist, q_c)
+                if return_role_stats:
+                    copy_gate_mean = float(copy_w.mean().item())
+                v_ret_pre = torch.einsum("btur,btr->btu", B_pre, q_c[:, :t_suf])
+                if t_suf < T:
+                    v_ret_suf = torch.bmm(q_c[:, t_suf:], B_mat.transpose(1, 2))
+                    v_ret = torch.cat([v_ret_pre, v_ret_suf], dim=1)
+                else:
+                    v_ret = v_ret_pre
                 alpha_lg = copy_w * torch.einsum("btu,bku->btk", v_ret, U_seq)
                 logits = logits.clone()
                 logits.index_add_(2, self.alpha_ids_t, alpha_lg)
@@ -1438,6 +1480,54 @@ def repeat_single_o1_cache(cache: Dict[str, Any], idx: int, reps: int) -> Dict[s
     return out
 
 
+def subset_o1_cache(cache: Dict[str, Any], indices: List[int]) -> Dict[str, Any]:
+    """Gather a contiguous batch subset of sequences from an `O(1)` cache."""
+    dev = cache["blocks"][0]["short_buf"].device
+    idx_t = torch.tensor(indices, device=dev, dtype=torch.long)
+    out = {
+        "blocks": [
+            {k: v.index_select(0, idx_t).contiguous() for k, v in st.items()}
+            for st in cache["blocks"]
+        ]
+    }
+    if "role_b" in cache:
+        rb = cache["role_b"]
+        out["role_b"] = {
+            "B_mat": rb["B_mat"].index_select(0, idx_t).contiguous(),
+            "r_sum": rb["r_sum"].index_select(0, idx_t).contiguous(),
+            "n_wr": rb["n_wr"].index_select(0, idx_t).contiguous(),
+            "U_seq": rb["U_seq"].index_select(0, idx_t).contiguous(),
+            "erase_count": rb["erase_count"].index_select(0, idx_t).contiguous(),
+            "max_dist_cos": rb["max_dist_cos"].index_select(0, idx_t).contiguous(),
+            "hist_rc": [list(rb["hist_rc"][i]) for i in indices],
+            "hist_slot": [list(rb["hist_slot"][i]) for i in indices],
+        }
+    return out
+
+
+def repeat_batch_o1_cache(cache: Dict[str, Any], reps: int) -> Dict[str, Any]:
+    """Expand `P` prefilled sequences into `P * reps` interleaved parallel rollouts in 1 GPU op."""
+    out = {
+        "blocks": [
+            {k: torch.repeat_interleave(v, repeats=reps, dim=0).contiguous() for k, v in st.items()}
+            for st in cache["blocks"]
+        ]
+    }
+    if "role_b" in cache:
+        rb = cache["role_b"]
+        out["role_b"] = {
+            "B_mat": torch.repeat_interleave(rb["B_mat"], repeats=reps, dim=0).contiguous(),
+            "r_sum": torch.repeat_interleave(rb["r_sum"], repeats=reps, dim=0).contiguous(),
+            "n_wr": torch.repeat_interleave(rb["n_wr"], repeats=reps, dim=0).contiguous(),
+            "U_seq": torch.repeat_interleave(rb["U_seq"], repeats=reps, dim=0).contiguous(),
+            "erase_count": torch.repeat_interleave(rb["erase_count"], repeats=reps, dim=0).contiguous(),
+            "max_dist_cos": torch.repeat_interleave(rb["max_dist_cos"], repeats=reps, dim=0).contiguous(),
+            "hist_rc": [list(h) for h in rb["hist_rc"] for _ in range(reps)],
+            "hist_slot": [list(h) for h in rb["hist_slot"] for _ in range(reps)],
+        }
+    return out
+
+
 @torch.no_grad()
 def step_o1_token(
     model: nn.Module,
@@ -1445,6 +1535,7 @@ def step_o1_token(
     cache: Dict[str, Any],
     active_mask: Optional[torch.Tensor] = None,  # [B] bool (False = left-pad, freeze all states!)
     allow_write_t: Optional[torch.Tensor] = None,# [B] float {0, 1}
+    allow_write_any: bool = True,
     K_top: int = 1,
     return_energy: bool = False,
 ) -> Dict[str, Any]:
@@ -1455,6 +1546,7 @@ def step_o1_token(
     device = tok_t.device
     mid_idx = max(1, bb.n_layers // 2)
     act_f = torch.ones((B,), device=device, dtype=torch.bool) if active_mask is None else active_mask.bool()
+    use_triton_tick = (device.type == "cuda" and _gpu_triton_sl2c_gibbs_tick is not None)
 
     s0 = _normalize_s2(bb.embed(tok_t).reshape(B, 1, bb.n_heads, 3).float())
     s = s0
@@ -1482,7 +1574,7 @@ def step_o1_token(
         st["ew_state"] = torch.where(act_f[:, None, None], ew_new, st["ew_state"])
         ew = (gl.alpha_ewald.float() * ew_new).unsqueeze(1)
 
-        # 3. DeltaProduct-2
+        # 3. DeltaProduct-2 (batched bmm, zero einsum parsing)
         Nc, dk, dv = gl.n_clusters, gl.d_k, gl.d_v
         qkv_p = F.linear(m_flat, gl.qkv_proj.weight.float())
         win_q = torch.cat([st["qkv_buf"], qkv_p.unsqueeze(-1)], dim=-1)  # [B, qkv_dim, 4]
@@ -1503,20 +1595,27 @@ def step_o1_token(
         b2 = 2.0 * torch.sigmoid(gates[:, Nc : 2 * Nc])
         gam = torch.sigmoid(gates[:, 2 * Nc :])
 
+        BNc = B * Nc
         M = st["M_dp2"]
-        u1 = b1[:, :, None] * (v1 - torch.einsum("bhk,bhkv->bhv", k1, M))
-        M1 = gam[:, :, None, None] * M + torch.einsum("bhk,bhv->bhkv", k1, u1)
-        u2 = b2[:, :, None] * (v2 - torch.einsum("bhk,bhkv->bhv", k2, M1))
-        M2 = M1 + torch.einsum("bhk,bhv->bhkv", k2, u2)
-        st["M_dp2"] = torch.where(act_f[:, None, None, None], M2, M)
-        mem = torch.einsum("bhk,bhkv->bhv", q, M2).reshape(B, gl.n_delta_spinors * 3) * og
+        M_f = M.reshape(BNc, dk, dv)
+        k1_f = k1.reshape(BNc, 1, dk)
+        k2_f = k2.reshape(BNc, 1, dk)
+        u1_f = b1.reshape(BNc, 1, 1) * (v1.reshape(BNc, 1, dv) - torch.bmm(k1_f, M_f))
+        M1_f = gam.reshape(BNc, 1, 1) * M_f + torch.bmm(k1_f.transpose(1, 2), u1_f)
+        u2_f = b2.reshape(BNc, 1, 1) * (v2.reshape(BNc, 1, dv) - torch.bmm(k2_f, M1_f))
+        M2_f = M1_f + torch.bmm(k2_f.transpose(1, 2), u2_f)
+        st["M_dp2"] = torch.where(act_f[:, None, None, None], M2_f.reshape(B, Nc, dk, dv), M)
+        mem = torch.bmm(q.reshape(BNc, 1, dk), M2_f).reshape(B, gl.n_delta_spinors * 3) * og
         d_part = (gl.alpha_delta.float() * mem).reshape(B, 1, gl.n_delta_spinors, 3)
 
         a_h3 = _bound_field_so3(gl.alpha_short.float() * short + torch.cat([ew, d_part], dim=2), gl.spatial_bound)
         a_flat = a_h3.reshape(B, 1, gl.d_model)
         a_sp = (F.linear(a_flat, gl.spatial_out.weight.float()) + gl.alpha_sp_res.float() * a_flat).reshape(B, 1, gl.n_heads, 3)
 
-        s_h, p_h, m_h = _sl2c_gibbs_tick_eager(s_in, p_in, a_sp, h_anc, s0, blk.ext_sp, blk.raw_a_sp, blk.raw_b_sp, blk.raw_zeta_sp, blk.raw_lam_sp, blk.h_max, blk.a_max)
+        if use_triton_tick:
+            s_h, p_h, m_h = _gpu_triton_sl2c_gibbs_tick(s_in, p_in, a_sp, h_anc, s0, blk.ext_sp.float(), blk.raw_a_sp, blk.raw_b_sp, blk.raw_zeta_sp, blk.raw_lam_sp, h_max=blk.h_max, a_max=blk.a_max)
+        else:
+            s_h, p_h, m_h = _sl2c_gibbs_tick_eager(s_in, p_in, a_sp, h_anc, s0, blk.ext_sp, blk.raw_a_sp, blk.raw_b_sp, blk.raw_zeta_sp, blk.raw_lam_sp, h_max=blk.h_max, a_max=blk.a_max)
         xh = m_h.reshape(B, 1, gl.d_model)
         if blk.ffn_type == "tied_hopfield":
             hh = torch.tanh(F.linear(xh, blk.hopfield.w_hop.weight.float(), blk.hopfield.w_hop.bias.float()))
@@ -1526,7 +1625,10 @@ def step_o1_token(
             half = ug.shape[-1] // 2
             nl = torch.tanh(ug[..., half:]) * torch.tanh(ug[..., :half])
             h_nl = F.linear(nl, blk.out_field.weight.float()).reshape(B, 1, gl.n_heads, 3)
-        s_o, p_o, m_o = _sl2c_gibbs_tick_eager(s_h, p_h, h_nl, s_h, s0, blk.ext_loc, blk.raw_a_loc, blk.raw_b_loc, blk.raw_zeta_loc, blk.raw_lam_loc, blk.h_max, blk.a_max)
+        if use_triton_tick:
+            s_o, p_o, m_o = _gpu_triton_sl2c_gibbs_tick(s_h, p_h, h_nl, s_h, s0, blk.ext_loc.float(), blk.raw_a_loc, blk.raw_b_loc, blk.raw_zeta_loc, blk.raw_lam_loc, h_max=blk.h_max, a_max=blk.a_max)
+        else:
+            s_o, p_o, m_o = _sl2c_gibbs_tick_eager(s_h, p_h, h_nl, s_h, s0, blk.ext_loc, blk.raw_a_loc, blk.raw_b_loc, blk.raw_zeta_loc, blk.raw_lam_loc, h_max=blk.h_max, a_max=blk.a_max)
         if return_hext:
             z_loc = F.softplus(blk.raw_zeta_loc.float()).clamp(0.0, 1.50).view(1, 1, gl.n_heads, 1)
             h_ext = blk.ext_loc.float() * s_h.float() + z_loc * s0.float()
@@ -1544,29 +1646,30 @@ def step_o1_token(
         U_seq = rb["U_seq"]
         u_t = torch.gather(U_seq, 1, slot_safe.view(B, 1, 1).expand(B, 1, model.d_u)).squeeze(1) * is_alpha.unsqueeze(-1).float()
         g_t = torch.bmm(rb["B_mat"].transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1) * is_alpha.unsqueeze(-1).float()
-        aw_t = torch.ones((B,), device=device, dtype=torch.float32) if allow_write_t is None else allow_write_t.to(device=device, dtype=torch.float32)
-        w_t = (is_alpha.float() * aw_t).unsqueeze(-1)
-        if bool((w_t > 0.5).any().item()):
-            h_mid = model.mid_norm(m.reshape(B, model.d_model)).float()
-            r_raw = F.linear(h_mid, model.write_role_proj.weight.float())
-            Bn, rsn, nwn, _rm, rct, ert, _ = model._fail_closed_step_update(
-                rb["B_mat"], rb["r_sum"], rb["n_wr"], r_raw, u_t, slot_safe, w_t, U_seq
-            )
-            rb["B_mat"] = Bn
-            rb["r_sum"] = rsn
-            rb["n_wr"] = nwn
-            rb["erase_count"] = rb["erase_count"] + ert
-            # Track true per-sequence max distinct-ID cosine on written prompt roles
-            for bi in torch.nonzero(w_t.squeeze(-1) > 0.5, as_tuple=False).view(-1).tolist():
-                sl_i = int(slot_safe[bi].item())
-                rc_i = rct[bi].detach()
-                for prev_rc, prev_sl in zip(rb["hist_rc"][bi], rb["hist_slot"][bi]):
-                    if prev_sl != sl_i:
-                        c_val = float(torch.dot(rc_i, prev_rc).item())
-                        if c_val > float(rb["max_dist_cos"][bi].item()):
-                            rb["max_dist_cos"][bi] = c_val
-                rb["hist_rc"][bi].append(rc_i)
-                rb["hist_slot"][bi].append(sl_i)
+        if allow_write_any:
+            aw_t = torch.ones((B,), device=device, dtype=torch.float32) if allow_write_t is None else allow_write_t.to(device=device, dtype=torch.float32)
+            w_t = (is_alpha.float() * aw_t).unsqueeze(-1)
+            if bool((w_t > 0.5).any().item()):
+                h_mid = model.mid_norm(m.reshape(B, model.d_model)).float()
+                r_raw = F.linear(h_mid, model.write_role_proj.weight.float())
+                Bn, rsn, nwn, _rm, rct, ert, _ = model._fail_closed_step_update(
+                    rb["B_mat"], rb["r_sum"], rb["n_wr"], r_raw, u_t, slot_safe, w_t, U_seq
+                )
+                rb["B_mat"] = Bn
+                rb["r_sum"] = rsn
+                rb["n_wr"] = nwn
+                rb["erase_count"] = rb["erase_count"] + ert
+                # Track true per-sequence max distinct-ID cosine on written prompt roles
+                for bi in torch.nonzero(w_t.squeeze(-1) > 0.5, as_tuple=False).view(-1).tolist():
+                    sl_i = int(slot_safe[bi].item())
+                    rc_i = rct[bi].detach()
+                    for prev_rc, prev_sl in zip(rb["hist_rc"][bi], rb["hist_slot"][bi]):
+                        if prev_sl != sl_i:
+                            c_val = float(torch.dot(rc_i, prev_rc).item())
+                            if c_val > float(rb["max_dist_cos"][bi].item()):
+                                rb["max_dist_cos"][bi] = c_val
+                    rb["hist_rc"][bi].append(rc_i)
+                    rb["hist_slot"][bi].append(sl_i)
         role_field = F.linear(g_t, model.match_inject.weight.float()).reshape(B, 1, bb.n_heads, 3)
         s = _normalize_s2(s + 0.5 * torch.tanh(role_field))
         m = p * s
@@ -1670,6 +1773,30 @@ def verify_o1_cache_parity(bb: nn.Module, device: torch.device, id_pad: int = 0)
         diff_ms = float((ref_ms.unsqueeze(0).expand(2, -1) - lg_br).abs().max().item())
         errs[f"o1_parity_{label}_multiseg_branch_max_err"] = float(f"{diff_ms:.2e}")
         assert diff_ms < 1e-4, f"O(1) multi-segment branch parity failed for {label}: {diff_ms}"
+
+        # Batched subset + left-padded multi-segment continuation parity check
+        c_sub = init_o1_cache(mdl, len(raw_seqs), device)
+        if isinstance(mdl, O1FailClosedRoleCenteredAlphaB):
+            c_sub["role_b"]["U_seq"].copy_(mdl.U_eval.unsqueeze(0).expand(len(raw_seqs), -1, -1))
+        for t in range(5):
+            tok_c = torch.tensor([s[t] for s in raw_seqs], device=device, dtype=torch.long)
+            step_o1_token(mdl, tok_c, c_sub, allow_write_t=torch.ones((len(raw_seqs),), device=device))
+        c_sub2 = subset_o1_cache(c_sub, [2, 0])
+        tail_seqs = [raw_seqs[2][5:], raw_seqs[0][5:]]
+        lg_sub2 = _step_left_padded_into_cache(mdl, c_sub2, tail_seqs, id_pad, device)
+        ref_sub2 = []
+        for s_item in (raw_seqs[2], raw_seqs[0]):
+            xt_i = torch.tensor([s_item], device=device, dtype=torch.long)
+            aw_i = torch.zeros((1, len(s_item)), device=device, dtype=torch.float32)
+            aw_i[:, :5] = 1.0
+            ref_sub2.append(
+                mdl(xt_i, allow_write_mask=aw_i)["logits"][0, -1].float()
+                if isinstance(mdl, O1FailClosedRoleCenteredAlphaB)
+                else mdl(xt_i)["logits"][0, -1].float()
+            )
+        diff_sub = float((torch.stack(ref_sub2, dim=0) - lg_sub2).abs().max().item())
+        errs[f"o1_parity_{label}_subset_step_max_err"] = float(f"{diff_sub:.2e}")
+        assert diff_sub < 1e-4, f"O(1) subset_o1_cache + left-padded continuation parity failed for {label}: {diff_sub}"
     bb.wy_mode = old_wy
     return errs
 
@@ -2163,6 +2290,24 @@ def permute_alpha_onthefly(seq: List[int], rng: np.random.Generator) -> List[int
 # 6. Fast `O(1)` Batched Closed-Loop Evaluator & Sampling (Canonical-`ID_k`!)
 # =============================================================================
 
+_GT_TOK_CACHE: Dict[int, Set[int]] = {}
+
+
+def _get_gt_token_ids(tok: CleanRoomTokenizerAdapter) -> Set[int]:
+    key = id(tok)
+    s = _GT_TOK_CACHE.get(key)
+    if s is None:
+        s = set()
+        for tid in range(8192):
+            try:
+                if ">" in tok.decode_ids([tid]):
+                    s.add(tid)
+            except Exception:
+                pass
+        _GT_TOK_CACHE[key] = s
+    return s
+
+
 @torch.no_grad()
 def _prefill_left_padded(
     model: nn.Module,
@@ -2172,22 +2317,57 @@ def _prefill_left_padded(
     device: torch.device,
     rand_eval_codes: bool = False,
 ) -> Tuple[torch.Tensor, Dict[str, Any]]:
-    cache = init_o1_cache(model, len(seqs), device, rand_eval_codes=rand_eval_codes)
+    B = len(seqs)
+    cache = init_o1_cache(model, B, device, rand_eval_codes=rand_eval_codes)
     maxL = max(len(s) for s in seqs)
+    tok_mat = torch.full((maxL, B), id_pad, dtype=torch.long)
+    act_mat = torch.zeros((maxL, B), dtype=torch.bool)
+    aw_mat = torch.zeros((maxL, B), dtype=torch.float32)
+    for bi, (s, aw) in enumerate(zip(seqs, allow_write_masks)):
+        pad_l = maxL - len(s)
+        tok_mat[pad_l:, bi] = torch.tensor(s, dtype=torch.long)
+        act_mat[pad_l:, bi] = True
+        aw_n = min(len(s), len(aw))
+        if aw_n > 0:
+            aw_mat[pad_l : pad_l + aw_n, bi] = torch.tensor(aw[:aw_n], dtype=torch.float32)
+    tok_mat = tok_mat.to(device)
+    act_mat = act_mat.to(device)
+    aw_mat = aw_mat.to(device)
     last_lg = None
     for t in range(maxL):
-        tok_c = torch.full((len(seqs),), id_pad, device=device, dtype=torch.long)
-        act_c = torch.zeros((len(seqs),), device=device, dtype=torch.bool)
-        aw_c = torch.zeros((len(seqs),), device=device, dtype=torch.float32)
-        for bi, (s, aw) in enumerate(zip(seqs, allow_write_masks)):
-            pad_l = maxL - len(s)
-            if t >= pad_l:
-                pos = t - pad_l
-                tok_c[bi] = s[pos]
-                act_c[bi] = True
-                aw_c[bi] = aw[pos] if pos < len(aw) else 0.0
-        last_lg = step_o1_token(model, tok_c, cache, active_mask=act_c, allow_write_t=aw_c)["logits"]
+        last_lg = step_o1_token(
+            model, tok_mat[t], cache, active_mask=act_mat[t], allow_write_t=aw_mat[t], allow_write_any=True
+        )["logits"]
     return last_lg, cache
+
+
+@torch.no_grad()
+def _step_left_padded_into_cache(
+    model: nn.Module,
+    cache: Dict[str, Any],
+    seqs: List[List[int]],
+    id_pad: int,
+    device: torch.device,
+) -> torch.Tensor:
+    """Step variable-length frozen (`allow_write=0`) segments into an existing batched `O(1)` cache."""
+    B = len(seqs)
+    assert B > 0 and all(len(s) > 0 for s in seqs)
+    maxL = max(len(s) for s in seqs)
+    tok_mat = torch.full((maxL, B), id_pad, dtype=torch.long)
+    act_mat = torch.zeros((maxL, B), dtype=torch.bool)
+    for bi, s in enumerate(seqs):
+        pad_l = maxL - len(s)
+        tok_mat[pad_l:, bi] = torch.tensor(s, dtype=torch.long)
+        act_mat[pad_l:, bi] = True
+    tok_mat = tok_mat.to(device)
+    act_mat = act_mat.to(device)
+    aw0 = torch.zeros((B,), device=device, dtype=torch.float32)
+    last_lg = None
+    for t in range(maxL):
+        last_lg = step_o1_token(
+            model, tok_mat[t], cache, active_mask=act_mat[t], allow_write_t=aw0, allow_write_any=False
+        )["logits"]
+    return last_lg
 
 
 @torch.no_grad()
@@ -2201,19 +2381,26 @@ def _continue_o1_generate(
     max_new: int,
     temperature: float = 0.0,
     top_p: float = 0.92,
+    return_entropy: bool = False,
 ) -> Tuple[List[List[int]], List[float]]:
     B = init_logits.shape[0]
     device = init_logits.device
     gen_ids: List[List[int]] = [[] for _ in range(B)]
     ent_sums = [0.0] * B
     done = [False] * B
+    gt_ids = _get_gt_token_ids(tok) if stop_substrs else set()
+    aw0 = torch.zeros((B,), device=device, dtype=torch.float32)
     lg = init_logits
     for _step in range(max_new):
         if all(done):
             break
         if temperature <= 0.0:
             nts = lg.argmax(dim=-1)
-            probs = F.softmax(lg.float(), dim=-1)
+            if return_entropy:
+                probs = F.softmax(lg.float(), dim=-1)
+                h1 = (-(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)).tolist()
+            else:
+                h1 = None
         else:
             probs = F.softmax(lg.float() / float(temperature), dim=-1)
             if top_p < 1.0:
@@ -2226,24 +2413,24 @@ def _continue_o1_generate(
                 nts = sp_i.gather(-1, pick).squeeze(-1)
             else:
                 nts = torch.multinomial(probs, num_samples=1).squeeze(-1)
+            h1 = (-(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)).tolist() if return_entropy else None
         step_act = [not d for d in done]
-        h1 = (-(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1)).tolist()
         nt_list = nts.tolist()
         for bi in range(B):
             if not done[bi]:
                 nt = int(nt_list[bi])
                 gen_ids[bi].append(nt)
-                ent_sums[bi] += float(h1[bi])
+                if h1 is not None:
+                    ent_sums[bi] += float(h1[bi])
                 if nt == id_end:
                     done[bi] = True
-                elif stop_substrs and len(gen_ids[bi]) >= 4:
+                elif stop_substrs and len(gen_ids[bi]) >= 4 and (nt in gt_ids):
                     tail = decode_alpha_to_canonical_ids(gen_ids[bi][-14:], tok)
                     if any(ss in tail for ss in stop_substrs):
                         done[bi] = True
         if any(step_act):
             act = torch.tensor(step_act, device=device, dtype=torch.bool)
-            aw0 = torch.zeros((B,), device=device, dtype=torch.float32)
-            lg = step_o1_token(model, nts, cache, active_mask=act, allow_write_t=aw0)["logits"]
+            lg = step_o1_token(model, nts, cache, active_mask=act, allow_write_t=aw0, allow_write_any=False)["logits"]
         if all(done):
             break
     return gen_ids, [ent_sums[i] / max(1, len(gen_ids[i])) for i in range(B)]
@@ -2256,12 +2443,14 @@ def evaluate_alpha_canonical_split(
     raw_tok: Any,
     tok: CleanRoomTokenizerAdapter,
     device: torch.device,
-    batch_size: int = 64,
+    batch_size: int = 128,
     max_new_call: int = 112,
     max_new_final: int = 64,
     rand_eval_codes: bool = False,
+    eval_neural_final: bool = True,
+    cas_timeout_s: float = 0.35,
 ) -> Dict[str, Any]:
-    """Full live 1-step & 2-step closed-loop evaluator using `O(1)` cache + Canonical-`ID_k` SymPy CAS!"""
+    """Full live 1-step & 2-step batched closed-loop evaluator (ZERO B=1 loops!)."""
     model.eval()
     is_b = isinstance(model, O1FailClosedRoleCenteredAlphaB)
     id_pad = tok.token_to_id("<|pad|>")
@@ -2291,8 +2480,15 @@ def evaluate_alpha_canonical_split(
             max_dcos_all.extend(cache["role_b"]["max_dist_cos"].tolist())
             erase_total += float(cache["role_b"]["erase_count"].sum().item())
 
-        # Step 1 generation
+        # Step 1 batched generation
         g1, _ = _continue_o1_generate(model, lg0, cache, tok, ("</CALL_SYMPY>",), id_end, max_new=max_new_call, temperature=0.0)
+
+        step1_final_bi: List[int] = []
+        step1_final_oi: List[int] = []
+        step1_final_res_ids: List[List[int]] = []
+        step2_bi: List[int] = []
+        step2_oi: List[int] = []
+        step2_res1_ids: List[List[int]] = []
 
         for bi, oi in enumerate(b_idxs):
             r = rows[oi]
@@ -2301,7 +2497,7 @@ def evaluate_alpha_canonical_split(
             m1 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c1_canon, flags=re.DOTALL)
             if not m1:
                 continue
-            ev1 = execute_sympy_cas_call(m1.group(1).strip(), timeout_s=1.0)
+            ev1 = execute_sympy_cas_call(m1.group(1).strip(), timeout_s=cas_timeout_s)
             res1_str = ev1["result"]
             is_2 = bool(r.get("is_2step", False))
             if not is_2:
@@ -2309,46 +2505,67 @@ def evaluate_alpha_canonical_split(
                 if ev1["ok"]:
                     pred_dc_canon[oi] = res1_str
                     dc_ok_all[oi] = sympy_equiv(canonical_to_raw_text(res1_str, k2s), r["final_expr"], r["symbols"])
-                # Feed canonical `<RES_SYMPY> res1 </RES_SYMPY>` into single-seq cache for Neural `<FINAL>`!
-                res_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {res1_str} </RES_SYMPY>", raw_tok)
-                sc = repeat_single_o1_cache(cache, bi, 1)
-                lg_r = None
-                for rt_id in res_ids:
-                    lg_r = step_o1_token(model, torch.tensor([rt_id], device=device), sc, allow_write_t=torch.zeros((1,), device=device))["logits"]
-                g_f, _ = _continue_o1_generate(model, lg_r, sc, tok, ("</FINAL>",), id_end, max_new=max_new_final, temperature=0.0)
-                f_can = decode_alpha_to_canonical_ids(g_f[0], tok)
+                if eval_neural_final:
+                    step1_final_bi.append(bi)
+                    step1_final_oi.append(oi)
+                    step1_final_res_ids.append(encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {res1_str} </RES_SYMPY>", raw_tok))
+            else:
+                if not ev1["ok"]:
+                    continue
+                step2_bi.append(bi)
+                step2_oi.append(oi)
+                step2_res1_ids.append(encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {res1_str} </RES_SYMPY>", raw_tok))
+
+        # Batched Neural <FINAL> for 1-step items
+        if step1_final_bi:
+            c_f1 = subset_o1_cache(cache, step1_final_bi)
+            lg_f1 = _step_left_padded_into_cache(model, c_f1, step1_final_res_ids, id_pad, device)
+            gf1, _ = _continue_o1_generate(model, lg_f1, c_f1, tok, ("</FINAL>",), id_end, max_new=max_new_final, temperature=0.0)
+            for j, oi in enumerate(step1_final_oi):
+                r = rows[oi]
+                k2s = enc[oi][2]
+                f_can = decode_alpha_to_canonical_ids(gf1[j], tok)
                 mf = re.search(r"<FINAL>\s*(.*?)\s*</FINAL>", f_can, flags=re.DOTALL)
                 if mf:
                     pred_n_canon[oi] = mf.group(1).strip()
                     n_ok_all[oi] = sympy_equiv(canonical_to_raw_text(pred_n_canon[oi], k2s), r["final_expr"], r["symbols"])
-            else:
-                if not ev1["ok"]:
-                    continue
-                res1_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {res1_str} </RES_SYMPY>", raw_tok)
-                sc = repeat_single_o1_cache(cache, bi, 1)
-                lg_r1 = None
-                for rt_id in res1_ids:
-                    lg_r1 = step_o1_token(model, torch.tensor([rt_id], device=device), sc, allow_write_t=torch.zeros((1,), device=device))["logits"]
-                g2, _ = _continue_o1_generate(model, lg_r1, sc, tok, ("</CALL_SYMPY>",), id_end, max_new=max_new_call, temperature=0.0)
-                c2_can = decode_alpha_to_canonical_ids(g2[0], tok)
+
+        # Batched Step-2 <CALL_SYMPY> (+ optional batched Neural <FINAL>) for 2-step items
+        if step2_bi:
+            c_s2 = subset_o1_cache(cache, step2_bi)
+            lg_r1 = _step_left_padded_into_cache(model, c_s2, step2_res1_ids, id_pad, device)
+            g2, _ = _continue_o1_generate(model, lg_r1, c_s2, tok, ("</CALL_SYMPY>",), id_end, max_new=max_new_call, temperature=0.0)
+            s2_final_sub: List[int] = []
+            s2_final_oi: List[int] = []
+            s2_final_res2_ids: List[List[int]] = []
+            for j, oi in enumerate(step2_oi):
+                r = rows[oi]
+                k2s = enc[oi][2]
+                c2_can = decode_alpha_to_canonical_ids(g2[j], tok)
                 m2 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c2_can, flags=re.DOTALL)
                 if not m2:
                     continue
-                ev2 = execute_sympy_cas_call(m2.group(1).strip(), timeout_s=1.0)
+                ev2 = execute_sympy_cas_call(m2.group(1).strip(), timeout_s=cas_timeout_s)
                 exec_ok_all[oi] = bool(ev2["ok"])
                 if ev2["ok"]:
                     pred_dc_canon[oi] = ev2["result"]
                     dc_ok_all[oi] = sympy_equiv(canonical_to_raw_text(ev2["result"], k2s), r["final_expr"], r["symbols"])
-                res2_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev2['result']} </RES_SYMPY>", raw_tok)
-                lg_r2 = None
-                for rt_id in res2_ids:
-                    lg_r2 = step_o1_token(model, torch.tensor([rt_id], device=device), sc, allow_write_t=torch.zeros((1,), device=device))["logits"]
-                g_f, _ = _continue_o1_generate(model, lg_r2, sc, tok, ("</FINAL>",), id_end, max_new=max_new_final, temperature=0.0)
-                f_can = decode_alpha_to_canonical_ids(g_f[0], tok)
-                mf = re.search(r"<FINAL>\s*(.*?)\s*</FINAL>", f_can, flags=re.DOTALL)
-                if mf:
-                    pred_n_canon[oi] = mf.group(1).strip()
-                    n_ok_all[oi] = sympy_equiv(canonical_to_raw_text(pred_n_canon[oi], k2s), r["final_expr"], r["symbols"])
+                if eval_neural_final:
+                    s2_final_sub.append(j)
+                    s2_final_oi.append(oi)
+                    s2_final_res2_ids.append(encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev2['result']} </RES_SYMPY>", raw_tok))
+            if s2_final_sub:
+                c_f2 = subset_o1_cache(c_s2, s2_final_sub)
+                lg_f2 = _step_left_padded_into_cache(model, c_f2, s2_final_res2_ids, id_pad, device)
+                gf2, _ = _continue_o1_generate(model, lg_f2, c_f2, tok, ("</FINAL>",), id_end, max_new=max_new_final, temperature=0.0)
+                for k_i, oi in enumerate(s2_final_oi):
+                    r = rows[oi]
+                    k2s = enc[oi][2]
+                    f_can = decode_alpha_to_canonical_ids(gf2[k_i], tok)
+                    mf = re.search(r"<FINAL>\s*(.*?)\s*</FINAL>", f_can, flags=re.DOTALL)
+                    if mf:
+                        pred_n_canon[oi] = mf.group(1).strip()
+                        n_ok_all[oi] = sympy_equiv(canonical_to_raw_text(pred_n_canon[oi], k2s), r["final_expr"], r["symbols"])
 
     fam_tot: Dict[str, int] = {}
     fam_dc: Dict[str, int] = {}
@@ -2600,33 +2817,50 @@ def sample_call_candidates(
     n_samples: int,
     temperature: float = 0.80,
     max_new: int = 96,
+    max_total_batch: int = 128,
+    cas_timeout_s: float = 0.35,
 ) -> List[Dict[str, Any]]:
     model.eval()
     id_pad = tok.token_to_id("<|pad|>")
     id_end = tok.token_to_id("<END>")
-    out_records = []
+    enc_rows = []
     for r in rows:
         s2k, k2s = {}, {}
         bn = detect_bound_math_names(r["prompt"])
         p_ids = encode_alpha_segment(r["prompt"], raw_tok, s2k, k2s, bn)
-        aw_p = [1.0] * len(p_ids)
-        # Single prompt prefill -> repeat O(1) cache across N candidates!
-        lg0, c0 = _prefill_left_padded(model, [p_ids], [aw_p], id_pad, device)
-        lg_rep = lg0.repeat(n_samples, 1)
-        c_rep = repeat_single_o1_cache(c0, 0, n_samples)
-        gens, ents = _continue_o1_generate(model, lg_rep, c_rep, tok, ("</CALL_SYMPY>",), id_end, max_new=max_new, temperature=temperature, top_p=0.92)
-        cands = []
-        for gi, h1_m in zip(gens, ents):
-            can = decode_alpha_to_canonical_ids(gi, tok)
-            m = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", can, flags=re.DOTALL)
-            ok = False
-            if m:
-                ev = execute_sympy_cas_call(m.group(1).strip(), timeout_s=1.0)
-                if ev["ok"]:
-                    ok = sympy_equiv(canonical_to_raw_text(ev["result"], k2s), r["final_expr"], r["symbols"])
-            cands.append({"gen_ids": gi, "ok": bool(ok), "h1_mean": h1_m, "can_text": can})
-        out_records.append({"row": r, "p_ids": p_ids, "s2k": s2k, "k2s": k2s, "bn": bn, "cands": cands})
-    return out_records
+        enc_rows.append((r, p_ids, s2k, k2s, bn))
+
+    order = sorted(range(len(rows)), key=lambda i: len(enc_rows[i][1]))
+    p_chunk = max(1, int(max_total_batch) // max(1, int(n_samples)))
+    out_records: List[Optional[Dict[str, Any]]] = [None] * len(rows)
+
+    for st in range(0, len(order), p_chunk):
+        b_idxs = order[st : st + p_chunk]
+        p_seqs = [enc_rows[i][1] for i in b_idxs]
+        p_aws = [[1.0] * len(s) for s in p_seqs]
+        lg0, c0 = _prefill_left_padded(model, p_seqs, p_aws, id_pad, device)
+        lg_rep = torch.repeat_interleave(lg0, repeats=n_samples, dim=0)
+        c_rep = repeat_batch_o1_cache(c0, n_samples)
+        gens, ents = _continue_o1_generate(
+            model, lg_rep, c_rep, tok, ("</CALL_SYMPY>",), id_end,
+            max_new=max_new, temperature=temperature, top_p=0.92, return_entropy=True,
+        )
+        for bi, oi in enumerate(b_idxs):
+            r, p_ids, s2k, k2s, bn = enc_rows[oi]
+            cands = []
+            for j in range(n_samples):
+                gi = gens[bi * n_samples + j]
+                h1_m = ents[bi * n_samples + j]
+                can = decode_alpha_to_canonical_ids(gi, tok)
+                m = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", can, flags=re.DOTALL)
+                ok = False
+                if m:
+                    ev = execute_sympy_cas_call(m.group(1).strip(), timeout_s=cas_timeout_s)
+                    if ev["ok"]:
+                        ok = sympy_equiv(canonical_to_raw_text(ev["result"], k2s), r["final_expr"], r["symbols"])
+                cands.append({"gen_ids": gi, "ok": bool(ok), "h1_mean": h1_m, "can_text": can})
+            out_records[oi] = {"row": r, "p_ids": p_ids, "s2k": s2k, "k2s": k2s, "bn": bn, "cands": cands}
+    return [x for x in out_records if x is not None]
 
 
 @torch.no_grad()
@@ -2634,41 +2868,69 @@ def score_candidates_energy_entropy_logp(
     model: O1FailClosedRoleCenteredAlphaB,
     records: List[Dict[str, Any]],
     device: torch.device,
+    batch_size: int = 64,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any]]:
     model.eval()
-    flat_scores: List[Dict[str, Any]] = []
-    pos_f, neg_f, pos_h, neg_h, pos_lp, neg_lp = [], [], [], [], [], []
-    top1_f = top1_h = top1_lp = oracle_any = 0
+    is_cuda = (device.type == "cuda")
+    old_wy = model.backbone.wy_mode
+    model.backbone.wy_mode = "wy_train" if is_cuda else "seq"
 
-    for rec in records:
+    # Flatten valid candidates for batched forward passes (strictly causal -> right-pad safe!)
+    per_prompt: List[List[Optional[Dict[str, Any]]]] = [
+        [None for _ in rec["cands"]] for rec in records
+    ]
+    valid_jobs: List[Tuple[int, int, List[int], int, bool]] = []
+    for ri, rec in enumerate(records):
         p_ids = rec["p_ids"]
         Lp = len(p_ids)
-        cands = rec["cands"]
-        cand_rows = []
-        for c in cands:
+        for ci, c in enumerate(rec["cands"]):
             seq = p_ids + c["gen_ids"]
             if len(seq) < Lp + 2:
-                cand_rows.append({"ok": c["ok"], "neg_F": -1e6, "neg_H1": -1e6, "lp": -1e6})
-                continue
-            xt = torch.tensor([seq[:-1]], device=device, dtype=torch.long)
-            yt = torch.tensor(seq[1:], device=device, dtype=torch.long)
-            aw = torch.zeros((1, len(seq) - 1), device=device, dtype=torch.float32)
-            aw[:, :Lp] = 1.0
-            out = model(xt, K_top=2, allow_write_mask=aw, return_energy=True)
-            lg = out["logits"][0, Lp - 1 :].float()
-            tgt = yt[Lp - 1 :]
+                per_prompt[ri][ci] = {"ok": c["ok"], "neg_F": -1e6, "neg_H1": -1e6, "lp": -1e6}
+            else:
+                valid_jobs.append((ri, ci, seq, Lp, bool(c["ok"])))
+
+    # Sort by length to minimize padding waste inside each B=64 chunk
+    valid_jobs.sort(key=lambda x: len(x[2]))
+    for st in range(0, len(valid_jobs), batch_size):
+        chunk = valid_jobs[st : st + batch_size]
+        Bc = len(chunk)
+        max_in = max(len(x[2]) - 1 for x in chunk)
+        L_pad = _pad_len_wy(max_in, enabled=is_cuda)
+        xt = torch.zeros((Bc, L_pad), device=device, dtype=torch.long)
+        yt = torch.zeros((Bc, L_pad), device=device, dtype=torch.long)
+        aw = torch.zeros((Bc, L_pad), device=device, dtype=torch.float32)
+        for bi, (_ri, _ci, seq, Lp, _ok) in enumerate(chunk):
+            Lin = len(seq) - 1
+            xt[bi, :Lin] = torch.tensor(seq[:-1], device=device, dtype=torch.long)
+            yt[bi, :Lin] = torch.tensor(seq[1:], device=device, dtype=torch.long)
+            aw[bi, : min(Lp, Lin)] = 1.0
+        out = model(xt, K_top=2, allow_write_mask=aw, return_energy=True)
+        lg_all = out["logits"].float()
+        fe_all = out["free_energy_block3"].float()
+        for bi, (ri, ci, seq, Lp, ok) in enumerate(chunk):
+            Lin = len(seq) - 1
+            lg = lg_all[bi, Lp - 1 : Lin]
+            tgt = yt[bi, Lp - 1 : Lin]
             lp_v = -float(F.cross_entropy(lg, tgt, reduction="mean").item())
             probs = F.softmax(lg, dim=-1)
             h1_v = float(-(probs * torch.log(probs.clamp_min(1e-12))).sum(dim=-1).mean().item())
-            # Block-3 free energy across the generated `<CALL_SYMPY>` tokens
-            fe_v = float(out["free_energy_block3"][0, Lp - 1 :].mean().item())
-            item = {"ok": c["ok"], "neg_F": -fe_v, "neg_H1": -h1_v, "lp": lp_v}
-            cand_rows.append(item)
+            fe_v = float(fe_all[bi, Lp - 1 : Lin].mean().item())
+            per_prompt[ri][ci] = {"ok": ok, "neg_F": -fe_v, "neg_H1": -h1_v, "lp": lp_v}
+
+    model.backbone.wy_mode = old_wy
+
+    flat_scores: List[Dict[str, Any]] = []
+    pos_f, neg_f, pos_h, neg_h, pos_lp, neg_lp = [], [], [], [], [], []
+    top1_f = top1_h = top1_lp = oracle_any = 0
+    for ri, rec in enumerate(records):
+        cand_rows = [x for x in per_prompt[ri] if x is not None]
+        for item in cand_rows:
             flat_scores.append(item)
-            if c["ok"]:
-                pos_f.append(-fe_v); pos_h.append(-h1_v); pos_lp.append(lp_v)
+            if item["ok"]:
+                pos_f.append(item["neg_F"]); pos_h.append(item["neg_H1"]); pos_lp.append(item["lp"])
             else:
-                neg_f.append(-fe_v); neg_h.append(-h1_v); neg_lp.append(lp_v)
+                neg_f.append(item["neg_F"]); neg_h.append(item["neg_H1"]); neg_lp.append(item["lp"])
         if any(x["ok"] for x in cand_rows):
             oracle_any += 1
         top1_f += int(max(cand_rows, key=lambda x: x["neg_F"])["ok"])
@@ -2750,20 +3012,31 @@ def run_stage2_energy_f_gate(
     greedy_combos_dc: float,
     energy_steps: int,
     smoke_test: bool,
+    out_dir: str = "",
+    resume: bool = False,
 ) -> Dict[str, Any]:
+    partial_p = os.path.join(out_dir, "exp37d_part1_energy_f_partial.json") if out_dir else ""
+    if resume and partial_p and os.path.exists(partial_p):
+        with open(partial_p, "r", encoding="utf-8") as f:
+            cached = json.load(f)
+        print(f"  [Stage 2 / Energy-F Gate] Resumed from {partial_p} -> {cached['verdict']}", flush=True)
+        return cached
+
+    is_cuda = (device.type == "cuda")
     bb = build_backbone_model(8192, device, smoke_test)
     mdl = O1FailClosedRoleCenteredAlphaB(bb).to(device)
     mdl.load_state_dict(arm2_state, strict=True)
-    bb.wy_mode = "seq"
+    bb.wy_mode = "wy_train" if is_cuda else "seq"
 
     eval_prompts = data_bundle["ds_600"]["ood_combos"][: (8 if smoke_test else 200)]
     n_ev_cands = 4 if smoke_test else 16
     n_tr_cands = 4 if smoke_test else 8
 
     print(f"\n=== [Stage 2 / Exp 37D-Part1] Energy-F Reranker Gate ({len(eval_prompts)}x{n_ev_cands} held-out cands, {energy_steps} contrastive steps) ===", flush=True)
+    t_s2 = time.perf_counter()
     tr_recs = sample_call_candidates(mdl, data_bundle["energy_train"], raw_tok, tok, device, n_samples=n_tr_cands, temperature=0.80)
     ev_recs = sample_call_candidates(mdl, eval_prompts, raw_tok, tok, device, n_samples=n_ev_cands, temperature=0.80)
-    _, before_stats = score_candidates_energy_entropy_logp(mdl, ev_recs, device)
+    _, before_stats = score_candidates_energy_entropy_logp(mdl, ev_recs, device, batch_size=64)
 
     # Build contrastive (p_ids, pos_gen_ids, neg_gen_ids) pairs strictly from disjoint energy_train
     pairs = []
@@ -2784,6 +3057,7 @@ def run_stage2_energy_f_gate(
     opt_beta = torch.optim.Adam([raw_beta], lr=0.02)
     rng = np.random.default_rng(37401)
     max_ps = len(tr_ids) - 129
+    bs_e = 2 if smoke_test else 8
 
     mdl.train()
     for step in range(1, energy_steps + 1):
@@ -2800,24 +3074,41 @@ def run_stage2_energy_f_gate(
             _step_hybrid_opt(opt, scaler, mdl, bb, Q_map, base_weights, project_grads=False)
             continue
 
-        p_ids, pos_g, neg_g = pairs[int(rng.integers(0, len(pairs)))]
-        Lp = len(p_ids)
-        seq_p = p_ids + pos_g
-        seq_n = p_ids + neg_g
-        xp = torch.tensor([seq_p[:-1]], device=device, dtype=torch.long)
-        yp = torch.tensor(seq_p[1:], device=device, dtype=torch.long)
-        awp = torch.zeros((1, len(seq_p) - 1), device=device); awp[:, :Lp] = 1.0
-        xn = torch.tensor([seq_n[:-1]], device=device, dtype=torch.long)
-        awn = torch.zeros((1, len(seq_n) - 1), device=device); awn[:, :Lp] = 1.0
+        pick = rng.integers(0, len(pairs), size=bs_e)
+        b_pairs = [pairs[int(i)] for i in pick]
+        max_p = max(len(p_ids) + len(pos_g) - 1 for p_ids, pos_g, _ in b_pairs)
+        max_n = max(len(p_ids) + len(neg_g) - 1 for p_ids, _, neg_g in b_pairs)
+        Lp_pad = _pad_len_wy(max_p, enabled=is_cuda)
+        Ln_pad = _pad_len_wy(max_n, enabled=is_cuda)
+
+        xp = torch.zeros((bs_e, Lp_pad), device=device, dtype=torch.long)
+        yp = torch.zeros((bs_e, Lp_pad), device=device, dtype=torch.long)
+        awp = torch.zeros((bs_e, Lp_pad), device=device, dtype=torch.float32)
+        xn = torch.zeros((bs_e, Ln_pad), device=device, dtype=torch.long)
+        awn = torch.zeros((bs_e, Ln_pad), device=device, dtype=torch.float32)
+        meta_p = []
+        for bi, (p_ids, pos_g, neg_g) in enumerate(b_pairs):
+            Lp = len(p_ids)
+            sp_s, sn_s = p_ids + pos_g, p_ids + neg_g
+            lp_in, ln_in = len(sp_s) - 1, len(sn_s) - 1
+            xp[bi, :lp_in] = torch.tensor(sp_s[:-1], device=device, dtype=torch.long)
+            yp[bi, :lp_in] = torch.tensor(sp_s[1:], device=device, dtype=torch.long)
+            awp[bi, :Lp] = 1.0
+            xn[bi, :ln_in] = torch.tensor(sn_s[:-1], device=device, dtype=torch.long)
+            awn[bi, :Lp] = 1.0
+            meta_p.append((Lp, lp_in, ln_in))
 
         with amp_ctx():
             op = mdl(xp, K_top=2, allow_write_mask=awp, return_energy=True)
             on = mdl(xn, K_top=2, allow_write_mask=awn, return_energy=True)
-            fp = op["free_energy_block3"][0, Lp - 1 :].mean()
-            fn = on["free_energy_block3"][0, Lp - 1 :].mean()
             beta_e = F.softplus(raw_beta).clamp(0.05, 5.0)
-            ce_pos = F.cross_entropy(op["logits"][0, Lp - 1 :].float(), yp[Lp - 1 :])
-            loss = F.softplus(beta_e * (fp - fn) + 0.5) + 0.5 * ce_pos
+            loss_acc = torch.tensor(0.0, device=device, dtype=torch.float32)
+            for bi, (Lp, lp_in, ln_in) in enumerate(meta_p):
+                fp_i = op["free_energy_block3"][bi, Lp - 1 : lp_in].mean()
+                fn_i = on["free_energy_block3"][bi, Lp - 1 : ln_in].mean()
+                ce_i = F.cross_entropy(op["logits"][bi, Lp - 1 : lp_in].float(), yp[bi, Lp - 1 : lp_in])
+                loss_acc = loss_acc + (F.softplus(beta_e * (fp_i - fn_i) + 0.5) + 0.5 * ce_i)
+            loss = loss_acc / float(bs_e)
         scaler.scale(loss).backward()
         if scaler.is_enabled() and raw_beta.grad is not None:
             raw_beta.grad.mul_(1.0 / max(float(scaler.get_scale()), 1e-12))
@@ -2825,7 +3116,7 @@ def run_stage2_energy_f_gate(
         if raw_beta.grad is None or bool(torch.isfinite(raw_beta.grad).all().item()):
             opt_beta.step()
 
-    _, after_stats = score_candidates_energy_entropy_logp(mdl, ev_recs, device)
+    _, after_stats = score_candidates_energy_entropy_logp(mdl, ev_recs, device, batch_size=64)
     wiki_after = eval_wikir6_bpb(mdl, tok_pure, device, T_seq=256)
     sc_drift = _max_sc049_drift(bb, base_weights, Q_map)
     pass_bars = {
@@ -2834,22 +3125,28 @@ def run_stage2_energy_f_gate(
         "top1_F_beats_greedy_by_10": after_stats["best_of_N_top1_F_pct"] >= greedy_combos_dc + 10.0,
     }
     verdict = "PASS_KEEP_TIED_HOPFIELD" if all(pass_bars.values()) else "KILL_ENERGY_F_STANDARDIZE_ON_M3C"
+    s2_wall = round(time.perf_counter() - t_s2, 1)
     print(
-        f"  [Energy-F Gate] Untrained AUROC(F)={before_stats['auroc_neg_F']:.4f} -> Trained AUROC(F)={after_stats['auroc_neg_F']:.4f} "
+        f"  [Energy-F Gate ({s2_wall}s)] Untrained AUROC(F)={before_stats['auroc_neg_F']:.4f} -> Trained AUROC(F)={after_stats['auroc_neg_F']:.4f} "
         f"vs H1={after_stats['auroc_neg_H1']:.4f} | Top1 F={after_stats['best_of_N_top1_F_pct']:.1f}% "
         f"(greedy={greedy_combos_dc:.1f}%, oracle={after_stats['oracle_pass_N_pct']:.1f}%) -> {verdict}",
         flush=True,
     )
-    return {
+    res_s2 = {
         "before_training": before_stats,
         "after_training": after_stats,
         "greedy_ood_combos_dc_pct": greedy_combos_dc,
         "wikir6_after": wiki_after,
         "wikir6_drift": round(wiki_after - wikir6_before, 4),
         "sc049_max_drift": sc_drift,
+        "wall_clock_s": s2_wall,
         "pass_bars": pass_bars,
         "verdict": verdict,
     }
+    if partial_p:
+        with open(partial_p, "w", encoding="utf-8") as f:
+            json.dump(res_s2, f, indent=2)
+    return res_s2
 
 
 # =============================================================================
@@ -2864,106 +3161,149 @@ def _collect_wake_data_arm(
     tok: CleanRoomTokenizerAdapter,
     device: torch.device,
     use_repair_plan: bool,
+    prompt_chunk: int = 32,
+    cas_timeout_s: float = 0.35,
 ) -> Tuple[List[Tuple[List[int], List[int], List[int]]], List[Tuple[List[int], List[int], List[int], List[int]]], Dict[str, Any]]:
-    """Collect strictly matched step-samples (`8` step-samples per 2-step wake prompt, `4` per 1-step!)."""
+    """Collect strictly matched step-samples (`8` step-samples per 2-step wake prompt, `4` per 1-step!) with ZERO B=1 loops."""
     mdl.eval()
     id_pad = tok.token_to_id("<|pad|>")
     id_end = tok.token_to_id("<END>")
-    whole_enc = []
-    plan_pairs = []  # (prefix_ids, pr_mask, c2_pos_ids, c2_neg_ids)
-    solved_flags = []
-    n_repaired = 0
 
+    enc_rows = []
     for r in wake_rows:
         s2k, k2s = {}, {}
         bn = detect_bound_math_names(r["prompt"])
         p_ids = encode_alpha_segment(r["prompt"], raw_tok, s2k, k2s, bn)
-        aw_p = [1.0] * len(p_ids)
-        lg0, c0 = _prefill_left_padded(mdl, [p_ids], [aw_p], id_pad, device)
-        is_2 = bool(r.get("is_2step", False))
+        enc_rows.append((r, p_ids, k2s))
 
-        def _finish_from_verified(seq_full: List[int], sol_m: List[int]) -> Tuple[List[int], List[int], List[int]]:
-            pr_m = [1 if i < len(p_ids) else 0 for i in range(len(seq_full))]
-            return (seq_full[:384], sol_m[:384], pr_m[:384])
+    idx_1 = sorted([i for i, r in enumerate(wake_rows) if not bool(r.get("is_2step", False))], key=lambda i: len(enc_rows[i][1]))
+    idx_2 = sorted([i for i, r in enumerate(wake_rows) if bool(r.get("is_2step", False))], key=lambda i: len(enc_rows[i][1]))
 
-        hit_seq = None
-        hit_sm = None
+    solved_flags = [False] * len(wake_rows)
+    whole_by_idx: Dict[int, Tuple[List[int], List[int], List[int]]] = {}
+    plan_by_idx: Dict[int, Tuple[List[int], List[int], List[int], List[int]]] = {}
+    n_repaired = 0
 
-        if not is_2:
-            # 1-step: 4 full samples (matched budget!)
-            g1s, _ = _continue_o1_generate(mdl, lg0.repeat(4, 1), repeat_single_o1_cache(c0, 0, 4), tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.75)
-            for gi in g1s:
+    def _pack_verified(p_ids: List[int], seq_full: List[int], sol_m: List[int]) -> Tuple[List[int], List[int], List[int]]:
+        pr_m = [1 if i < len(p_ids) else 0 for i in range(len(seq_full))]
+        return (seq_full[:384], sol_m[:384], pr_m[:384])
+
+    # 1. Batched 1-step wake rollouts (`prompt_chunk * 4` up to 128)
+    for st in range(0, len(idx_1), prompt_chunk):
+        b_idxs = idx_1[st : st + prompt_chunk]
+        p_seqs = [enc_rows[i][1] for i in b_idxs]
+        p_aws = [[1.0] * len(s) for s in p_seqs]
+        lg0, c0 = _prefill_left_padded(mdl, p_seqs, p_aws, id_pad, device)
+        lg_rep = torch.repeat_interleave(lg0, repeats=4, dim=0)
+        c_rep = repeat_batch_o1_cache(c0, 4)
+        g1s, _ = _continue_o1_generate(mdl, lg_rep, c_rep, tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.75)
+        for bi, oi in enumerate(b_idxs):
+            r, p_ids, k2s = enc_rows[oi]
+            for j in range(4):
+                gi = g1s[bi * 4 + j]
                 can = decode_alpha_to_canonical_ids(gi, tok)
                 m = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", can, flags=re.DOTALL)
-                if m:
-                    ev = execute_sympy_cas_call(m.group(1).strip(), timeout_s=1.0)
-                    if ev["ok"] and sympy_equiv(canonical_to_raw_text(ev["result"], k2s), r["final_expr"], r["symbols"]):
-                        r_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev['result']} </RES_SYMPY>", raw_tok)
-                        f_ids = encode_canonical_text_to_alpha_ids(f"<FINAL> {ev['result']} </FINAL><END>", raw_tok)
-                        hit_seq = p_ids + gi + r_ids + f_ids
-                        hit_sm = [0] * len(p_ids) + [1] * len(gi) + [0] * len(r_ids) + [1] * len(f_ids)
-                        break
-        else:
-            n_init = 2 if use_repair_plan else 4  # Arm S2: 2*2 + 4 repair = 8; Arm S1: 4*2 = 8!
-            good_step1 = None
-            failed_c2_for_plan = None
-            for _j in range(n_init):
-                cj = repeat_single_o1_cache(c0, 0, 1)
-                g1, _ = _continue_o1_generate(mdl, lg0, cj, tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.75)
-                c1_can = decode_alpha_to_canonical_ids(g1[0], tok)
+                if not m:
+                    continue
+                ev = execute_sympy_cas_call(m.group(1).strip(), timeout_s=cas_timeout_s)
+                if ev["ok"] and sympy_equiv(canonical_to_raw_text(ev["result"], k2s), r["final_expr"], r["symbols"]):
+                    r_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev['result']} </RES_SYMPY>", raw_tok)
+                    f_ids = encode_canonical_text_to_alpha_ids(f"<FINAL> {ev['result']} </FINAL><END>", raw_tok)
+                    hit_seq = p_ids + gi + r_ids + f_ids
+                    hit_sm = [0] * len(p_ids) + [1] * len(gi) + [0] * len(r_ids) + [1] * len(f_ids)
+                    whole_by_idx[oi] = _pack_verified(p_ids, hit_seq, hit_sm)
+                    solved_flags[oi] = True
+                    break
+
+    # 2. Batched 2-step wake rollouts (`Arm S1`: 4*2=8; `Arm S2`: 2*2 + 4 repair=8)
+    n_init = 2 if use_repair_plan else 4
+    for st in range(0, len(idx_2), prompt_chunk):
+        b_idxs = idx_2[st : st + prompt_chunk]
+        p_seqs = [enc_rows[i][1] for i in b_idxs]
+        p_aws = [[1.0] * len(s) for s in p_seqs]
+        lg0, c0 = _prefill_left_padded(mdl, p_seqs, p_aws, id_pad, device)
+        lg_rep = torch.repeat_interleave(lg0, repeats=n_init, dim=0)
+        c_rep = repeat_batch_o1_cache(c0, n_init)
+        g1s, _ = _continue_o1_generate(mdl, lg_rep, c_rep, tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.75)
+
+        s1_ok_items: List[Tuple[int, int, int, List[int], List[int]]] = []  # (flat_i, oi, j, g1_ids, r1_ids)
+        for bi, oi in enumerate(b_idxs):
+            for j in range(n_init):
+                fi = bi * n_init + j
+                c1_can = decode_alpha_to_canonical_ids(g1s[fi], tok)
                 m1 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c1_can, flags=re.DOTALL)
                 if not m1:
                     continue
-                ev1 = execute_sympy_cas_call(m1.group(1).strip(), timeout_s=1.0)
-                if not ev1["ok"]:
-                    continue
-                r1_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev1['result']} </RES_SYMPY>", raw_tok)
-                lg_r1 = None
-                for tid in r1_ids:
-                    lg_r1 = step_o1_token(mdl, torch.tensor([tid], device=device), cj, allow_write_t=torch.zeros((1,), device=device))["logits"]
-                c_after_s1 = clone_o1_cache(cj)
-                g2, _ = _continue_o1_generate(mdl, lg_r1, cj, tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.75)
-                c2_can = decode_alpha_to_canonical_ids(g2[0], tok)
-                m2 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c2_can, flags=re.DOTALL)
-                ok2 = False
-                if m2:
-                    ev2 = execute_sympy_cas_call(m2.group(1).strip(), timeout_s=1.0)
-                    if ev2["ok"] and sympy_equiv(canonical_to_raw_text(ev2["result"], k2s), r["final_expr"], r["symbols"]):
-                        ok2 = True
-                        r2_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev2['result']} </RES_SYMPY>", raw_tok)
-                        f_ids = encode_canonical_text_to_alpha_ids(f"<FINAL> {ev2['result']} </FINAL><END>", raw_tok)
-                        hit_seq = p_ids + g1[0] + r1_ids + g2[0] + r2_ids + f_ids
-                        hit_sm = [0] * len(p_ids) + [1] * len(g1[0]) + [0] * len(r1_ids) + [1] * len(g2[0]) + [0] * len(r2_ids) + [1] * len(f_ids)
-                        break
-                if (not ok2) and good_step1 is None:
-                    good_step1 = (g1[0], r1_ids, lg_r1, c_after_s1)
-                    failed_c2_for_plan = g2[0]
+                ev1 = execute_sympy_cas_call(m1.group(1).strip(), timeout_s=cas_timeout_s)
+                if ev1["ok"]:
+                    r1_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev1['result']} </RES_SYMPY>", raw_tok)
+                    s1_ok_items.append((fi, oi, j, g1s[fi], r1_ids))
 
-            # Step-Level CAS repair directly from cloned O(1) cache after verified Step 1!
-            if use_repair_plan and hit_seq is None and good_step1 is not None:
-                g1_ok, r1_ids, lg_r1, c_s1 = good_step1
-                g2_reps, _ = _continue_o1_generate(mdl, lg_r1.repeat(4, 1), repeat_single_o1_cache(c_s1, 0, 4), tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.85)
-                for g2r in g2_reps:
-                    c2_can = decode_alpha_to_canonical_ids(g2r, tok)
-                    m2 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c2_can, flags=re.DOTALL)
-                    if m2:
-                        ev2 = execute_sympy_cas_call(m2.group(1).strip(), timeout_s=1.0)
+        if not s1_ok_items:
+            continue
+
+        c_s2 = subset_o1_cache(c_rep, [x[0] for x in s1_ok_items])
+        lg_r1 = _step_left_padded_into_cache(mdl, c_s2, [x[4] for x in s1_ok_items], id_pad, device)
+        c_after_s1 = clone_o1_cache(c_s2) if use_repair_plan else None
+        g2s, _ = _continue_o1_generate(mdl, lg_r1, c_s2, tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.75)
+
+        first_good_s1: Dict[int, Tuple[int, List[int], List[int], List[int]]] = {}  # oi -> (sub_i, g1, r1_ids, failed_g2)
+        for sub_i, (_fi, oi, _j, g1_ids, r1_ids) in enumerate(s1_ok_items):
+            if solved_flags[oi]:
+                continue
+            r, p_ids, k2s = enc_rows[oi]
+            g2_ids = g2s[sub_i]
+            c2_can = decode_alpha_to_canonical_ids(g2_ids, tok)
+            m2 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c2_can, flags=re.DOTALL)
+            ok2 = False
+            if m2:
+                ev2 = execute_sympy_cas_call(m2.group(1).strip(), timeout_s=cas_timeout_s)
+                if ev2["ok"] and sympy_equiv(canonical_to_raw_text(ev2["result"], k2s), r["final_expr"], r["symbols"]):
+                    ok2 = True
+                    r2_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev2['result']} </RES_SYMPY>", raw_tok)
+                    f_ids = encode_canonical_text_to_alpha_ids(f"<FINAL> {ev2['result']} </FINAL><END>", raw_tok)
+                    hit_seq = p_ids + g1_ids + r1_ids + g2_ids + r2_ids + f_ids
+                    hit_sm = [0] * len(p_ids) + [1] * len(g1_ids) + [0] * len(r1_ids) + [1] * len(g2_ids) + [0] * len(r2_ids) + [1] * len(f_ids)
+                    whole_by_idx[oi] = _pack_verified(p_ids, hit_seq, hit_sm)
+                    solved_flags[oi] = True
+            if (not ok2) and use_repair_plan and (oi not in first_good_s1):
+                first_good_s1[oi] = (sub_i, g1_ids, r1_ids, g2_ids)
+
+        if use_repair_plan and c_after_s1 is not None:
+            rep_ois = [oi for oi in b_idxs if (not solved_flags[oi]) and (oi in first_good_s1)]
+            if rep_ois:
+                sub_indices = [first_good_s1[oi][0] for oi in rep_ois]
+                c_rep0 = subset_o1_cache(c_after_s1, sub_indices)
+                lg_rep0 = lg_r1[sub_indices]
+                c_rep4 = repeat_batch_o1_cache(c_rep0, 4)
+                lg_rep4 = torch.repeat_interleave(lg_rep0, repeats=4, dim=0)
+                g2_reps, _ = _continue_o1_generate(mdl, lg_rep4, c_rep4, tok, ("</CALL_SYMPY>",), id_end, max_new=96, temperature=0.85)
+                for ri, oi in enumerate(rep_ois):
+                    r, p_ids, k2s = enc_rows[oi]
+                    _si, g1_ok, r1_ids, failed_c2 = first_good_s1[oi]
+                    for k in range(4):
+                        g2r = g2_reps[ri * 4 + k]
+                        c2_can = decode_alpha_to_canonical_ids(g2r, tok)
+                        m2 = re.search(r"<CALL_SYMPY>\s*(.*?)\s*</CALL_SYMPY>", c2_can, flags=re.DOTALL)
+                        if not m2:
+                            continue
+                        ev2 = execute_sympy_cas_call(m2.group(1).strip(), timeout_s=cas_timeout_s)
                         if ev2["ok"] and sympy_equiv(canonical_to_raw_text(ev2["result"], k2s), r["final_expr"], r["symbols"]):
                             n_repaired += 1
                             r2_ids = encode_canonical_text_to_alpha_ids(f"<RES_SYMPY> {ev2['result']} </RES_SYMPY>", raw_tok)
                             f_ids = encode_canonical_text_to_alpha_ids(f"<FINAL> {ev2['result']} </FINAL><END>", raw_tok)
                             hit_seq = p_ids + g1_ok + r1_ids + g2r + r2_ids + f_ids
                             hit_sm = [0] * len(p_ids) + [1] * len(g1_ok) + [0] * len(r1_ids) + [1] * len(g2r) + [0] * len(r2_ids) + [1] * len(f_ids)
-                            if failed_c2_for_plan and len(failed_c2_for_plan) >= 3:
+                            whole_by_idx[oi] = _pack_verified(p_ids, hit_seq, hit_sm)
+                            solved_flags[oi] = True
+                            if failed_c2 and len(failed_c2) >= 3:
                                 pre_p = p_ids + g1_ok + r1_ids
                                 pr_m = [1 if i < len(p_ids) else 0 for i in range(len(pre_p))]
-                                plan_pairs.append((pre_p, pr_m, g2r, failed_c2_for_plan))
+                                plan_by_idx[oi] = (pre_p, pr_m, g2r, failed_c2)
                             break
 
-        solved_flags.append(hit_seq is not None)
-        if hit_seq is not None:
-            whole_enc.append(_finish_from_verified(hit_seq, hit_sm))
-
+    whole_enc = [whole_by_idx[i] for i in sorted(whole_by_idx.keys())]
+    plan_pairs = [plan_by_idx[i] for i in sorted(plan_by_idx.keys())]
     return whole_enc, plan_pairs, {"solved_flags": solved_flags, "n_verified": len(whole_enc), "n_repaired": n_repaired, "n_plan_pairs": len(plan_pairs)}
 
 
@@ -2983,6 +3323,7 @@ def _sleep_consolidate(
     smoke_test: bool,
 ) -> float:
     bb = mdl.backbone
+    is_cuda = (device.type == "cuda")
     opt = _make_opt_m3ce(mdl, base_lr=0.003, muon_lr=0.009, wd=0.015)
     rng = np.random.default_rng(seed)
     max_ps = len(tr_ids) - 129
@@ -3002,15 +3343,24 @@ def _sleep_consolidate(
             pre_p, pr_m, c_pos, c_neg = plan_pairs[int(rng.integers(0, len(plan_pairs)))]
             Lp = len(pre_p)
             sp_s, sn_s = pre_p + c_pos, pre_p + c_neg
-            xp = torch.tensor([sp_s[:-1]], device=device, dtype=torch.long)
-            yp = torch.tensor(sp_s[1:], device=device, dtype=torch.long)
-            awp = torch.tensor([pr_m + [0] * (len(c_pos) - 1)], device=device, dtype=torch.float32)
-            xn = torch.tensor([sn_s[:-1]], device=device, dtype=torch.long)
-            yn = torch.tensor(sn_s[1:], device=device, dtype=torch.long)
-            awn = torch.tensor([pr_m + [0] * (len(c_neg) - 1)], device=device, dtype=torch.float32)
+            lp_in, ln_in = len(sp_s) - 1, len(sn_s) - 1
+            Lp_pad = _pad_len_wy(lp_in, enabled=is_cuda)
+            Ln_pad = _pad_len_wy(ln_in, enabled=is_cuda)
+            xp = torch.zeros((1, Lp_pad), device=device, dtype=torch.long)
+            yp = torch.zeros((Lp_pad,), device=device, dtype=torch.long)
+            awp = torch.zeros((1, Lp_pad), device=device, dtype=torch.float32)
+            xp[0, :lp_in] = torch.tensor(sp_s[:-1], device=device, dtype=torch.long)
+            yp[:lp_in] = torch.tensor(sp_s[1:], device=device, dtype=torch.long)
+            awp[0, : len(pr_m)] = torch.tensor(pr_m, device=device, dtype=torch.float32)
+            xn = torch.zeros((1, Ln_pad), device=device, dtype=torch.long)
+            yn = torch.zeros((Ln_pad,), device=device, dtype=torch.long)
+            awn = torch.zeros((1, Ln_pad), device=device, dtype=torch.float32)
+            xn[0, :ln_in] = torch.tensor(sn_s[:-1], device=device, dtype=torch.long)
+            yn[:ln_in] = torch.tensor(sn_s[1:], device=device, dtype=torch.long)
+            awn[0, : len(pr_m)] = torch.tensor(pr_m, device=device, dtype=torch.float32)
             with amp_ctx():
-                lp_pos = -F.cross_entropy(mdl(xp, allow_write_mask=awp)["logits"][0, Lp - 1 :].float(), yp[Lp - 1 :])
-                lp_neg = -F.cross_entropy(mdl(xn, allow_write_mask=awn)["logits"][0, Lp - 1 :].float(), yn[Lp - 1 :])
+                lp_pos = -F.cross_entropy(mdl(xp, allow_write_mask=awp)["logits"][0, Lp - 1 : lp_in].float(), yp[Lp - 1 : lp_in])
+                lp_neg = -F.cross_entropy(mdl(xn, allow_write_mask=awn)["logits"][0, Lp - 1 : ln_in].float(), yn[Lp - 1 : ln_in])
                 loss = -lp_pos + 0.5 * F.relu(0.20 - (lp_pos - lp_neg))
         else:
             pool = anchor_enc if ((mod10 in (1, 7)) or (not wake_enc)) else wake_enc
@@ -3019,9 +3369,10 @@ def _sleep_consolidate(
             b_msks = [pool[int(i)][1] for i in idxs]
             b_prs = [pool[int(i)][2] for i in idxs]
             Lmax = max(len(s) for s in b_seqs)
-            xb = torch.zeros((bs, Lmax - 1), dtype=torch.long, device=device)
-            yb = torch.full((bs, Lmax - 1), -100, dtype=torch.long, device=device)
-            aw = torch.zeros((bs, Lmax - 1), dtype=torch.float32, device=device)
+            L_pad = _pad_len_wy(Lmax - 1, enabled=is_cuda)
+            xb = torch.zeros((bs, L_pad), dtype=torch.long, device=device)
+            yb = torch.full((bs, L_pad), -100, dtype=torch.long, device=device)
+            aw = torch.zeros((bs, L_pad), dtype=torch.float32, device=device)
             for bi, (seq, sm, pm) in enumerate(zip(b_seqs, b_msks, b_prs)):
                 L = len(seq) - 1
                 xb[bi, :L] = torch.tensor(seq[:-1], dtype=torch.long, device=device)
@@ -3053,34 +3404,86 @@ def run_stage3_star_comparison(
     star_rounds: int,
     steps_per_round: int,
     smoke_test: bool,
+    r0_shared_metrics: Optional[Dict[str, Any]] = None,
+    ckpt_dir: str = "",
+    resume: bool = False,
 ) -> Dict[str, Any]:
     print(f"\n=== [Stage 3 / Exp 37D-Part2] {star_rounds}-Round Wake-Sleep: Plain STaR vs STaR + CAS Repair + Plan ===", flush=True)
     eval_2 = data_bundle["eval_2step_ood"]
     eval_1c = data_bundle["ds_600"]["ood_combos"]
     eval_1s = data_bundle["ds_600"]["ood_symbols"]
+    is_cuda = (device.type == "cuda")
+    prog_p = os.path.join(ckpt_dir, "stage3_progress.pt") if ckpt_dir else ""
 
-    results: Dict[str, Any] = {}
-    s1_zero_solved_union: List[List[bool]] = []
-    s2_solved_union: List[List[bool]] = []
+    prog: Dict[str, Any] = {}
+    if resume and prog_p and os.path.exists(prog_p):
+        prog = torch.load(prog_p, map_location="cpu", weights_only=False)
+        print(f"  [Stage 3] Loaded per-round progress checkpoint ({prog_p}): keys={sorted(prog.keys())}", flush=True)
+
+    # Compute Round-0 baseline ONCE and share across both arms (reusing Stage 1 Arm-2 1-step scores if provided!)
+    if "r0_hist" in prog:
+        r0_hist = prog["r0_hist"]
+    else:
+        bb0 = build_backbone_model(8192, device, smoke_test)
+        mdl0 = O1FailClosedRoleCenteredAlphaB(bb0).to(device)
+        mdl0.load_state_dict(arm2_state, strict=True)
+        bb0.wy_mode = "wy_train" if is_cuda else "seq"
+        e2_0 = evaluate_alpha_canonical_split(mdl0, eval_2, raw_tok, tok, device, batch_size=128, eval_neural_final=False)
+        if r0_shared_metrics is not None:
+            oc_dc = float(r0_shared_metrics["ood_combos_dc"])
+            os_dc = float(r0_shared_metrics["ood_sym_dc"])
+            w0 = float(r0_shared_metrics["wikir6"])
+        else:
+            ec_0 = evaluate_alpha_canonical_split(mdl0, eval_1c, raw_tok, tok, device, batch_size=128, eval_neural_final=False)
+            es_0 = evaluate_alpha_canonical_split(mdl0, eval_1s, raw_tok, tok, device, batch_size=128, eval_neural_final=False)
+            oc_dc = float(ec_0["direct_commit_e2e_acc"])
+            os_dc = float(es_0["direct_commit_e2e_acc"])
+            w0 = eval_wikir6_bpb(mdl0, tok_pure, device, 256)
+        r0_hist = {
+            "round": 0, "eval_2step_dc": e2_0["direct_commit_e2e_acc"],
+            "ood_combos_dc": oc_dc, "ood_sym_dc": os_dc,
+            "wikir6": w0, "wikir6_drift": round(w0 - wikir6_before, 4),
+        }
+        prog["r0_hist"] = r0_hist
+        if prog_p:
+            torch.save(prog, prog_p)
+        del mdl0, bb0
+        if is_cuda:
+            torch.cuda.empty_cache()
+
+    results: Dict[str, Any] = prog.setdefault("results", {})
+    s1_zero_solved_union: List[List[bool]] = prog.setdefault("s1_zero_solved_union", [])
+    s2_solved_union: List[List[bool]] = prog.setdefault("s2_solved_union", [])
+    arms_state: Dict[str, Any] = prog.setdefault("arms_state", {})
 
     for arm_name, use_rp in (("arm_s1_plain_star", False), ("arm_s2_star_repair_plan", True)):
+        st_a = arms_state.get(arm_name)
+        if st_a is not None and len(st_a.get("hist", [])) >= star_rounds + 1:
+            results[arm_name] = st_a["hist"]
+            print(f"  [{arm_name}] Resumed completed arm from {prog_p} (R{star_rounds} 2step_DC={st_a['hist'][-1]['eval_2step_dc']:.1f}%)", flush=True)
+            continue
+
         bb = build_backbone_model(8192, device, smoke_test)
         mdl = O1FailClosedRoleCenteredAlphaB(bb).to(device)
-        mdl.load_state_dict(arm2_state, strict=True)
-        bb.wy_mode = "seq"
+        bb.wy_mode = "wy_train" if is_cuda else "seq"
 
-        hist = []
-        # Round 0 baseline eval
-        e2 = evaluate_alpha_canonical_split(mdl, eval_2, raw_tok, tok, device)
-        ec = evaluate_alpha_canonical_split(mdl, eval_1c, raw_tok, tok, device)
-        es = evaluate_alpha_canonical_split(mdl, eval_1s, raw_tok, tok, device)
-        w0 = eval_wikir6_bpb(mdl, tok_pure, device, 256)
-        hist.append({"round": 0, "eval_2step_dc": e2["direct_commit_e2e_acc"], "ood_combos_dc": ec["direct_commit_e2e_acc"], "ood_sym_dc": es["direct_commit_e2e_acc"], "wikir6": w0, "wikir6_drift": round(w0 - wikir6_before, 4)})
-        print(f"  [{arm_name} R0] 2step_DC={e2['direct_commit_e2e_acc']:.1f}% | 1step_combos_DC={ec['direct_commit_e2e_acc']:.1f}% | WikiR6={w0:.4f}", flush=True)
+        if st_a is not None and len(st_a.get("hist", [])) >= 1:
+            hist = list(st_a["hist"])
+            cum_wake = list(st_a["cum_wake"])
+            cum_plan = list(st_a["cum_plan"])
+            start_rd = len(hist) - 1
+            mdl.load_state_dict(st_a["state_dict"], strict=True)
+            print(f"  [{arm_name}] Resumed from R{start_rd} (2step_DC={hist[-1]['eval_2step_dc']:.1f}%)", flush=True)
+        else:
+            mdl.load_state_dict(arm2_state, strict=True)
+            hist = [dict(r0_hist)]
+            cum_wake = []
+            cum_plan = []
+            start_rd = 0
+            print(f"  [{arm_name} R0] 2step_DC={r0_hist['eval_2step_dc']:.1f}% | 1step_combos_DC={r0_hist['ood_combos_dc']:.1f}% | WikiR6={r0_hist['wikir6']:.4f}", flush=True)
 
-        cum_wake: List[Tuple[List[int], List[int], List[int]]] = []
-        cum_plan: List[Tuple[List[int], List[int], List[int], List[int]]] = []
-        for rd in range(star_rounds):
+        for rd in range(start_rd, star_rounds):
+            t_rd = time.perf_counter()
             w_rows = data_bundle["wake_rounds"][rd % len(data_bundle["wake_rounds"])]
             w_enc, p_pairs, w_stat = _collect_wake_data_arm(mdl, w_rows, raw_tok, tok, device, use_repair_plan=use_rp)
             if not use_rp:
@@ -3098,20 +3501,28 @@ def run_stage3_star_comparison(
                     if len(c_pos) >= 3 and len(c_neg) >= 3:
                         cum_plan.append((a_seq[:cut], a_pm[:cut], c_pos, c_neg))
             sc_d = _sleep_consolidate(mdl, Q_map, base_weights, cum_wake, cum_plan, anchor_enc, tr_ids, device, amp_ctx, scaler, steps_per_round, 37500 + rd * 17 + int(use_rp) * 999, smoke_test)
-            e2 = evaluate_alpha_canonical_split(mdl, eval_2, raw_tok, tok, device)
-            ec = evaluate_alpha_canonical_split(mdl, eval_1c, raw_tok, tok, device)
-            es = evaluate_alpha_canonical_split(mdl, eval_1s, raw_tok, tok, device)
+            e2 = evaluate_alpha_canonical_split(mdl, eval_2, raw_tok, tok, device, batch_size=128, eval_neural_final=False)
+            ec = evaluate_alpha_canonical_split(mdl, eval_1c, raw_tok, tok, device, batch_size=128, eval_neural_final=False)
+            es = evaluate_alpha_canonical_split(mdl, eval_1s, raw_tok, tok, device, batch_size=128, eval_neural_final=False)
             wk = eval_wikir6_bpb(mdl, tok_pure, device, 256)
+            rd_s = round(time.perf_counter() - t_rd, 1)
             hist.append({
                 "round": rd + 1, "n_verified": w_stat["n_verified"], "n_repaired": w_stat["n_repaired"],
                 "n_plan_pairs": w_stat["n_plan_pairs"], "eval_2step_dc": e2["direct_commit_e2e_acc"],
                 "ood_combos_dc": ec["direct_commit_e2e_acc"], "ood_sym_dc": es["direct_commit_e2e_acc"],
                 "wikir6": wk, "wikir6_drift": round(wk - wikir6_before, 4), "sc049_max_drift": sc_d,
+                "round_wall_s": rd_s,
             })
-            print(f"  [{arm_name} R{rd+1}] ver={w_stat['n_verified']} rep={w_stat['n_repaired']} plan={w_stat['n_plan_pairs']} | 2step_DC={e2['direct_commit_e2e_acc']:.1f}% | 1step_combos_DC={ec['direct_commit_e2e_acc']:.1f}% | WikiR6={wk:.4f} (SC049={sc_d:.2e})", flush=True)
-        results[arm_name] = hist
+            print(f"  [{arm_name} R{rd+1} ({rd_s}s)] ver={w_stat['n_verified']} rep={w_stat['n_repaired']} plan={w_stat['n_plan_pairs']} | 2step_DC={e2['direct_commit_e2e_acc']:.1f}% | 1step_combos_DC={ec['direct_commit_e2e_acc']:.1f}% | WikiR6={wk:.4f} (SC049={sc_d:.2e})", flush=True)
+            arms_state[arm_name] = {
+                "hist": hist, "cum_wake": cum_wake, "cum_plan": cum_plan,
+                "state_dict": {k: v.detach().cpu() for k, v in mdl.state_dict().items()},
+            }
+            results[arm_name] = hist
+            if prog_p:
+                torch.save(prog, prog_p)
         del mdl, bb
-        if device.type == "cuda":
+        if is_cuda:
             torch.cuda.empty_cache()
 
     s1_zero_tot = 0
@@ -3287,7 +3698,8 @@ def main() -> None:
             rng = np.random.default_rng(3730 + int(use_b) * 11)
             bb = build_backbone_model(8192, device, args.smoke_test)
             bb.load_state_dict(base_state_cpu, strict=True)
-            bb.wy_mode = "seq"
+            is_cuda = (device.type == "cuda")
+            bb.wy_mode = "wy_train" if is_cuda else "seq"
             mdl: nn.Module = O1FailClosedRoleCenteredAlphaB(bb).to(device) if use_b else bb
             opt = _make_opt_m3ce(mdl, base_lr=0.005, muon_lr=0.015, wd=0.015)
             swa = SWAAccumulator()
@@ -3315,9 +3727,10 @@ def main() -> None:
                     b_m = [train_enc[int(i)][1] for i in idxs]
                     b_p = [train_enc[int(i)][2] for i in idxs]
                     Lmax = max(len(s) for s in b_s)
-                    xb = torch.zeros((bs, Lmax - 1), dtype=torch.long, device=device)
-                    yb = torch.full((bs, Lmax - 1), -100, dtype=torch.long, device=device)
-                    aw = torch.zeros((bs, Lmax - 1), dtype=torch.float32, device=device)
+                    L_pad = _pad_len_wy(Lmax - 1, enabled=is_cuda)
+                    xb = torch.zeros((bs, L_pad), dtype=torch.long, device=device)
+                    yb = torch.full((bs, L_pad), -100, dtype=torch.long, device=device)
+                    aw = torch.zeros((bs, L_pad), dtype=torch.float32, device=device)
                     for bi, (seq, sm, pm) in enumerate(zip(b_s, b_m, b_p)):
                         L = len(seq) - 1
                         xb[bi, :L] = torch.tensor(seq[:-1], dtype=torch.long, device=device)
@@ -3347,9 +3760,9 @@ def main() -> None:
             if use_b:
                 torch.save({"state_dict": saved_sd}, arm2_ckpt_p)
 
-            ev_id = evaluate_alpha_canonical_split(mdl, data_bundle["ds_600"]["id_val"], raw_tok, tok, device)
-            ev_sym = evaluate_alpha_canonical_split(mdl, data_bundle["ds_600"]["ood_symbols"], raw_tok, tok, device)
-            ev_cmb = evaluate_alpha_canonical_split(mdl, data_bundle["ds_600"]["ood_combos"], raw_tok, tok, device)
+            ev_id = evaluate_alpha_canonical_split(mdl, data_bundle["ds_600"]["id_val"], raw_tok, tok, device, batch_size=128)
+            ev_sym = evaluate_alpha_canonical_split(mdl, data_bundle["ds_600"]["ood_symbols"], raw_tok, tok, device, batch_size=128)
+            ev_cmb = evaluate_alpha_canonical_split(mdl, data_bundle["ds_600"]["ood_combos"], raw_tok, tok, device, batch_size=128)
             ev_ren = evaluate_renaming_canonical(mdl, data_bundle["ds_600"]["ood_symbols"], raw_tok, tok, device, n_pairs=(12 if args.smoke_test else 200))
             ev_ren_u = evaluate_renaming_canonical(mdl, data_bundle["ds_600"]["ood_symbols"], raw_tok, tok, device, n_pairs=(8 if args.smoke_test else 64), rand_eval_codes=True) if use_b else None
             wk_a = eval_wikir6_bpb(mdl, tok_pure, device, 256)
@@ -3438,14 +3851,22 @@ def main() -> None:
             exp37d_res = json.load(f)
         print("[Stage 2/3] Resumed Exp 37D from saved JSON", flush=True)
     else:
-        greedy_cmb_dc = float(exp37c_res["arms"]["arm2_fail_closed_b"]["ood_combos"]["direct_commit_e2e_acc"])
+        a2_m = exp37c_res["arms"]["arm2_fail_closed_b"]
+        greedy_cmb_dc = float(a2_m["ood_combos"]["direct_commit_e2e_acc"])
+        r0_shared = {
+            "ood_combos_dc": float(a2_m["ood_combos"]["direct_commit_e2e_acc"]),
+            "ood_sym_dc": float(a2_m["ood_symbols"]["direct_commit_e2e_acc"]),
+            "wikir6": float(a2_m["wikir6_after"]),
+        }
         e_res = run_stage2_energy_f_gate(
             arm2_state_cpu, Q_map, base_weights, data_bundle, tr_ids, raw_tok, tok, tok_pure,
             device, amp_ctx, scaler, wikir6_before, greedy_cmb_dc, args.energy_steps, args.smoke_test,
+            out_dir=args.out_dir, resume=args.resume,
         )
         star_res = run_stage3_star_comparison(
             arm2_state_cpu, Q_map, base_weights, data_bundle, train_enc, tr_ids, raw_tok, tok, tok_pure,
             device, amp_ctx, scaler, wikir6_before, args.star_rounds, args.star_steps_per_round, args.smoke_test,
+            r0_shared_metrics=r0_shared, ckpt_dir=args.ckpt_dir, resume=args.resume,
         )
         exp37d_res = {
             "experiment": "round15_1d_exp37d_energy_and_star_colab",
