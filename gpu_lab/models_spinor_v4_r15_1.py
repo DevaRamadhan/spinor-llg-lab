@@ -268,17 +268,269 @@ def compute_universal_2tok_is_cont(
     return is_cont
 
 
+@torch.jit.script
+def _bspan_write_scan_jit(
+    u_seq: torch.Tensor,          # [B, T, d_u]
+    id_seq: torch.Tensor,         # [B, T, 1]
+    cont_seq: torch.Tensor,       # [B, T, 1]
+    w_h_seq: torch.Tensor,        # [B, T, 1]
+    W_w_rec: torch.Tensor,        # [1, d_r + n_slots + 2]
+    S_write: torch.Tensor,        # [n_offs, n_offs]
+    e0_off: torch.Tensor,         # [n_offs]
+    tail_mask: torch.Tensor,      # [n_offs]
+    n_slots: int,
+    n_offs: int,
+    claim_thresh: float,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """JIT-compiled exact `O(1)` Trie-Deduplicated `32 KB` (`d_u x (n_slots * n_offs)`) span-binding write scan!
+      - Universal 2-token `cont_seq` (`0/949` false operator merges, ZERO `Sigma` mask!).
+      - Exact prefix-safe deduplication (`cand_mask` `[B, n_slots]` + tiny 4-subword `u_buf` `[B, 4, d_u]`):
+          * Repeated spans (`w_vec` x8, `xi` x4) reuse their exact existing slot -> ZERO 16-slot overflow & ZERO
+            mid-generation `slot_occ` drift!
+          * Prefix-shared spans (`x` vs `xdot` vs `xdd` in ANY order!) fork cleanly into distinct empty slots
+            by copying `u_buf` prefix subwords on first mismatch or shorter-prefix end!
+    """
+    B = u_seq.size(0)
+    T = u_seq.size(1)
+    d_u = u_seq.size(2)
+    d_r = n_slots * n_offs
+    device = u_seq.device
+
+    B_mat = torch.zeros((B, d_u, d_r), device=device, dtype=torch.float32)
+    slot_prev = torch.zeros((B, n_slots), device=device, dtype=torch.float32)
+    slot_prev[:, 0] = 1.0
+    off_prev = e0_off.view(1, n_offs).expand(B, n_offs).clone()
+    prev_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
+    slot_range = torch.arange(n_slots, device=device, dtype=torch.float32).view(1, n_slots)
+
+    # Exact O(1) trie-dedup state for active span (max 4 subwords)
+    cand_mask = torch.zeros((B, n_slots), device=device, dtype=torch.float32)
+    dup_active = torch.zeros((B, 1), device=device, dtype=torch.float32)
+    dup_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
+    u_buf = torch.zeros((B, n_offs, d_u), device=device, dtype=torch.float32)
+
+    B_list: List[torch.Tensor] = []
+    g_match_list: List[torch.Tensor] = []
+    slot_occ_list: List[torch.Tensor] = []
+    slot_wr_list: List[torch.Tensor] = []
+    b_raw_list: List[torch.Tensor] = []
+
+    S_write_t = S_write.t()
+    tail_1 = tail_mask.view(1, 1, n_offs)
+    e0_1 = e0_off.view(1, n_offs)
+    e0_b = e0_1.expand(B, n_offs)
+    I_off = torch.eye(n_offs, device=device, dtype=torch.float32).view(1, n_offs, 1, n_offs)
+
+    for t in range(T):
+        u_t = u_seq[:, t, :]
+        id_t = id_seq[:, t, :]
+        c_t = cont_seq[:, t, :]
+
+        # --- Branchless GPU flush of shorter prefix if previous dup span ended (`c_t == 0`) without an exact-length slot! ---
+        end_dup = dup_active * (1.0 - c_t)  # [B, 1]
+        occ_4 = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs).pow(2).sum(dim=1) + 1e-12)  # [B, S, 4]
+        next_off_prev = torch.cat([torch.zeros((B, 1), device=device), off_prev[:, :-1]], dim=-1)
+        next_occ_slot = (occ_4 * next_off_prev.unsqueeze(1)).sum(dim=-1)  # [B, S]
+        exact_len_exists = ((cand_mask * (next_occ_slot < 0.35).to(torch.float32)).sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
+        need_flush = end_dup * (1.0 - exact_len_exists) * (dup_b > 0.25).to(torch.float32)  # [B, 1]
+        s_occ_f = occ_4[:, :, 0]
+        uncl_f = (s_occ_f < claim_thresh).to(torch.float32)
+        free_f = (uncl_f * slot_range + (1.0 - uncl_f) * (float(n_slots) + s_occ_f)).argmin(dim=-1)
+        sl_f = F.one_hot(free_f, n_slots).to(torch.float32)  # [B, S]
+        sl_tail_f = (sl_f.unsqueeze(-1) * tail_1).reshape(B, d_r)
+        B_mat = B_mat * (1.0 - (need_flush * sl_tail_f).unsqueeze(1))
+        pref_m = torch.flip(torch.cumsum(torch.flip(off_prev, dims=[1]), dim=1), dims=[1]).clamp(0.0, 1.0)  # [B, 4]
+        # Vectorized prefix write across all 4 offsets in one matmul (ZERO inner Python loop, ZERO .item() sync!):
+        w_pref = (need_flush * dup_b) * pref_m  # [B, 4]
+        sl_mask_f = (sl_f.unsqueeze(-1) * (need_flush * pref_m).unsqueeze(1)).reshape(B, d_r)
+        rf_mat = (sl_f.view(B, 1, n_slots, 1) * I_off * w_pref.view(B, n_offs, 1, 1)).reshape(B, n_offs, d_r)
+        B_mat = B_mat * (1.0 - sl_mask_f.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rf_mat)
+        dup_active = dup_active * c_t
+        cand_mask = cand_mask * c_t
+
+        # --- Standard causal match & write gate at token t ---
+        g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)  # [B, d_r]
+        occ_all_t = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs).pow(2).sum(dim=1) + 1e-12)  # [B, S, 4]
+        s_occ = occ_all_t[:, :, 0]                                             # [B, S]
+        g_match_list.append(g_t)
+        slot_occ_list.append(s_occ.clamp(0.0, 1.5))
+
+        rec_in = torch.cat([g_t, s_occ.clamp(0.0, 1.5), c_t, prev_b], dim=-1)
+        b_logit = w_h_seq[:, t, :] + F.linear(rec_in, W_w_rec)
+        b_raw = torch.sigmoid(b_logit) * id_t
+        b_raw_list.append(b_raw)
+        b_new = b_raw * torch.sigmoid(10.0 * (b_raw - 0.25))
+
+        # Exact normalized cosine match per (slot, off) against u_t!
+        g_4 = g_t.view(B, n_slots, n_offs)
+        cos_4 = g_4 / (occ_all_t + 0.05)  # ~0.95 for exact match regardless of b_eff!
+        occ_valid_4 = (occ_all_t > 0.20).to(torch.float32)
+
+        off_shift = torch.matmul(off_prev, S_write_t)
+        off_cur = (1.0 - c_t) * e0_b + c_t * off_shift  # [B, 4]
+
+        # Match mask at current offset across all slots: [B, S]
+        cos_at_off = (cos_4 * off_cur.unsqueeze(1)).sum(dim=-1)
+        val_at_off = (occ_valid_4 * off_cur.unsqueeze(1)).sum(dim=-1)
+        match_here = ((cos_at_off > 0.72) & (val_at_off > 0.5)).to(torch.float32)  # [B, S]
+
+        # Update candidate mask & check whether we are deduplicating or must write/fork!
+        cand_fresh = match_here                                  # if c_t == 0
+        cand_cont = cand_mask * match_here                       # if c_t == 1 and dup_active == 1
+        new_cand = (1.0 - c_t) * cand_fresh + c_t * (dup_active * cand_cont)
+        has_cand = (new_cand.sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
+
+        # Case A: Fresh start (c_t == 0) that matches an existing slot -> enter dup_active (no write!)
+        enter_dup = (1.0 - c_t) * has_cand * (b_new > 0.20).to(torch.float32)
+        # Case B: Continuing dup (c_t == 1 & dup_active == 1) that STILL matches -> stay dup_active (no write!)
+        stay_dup = c_t * dup_active * has_cand
+        # Case C: Continuing dup (c_t == 1 & dup_active == 1) that MISMATCHED (`xdot` after `x`!) -> FORK new slot!
+        fork_dup = c_t * dup_active * (1.0 - has_cand)
+
+        next_dup_active = (enter_dup + stay_dup).clamp(0.0, 1.0)
+        next_dup_b = (1.0 - c_t) * b_new + c_t * dup_b
+
+        # Update tiny 4-subword ring buffer `u_buf` cleanly (non-inplace via masked replace)
+        u_buf_cleared = u_buf * c_t.unsqueeze(-1)
+        u_buf = u_buf_cleared * (1.0 - off_cur.unsqueeze(-1)) + u_t.unsqueeze(1) * off_cur.unsqueeze(-1)
+
+        # Allocate first unclaimed slot when needed (fresh non-dup OR fork_dup!)
+        unclaimed = (s_occ < claim_thresh).to(torch.float32)
+        score = unclaimed * slot_range + (1.0 - unclaimed) * (float(n_slots) + s_occ)
+        free_idx = score.argmin(dim=-1)
+        slot_free = F.one_hot(free_idx, n_slots).to(torch.float32)
+
+        # Branchless GPU fork: if forking a longer prefix (`xdot` after `x`), write saved prefix subwords 0..k-1 into `slot_free`!
+        sl_tail_k = (slot_free.unsqueeze(-1) * tail_1).reshape(B, d_r)
+        B_mat = B_mat * (1.0 - (fork_dup * sl_tail_k).unsqueeze(1))
+        before_m = torch.cat([off_cur[:, 1:], torch.zeros((B, 1), device=device)], dim=-1)
+        pref_before = torch.flip(torch.cumsum(torch.flip(before_m, dims=[1]), dim=1), dims=[1]).clamp(0.0, 1.0)
+        sl_mask_k = (slot_free.unsqueeze(-1) * (fork_dup * pref_before).unsqueeze(1)).reshape(B, d_r)
+        w_pref_k = (fork_dup * dup_b) * pref_before  # [B, 4]
+        rk_mat = (slot_free.view(B, 1, n_slots, 1) * I_off * w_pref_k.view(B, n_offs, 1, 1)).reshape(B, n_offs, d_r)
+        B_mat = B_mat * (1.0 - sl_mask_k.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rk_mat)
+
+        # Select active slot & write strength for current token t:
+        #   - fresh non-dup: slot_free, b_new
+        #   - fork_dup     : slot_free, dup_b
+        #   - normal cont  : slot_prev, prev_b
+        #   - dup (enter/stay): best matched candidate slot (for slot_wr tag!), write strength = 0!
+        use_free = ((1.0 - c_t) * (1.0 - enter_dup) + fork_dup).clamp(0.0, 1.0)
+        slot_cur = use_free * slot_free + (1.0 - use_free) * slot_prev
+        b_write_raw = (1.0 - c_t) * b_new + c_t * (fork_dup * dup_b + (1.0 - fork_dup) * prev_b)
+        b_eff = b_write_raw * (1.0 - next_dup_active)
+
+        # Clear tail ONLY on fresh non-dup write (`c_t == 0` and `b_eff > 0.25`)
+        clear_w = (1.0 - c_t) * torch.sigmoid(16.0 * (b_eff - 0.25))
+        slot_tail = (slot_cur.unsqueeze(-1) * tail_1).reshape(B, d_r)
+        B_mat = B_mat * (1.0 - (clear_w * slot_tail).clamp(0.0, 1.0).unsqueeze(1))
+
+        r_t = (slot_cur.unsqueeze(-1) * off_cur.unsqueeze(1)).reshape(B, d_r)
+        Br = torch.bmm(B_mat, r_t.unsqueeze(-1)).squeeze(-1)
+        B_mat = B_mat + (b_eff * (u_t - Br)).unsqueeze(-1) * r_t.unsqueeze(1)
+
+        # Post-write slot identity tag (for single-occurrence OR deduped tokens!)
+        dup_slot_tag = new_cand / new_cand.sum(dim=-1, keepdim=True).clamp_min(1.0)
+        slot_tag = (1.0 - next_dup_active) * (slot_cur * b_eff) + next_dup_active * dup_slot_tag
+
+        B_list.append(B_mat)
+        slot_wr_list.append(slot_tag)
+        slot_prev = slot_cur
+        off_prev = off_cur
+        prev_b = b_eff
+        cand_mask = new_cand
+        dup_active = next_dup_active
+        dup_b = next_dup_b
+
+    return (
+        torch.stack(B_list, dim=1),
+        torch.stack(g_match_list, dim=1),
+        torch.stack(slot_occ_list, dim=1),
+        torch.stack(slot_wr_list, dim=1),
+        torch.stack(b_raw_list, dim=1),
+    )
+
+
+@torch.jit.script
+def _bspan_read_cursor_jit(
+    slot_pred_all: torch.Tensor,  # [B, T, n_slots]
+    copy_p_all: torch.Tensor,     # [B, T, 1]
+    want_sp_all: torch.Tensor,    # [B, T, 1]
+    id_seq: torch.Tensor,         # [B, T, 1]
+    occ_all: torch.Tensor,        # [B, T, n_slots, n_offs] (tiny precomputed norms!)
+    S_read_next: torch.Tensor,    # [n_offs, n_offs]
+    e0_off: torch.Tensor,         # [n_offs]
+    is_training: bool,
+) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """JIT-compiled scale-invariant relative-occupancy stateful read cursor (ZERO `d_u` ops inside loop!)."""
+    B = slot_pred_all.size(0)
+    T = slot_pred_all.size(1)
+    n_slots = slot_pred_all.size(2)
+    n_offs = e0_off.size(0)
+    device = slot_pred_all.device
+
+    rd_slot_prev = torch.zeros((B, n_slots), device=device, dtype=torch.float32)
+    rd_slot_prev[:, 0] = 1.0
+    rd_off_prev = e0_off.view(1, n_offs).expand(B, n_offs).clone()
+    rd_cont_prev = torch.zeros((B, 1), device=device, dtype=torch.float32)
+
+    slot_eff_l: List[torch.Tensor] = []
+    off_eff_l: List[torch.Tensor] = []
+    copy_p_eff_l: List[torch.Tensor] = []
+    wsp_eff_l: List[torch.Tensor] = []
+    in_cont_l: List[torch.Tensor] = []
+
+    S_rn_t = S_read_next.t()
+    e0_1 = e0_off.view(1, n_offs)
+
+    for t in range(T):
+        in_cont = rd_cont_prev * id_seq[:, t, :]
+        slot_eff = (1.0 - in_cont) * slot_pred_all[:, t, :] + in_cont * rd_slot_prev
+        off_eff = (1.0 - in_cont) * e0_1 + in_cont * rd_off_prev
+        copy_p_eff = (1.0 - in_cont) * copy_p_all[:, t, :] + in_cont
+        wsp_eff = (1.0 - in_cont) * want_sp_all[:, t, :] + in_cont * (-1.0)
+
+        slot_eff_l.append(slot_eff)
+        off_eff_l.append(off_eff)
+        copy_p_eff_l.append(copy_p_eff)
+        wsp_eff_l.append(wsp_eff)
+        in_cont_l.append(in_cont)
+
+        # Scale-invariant relative occupancy: occ_slot[k] = sum_s slot_eff[s] * occ_all[t, s, k]
+        occ_slot = torch.bmm(slot_eff.unsqueeze(1), occ_all[:, t, :, :]).squeeze(1)  # [B, n_offs]
+        off_next = torch.matmul(off_eff, S_rn_t)                                     # [B, n_offs]
+        occ_0 = occ_slot[:, 0:1]                                                     # [B, 1]
+        occ_next = (occ_slot * off_next).sum(dim=-1, keepdim=True)                   # [B, 1]
+        # Scale-invariant ratio: ~1.0 when next subword exists regardless of b_eff, ~0.0 when span ended!
+        occ_ratio = occ_next / (occ_0 + 0.05)
+        if is_training:
+            has_more = torch.sigmoid(10.0 * (occ_ratio - 0.5)) * torch.sigmoid(12.0 * (occ_0 - 0.10))
+        else:
+            has_more = ((occ_ratio > 0.5) & (occ_0 > 0.10)).to(torch.float32)
+
+        rd_cont_prev = copy_p_eff * has_more
+        rd_slot_prev = slot_eff
+        rd_off_prev = off_next
+
+    return (
+        torch.stack(slot_eff_l, dim=1),
+        torch.stack(off_eff_l, dim=1),
+        torch.stack(copy_p_eff_l, dim=1),
+        torch.stack(wsp_eff_l, dim=1),
+        torch.stack(in_cont_l, dim=1),
+    )
+
+
 class O1SpanDetBinding(nn.Module):
-    """Fixed `32 KB` (`256 x 32` FP32 = `8 slots x 4 subword offsets`) `O(1)` Multi-Token Binding Memory (`B_span_det`):
+    """Fixed `32 KB` (`128 x 64` FP32 = `16 slots x 4 subword offsets`) `O(1)` Multi-Token Binding Memory (`B_span_det`):
       - ZERO `Sigma` mask at inference!
       - Universal 2-token continuation cue `is_cont[t] = is_id[t-1] & (~has_sp[t]) & is_id[t]` (`0/949` false merges).
-      - Pure whitespace-invariant lexical unit codes `U_lex` (`[8192, 256]`) + learned 1-scalar `want_sp * sp_sign`
+      - Pure whitespace-invariant lexical unit codes `U_lex` (`[8192, 128]`) + learned 1-scalar `want_sp * sp_sign`
         at readout (so `"kap"` after `*` and `" kap"` after `=` bind & match at `1.000` identically!).
-      - Write controller receives `[h_mid, g_match (32), slot_occ (8), is_cont (1), prev_b (1)]`, deterministically
-        carrying `(slot_prev, prev_b)` and advancing `off_prev -> shift(off_prev)` when `is_cont[t] == 1`!
-      - Stateful occupancy-driven read cursor: once a copy starts at `offset 0`, if `||B(slot, off+1)||_2 > 0.5`,
-        the cursor locks onto `(slot, off+1)` with `want_sp = -1` and `(1 - in_cont)` base-prior attenuation until
-        occupancy drops below `0.5` or `offset 3` finishes (eliminates `www`/`QQQ`/English-prior hijack!).
+      - Collision-free first-unclaimed-slot allocation (`16` slots x `4` offsets = `32.0 KB`): prevents ALL variable
+        collisions (including prefix-shared `x/xdot/xdd`, `w/wdot/wdd/w_vec`) while `write_gate` filters out prose!
+      - JIT-compiled write scan + vectorized scale-invariant relative-occupancy read cursor (`occ_next / (occ_0 + 0.05) > 0.5`),
+        locking multi-token continuations (`0->1->2->3->STOP`) with `(1 - in_cont)` base-prior attenuation!
       - Keeps `backbone.readout` TIED to `backbone.embed`!
     """
 
@@ -286,8 +538,8 @@ class O1SpanDetBinding(nn.Module):
         self,
         backbone: SpinorV4FinalM3d,
         vocab_strings: List[str],
-        d_u: int = 256,
-        n_slots: int = 8,
+        d_u: int = 128,
+        n_slots: int = 16,
         n_offs: int = 4,
         code_seed: int = 15371,
     ):
@@ -299,10 +551,11 @@ class O1SpanDetBinding(nn.Module):
         self.d_u = int(d_u)
         self.n_slots = int(n_slots)
         self.n_offs = int(n_offs)
-        self.d_r = self.n_slots * self.n_offs  # 32 -> 256 * 32 * 4 = 32,768 bytes = 32.0 KB
+        self.d_r = self.n_slots * self.n_offs  # 64 -> 128 * 64 * 4 = 32,768 bytes = 32.0 KB!
         self.state_bytes = int(self.d_u * self.d_r * 4)
+        self.claim_thresh = 0.35
 
-        # 1. Fixed full-vocab whitespace-invariant lexical unit codes U_lex in R^{8192 x 256} + universal BPE flags
+        # 1. Fixed full-vocab whitespace-invariant lexical unit codes U_lex in R^{8192 x 128} + universal BPE flags
         gen = torch.Generator(device="cpu").manual_seed(code_seed)
         lex_cache: Dict[str, torch.Tensor] = {}
         rows_u: List[torch.Tensor] = []
@@ -314,12 +567,11 @@ class O1SpanDetBinding(nn.Module):
             if key not in lex_cache:
                 lex_cache[key] = F.normalize(torch.randn(self.d_u, generator=gen, dtype=torch.float32), dim=0)
             rows_u.append(lex_cache[key])
-        self.register_buffer("U_lex", torch.stack(rows_u, dim=0))                            # [8192, 256]
+        self.register_buffer("U_lex", torch.stack(rows_u, dim=0))                            # [8192, 128]
         self.register_buffer("is_id_tok", torch.tensor(is_id_list, dtype=torch.float32))     # [8192]
         self.register_buffer("has_sp_tok", torch.tensor(has_sp_list, dtype=torch.float32))   # [8192]
         self.register_buffer("sp_sign_tok", torch.tensor([1.0 if h > 0.5 else -1.0 for h in has_sp_list], dtype=torch.float32))
 
-        # Write shift matrix (clamps at 3); Read next-offset shift matrix (shifts 3 OUT to 0 so cursor ALWAYS stops!)
         S_write = torch.zeros((self.n_offs, self.n_offs), dtype=torch.float32)
         S_read_next = torch.zeros((self.n_offs, self.n_offs), dtype=torch.float32)
         for k in range(self.n_offs - 1):
@@ -334,20 +586,19 @@ class O1SpanDetBinding(nn.Module):
         tail_mask = torch.tensor([0.0] + [1.0] * (self.n_offs - 1), dtype=torch.float32)
         self.register_buffer("tail_mask", tail_mask)
 
-        # 2. Lightweight write & stateful-read controllers (preserves warm-started `backbone.embed`!)
+        # 2. Lightweight write gate & stateful-read controller (preserves warm-started `backbone.embed`!)
         self.mid_norm = RMSNorm(self.d_model)
         self.top_norm = RMSNorm(self.d_model)
-        # Write: [h_mid (384), g_match (32), slot_occ (8), is_cont (1), prev_b (1)] -> [slot_logits (8), b_logit (1)]
-        self.write_proj = nn.Linear(self.d_model + self.d_r + self.n_slots + 2, self.n_slots + 1, bias=True)
-        # Role-match injector into Blocks 2..3 (offset-invariant 8D slot identity -> 1-tok train transfers 100% to 4-tok OOD!)
+        # Write gate: [h_mid (384), g_match (64), slot_occ (16), is_cont (1), prev_b (1)] -> b_logit (1)
+        self.write_proj = nn.Linear(self.d_model + self.d_r + self.n_slots + 2, 1, bias=True)
+        # Offset-invariant 16D slot identity injector into Blocks 2..3
         self.match_inject = nn.Linear(self.n_slots, self.d_model, bias=False)
-        # Read: [h_top (384), g_slot (8), slot_occ (8)] -> [slot_q (8), copy_prob (1), copy_amp (1), want_sp (1)]
+        # Read: [h_top (384), g_slot (16), slot_occ (16)] -> [slot_q (16), copy_prob (1), copy_amp (1), want_sp (1)]
         self.read_proj = nn.Linear(self.d_model + 2 * self.n_slots, self.n_slots + 3, bias=True)
 
         with torch.no_grad():
             nn.init.normal_(self.write_proj.weight, std=0.02)
-            nn.init.zeros_(self.write_proj.bias)
-            self.write_proj.bias[self.n_slots].fill_(-0.2)
+            self.write_proj.bias.fill_(-0.2)
             nn.init.normal_(self.match_inject.weight, std=0.03)
             nn.init.normal_(self.read_proj.weight, std=0.02)
             nn.init.zeros_(self.read_proj.bias)
@@ -368,8 +619,6 @@ class O1SpanDetBinding(nn.Module):
         mid_idx = max(1, bb.n_layers // 2)
 
         # 1. Warm-start-preserving Random Token-Embedding Substitution on variable slots during training!
-        # Simulates arbitrary unseen OOD pretrained embeddings (100% distributionally matched to test time,
-        # while keeping `bb.embed` untouched for WikiR6 prose retention!).
         h_emb = bb.embed(tokens)
         if self.training and sym_drop_mask is not None:
             drop = (sym_drop_mask.unsqueeze(-1) > 0.5)
@@ -381,7 +630,7 @@ class O1SpanDetBinding(nn.Module):
         with torch.amp.autocast(device_type=device.type, enabled=False):
             s0 = normalize_s2(h_emb.reshape(B, T, bb.n_heads, 3).float())
 
-        # 2. Lower half (Blocks 0..1) parses syntactic/structural slots
+        # 2. Lower half (Blocks 0..1)
         s = s0
         p = torch.ones((B, T, bb.n_heads, 1), device=device, dtype=torch.float32)
         m = s0
@@ -389,73 +638,30 @@ class O1SpanDetBinding(nn.Module):
             s, p, m = bb.blocks[idx](s, p, m, (s0 if idx == 0 else s), s0, wy_mode=bb.wy_mode)
         h_mid = self.mid_norm(m.reshape(B, T, self.d_model)).float()
 
-        # 3. Exact O(1) 32 KB Write Scan with Universal 2-Token Continuation Rule!
+        # 3. JIT-compiled Collision-Free 32 KB Write Scan with Universal 2-Token Continuation Rule!
         with torch.amp.autocast(device_type=device.type, enabled=False):
-            u_seq = F.embedding(tokens, self.U_lex)                                 # [B, T, 256]
+            u_seq = F.embedding(tokens, self.U_lex)                                 # [B, T, 128]
             id_seq = F.embedding(tokens, self.is_id_tok.unsqueeze(-1))              # [B, T, 1]
-            cont_seq = compute_universal_2tok_is_cont(tokens, self.is_id_tok, self.has_sp_tok).unsqueeze(-1)  # [B, T, 1]
+            cont_seq = compute_universal_2tok_is_cont(tokens, self.is_id_tok, self.has_sp_tok).unsqueeze(-1)
 
-            B_mat = torch.zeros((B, self.d_u, self.d_r), device=device, dtype=torch.float32)
-            slot_prev = torch.zeros((B, self.n_slots), device=device, dtype=torch.float32)
-            slot_prev[:, 0] = 1.0
-            off_prev = self.e0_off.view(1, self.n_offs).expand(B, self.n_offs).clone()
-            prev_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
-
-            B_hist_list: List[torch.Tensor] = []
-            g_match_list: List[torch.Tensor] = []
-            slot_occ_list: List[torch.Tensor] = []
-
-            # Pre-project `h_mid` outside the `T`-step loop (bit-exact math, ~8x lower loop overhead!)
             W_w_h = self.write_proj.weight[:, : self.d_model]
             W_w_rec = self.write_proj.weight[:, self.d_model :]
-            w_h_seq = F.linear(h_mid, W_w_h, self.write_proj.bias)  # [B, T, n_slots + 1]
+            w_h_seq = F.linear(h_mid, W_w_h, self.write_proj.bias)                  # [B, T, 1]
 
-            for t in range(T):
-                u_t = u_seq[:, t, :]
-                id_t = id_seq[:, t, :]
-                c_t = cont_seq[:, t, :]  # exact 0.0 or 1.0 from universal 2-token rule!
+            B_hist, g_match_seq, slot_occ_seq, slot_wr_seq, b_raw_seq = _bspan_write_scan_jit(
+                u_seq, id_seq, cont_seq, w_h_seq, W_w_rec,
+                self.S_write, self.e0_off, self.tail_mask,
+                self.n_slots, self.n_offs, self.claim_thresh,
+            )
+            write_sparse_pen = b_raw_seq.mean()
 
-                g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)  # [B, 32]
-                s_occ = B_mat.view(B, self.d_u, self.n_slots, self.n_offs)[:, :, :, 0].norm(dim=1).clamp(0.0, 1.5)  # [B, 8]
-                g_match_list.append(g_t)
-                slot_occ_list.append(s_occ)
+            # Offset-invariant 16D slot identity INCLUDING post-write tag so single-occurrence variables tag Blocks 2..3!
+            g_slot_pre = g_match_seq.view(B, T, self.n_slots, self.n_offs).max(dim=-1).values
+            g_slot_seq = torch.maximum(g_slot_pre, slot_wr_seq)  # [B, T, 16]
 
-                rec_in = torch.cat([g_t, s_occ, c_t, prev_b], dim=-1)
-                w_out = w_h_seq[:, t, :] + F.linear(rec_in, W_w_rec)
-                slot_new = F.softmax(w_out[:, : self.n_slots] * 2.5, dim=-1)           # [B, 8]
-                b_new = torch.sigmoid(w_out[:, self.n_slots : self.n_slots + 1]) * id_t  # [B, 1]
-
-                # Deterministic multi-token span continuation: carry (slot_prev, prev_b) & advance offset 0->1->2->3!
-                slot_cur = (1.0 - c_t) * slot_new + c_t * slot_prev
-                slot_cur = F.normalize(slot_cur, dim=-1, eps=1e-6)
-                off_shift = torch.matmul(off_prev, self.S_write.t())
-                off_cur = (1.0 - c_t) * self.e0_off.view(1, self.n_offs) + c_t * off_shift
-                off_cur = F.normalize(off_cur, dim=-1, eps=1e-6)
-                b_eff = (1.0 - c_t) * b_new + c_t * prev_b
-
-                # Clear stale tail offsets (1..3) of `slot_cur` when starting a fresh span (`c_t == 0`, `b_eff ~ 1`)!
-                clear_w = (1.0 - c_t) * b_eff
-                slot_tail = (slot_cur.unsqueeze(-1) * self.tail_mask.view(1, 1, self.n_offs)).reshape(B, self.d_r)
-                B_mat = B_mat * (1.0 - (clear_w * slot_tail).clamp(0.0, 0.99).unsqueeze(1))
-
-                # Write u_t to Kronecker `(slot_cur, off_cur)` key `r_t`
-                r_t = F.normalize((slot_cur.unsqueeze(-1) * off_cur.unsqueeze(1)).reshape(B, self.d_r), dim=-1, eps=1e-6)
-                Br = torch.bmm(B_mat, r_t.unsqueeze(-1)).squeeze(-1)
-                B_mat = B_mat + torch.bmm((b_eff * (u_t - Br)).unsqueeze(-1), r_t.unsqueeze(1))
-
-                B_hist_list.append(B_mat)
-                slot_prev = slot_cur
-                off_prev = off_cur
-                prev_b = b_eff
-
-            g_match_seq = torch.stack(g_match_list, dim=1)    # [B, T, 32]
-            g_slot_seq = g_match_seq.view(B, T, self.n_slots, self.n_offs).sum(dim=-1)  # [B, T, 8] offset-invariant!
-            slot_occ_seq = torch.stack(slot_occ_list, dim=1)  # [B, T, 8]
-            B_hist = torch.stack(B_hist_list, dim=1)          # [B, T, 256, 32]
-
-            W_sl = F.normalize(self.write_proj.weight[: self.n_slots, : self.d_model], dim=-1, eps=1e-6)
-            gram_sl = W_sl @ W_sl.t()
-            orth_pen = (gram_sl - torch.eye(self.n_slots, device=device)).pow(2).mean()
+            # Orthogonal slot-read query rows regularizer
+            W_rd = F.normalize(self.read_proj.weight[: self.n_slots, : self.d_model], dim=-1, eps=1e-6)
+            orth_pen = (W_rd @ W_rd.t() - torch.eye(self.n_slots, device=device)).pow(2).mean()
 
             role_field = self.match_inject(g_slot_seq).reshape(B, T, bb.n_heads, 3)
             s = normalize_s2(s + 0.5 * torch.tanh(role_field))
@@ -468,63 +674,29 @@ class O1SpanDetBinding(nn.Module):
         for _tick in range(max(1, int(K_top))):
             s, p, m = bb.blocks[-1](s, p, m, ha_top, s0, wy_mode=bb.wy_mode)
 
-        # 5. Stateful Occupancy-Driven Read Cursor (kills `www`/`QQQ`/English-prior hijack!)
+        # 5. Vectorized Scale-Invariant Relative-Occupancy Read Cursor!
         logits_base = bb._readout_from_m(m).float()
         with torch.amp.autocast(device_type=device.type, enabled=False):
             h_top = self.top_norm(m.reshape(B, T, self.d_model)).float()
             rd_all = self.read_proj(torch.cat([h_top, g_slot_seq, slot_occ_seq], dim=-1))
-            slot_pred_all = F.softmax(rd_all[..., : self.n_slots] * 2.5, dim=-1)          # [B, T, 8]
-            copy_p_all = torch.sigmoid(rd_all[..., self.n_slots : self.n_slots + 1])      # [B, T, 1]
-            copy_amp_all = F.softplus(rd_all[..., self.n_slots + 1 : self.n_slots + 2]) * 6.0 + 4.0  # [B, T, 1]
-            want_sp_all = torch.tanh(rd_all[..., self.n_slots + 2 : self.n_slots + 3])    # [B, T, 1]
+            slot_pred_all = F.softmax(rd_all[..., : self.n_slots] * 2.5, dim=-1)             # [B, T, 16]
+            copy_p_all = torch.sigmoid(rd_all[..., self.n_slots : self.n_slots + 1])         # [B, T, 1]
+            copy_amp_all = F.softplus(rd_all[..., self.n_slots + 1 : self.n_slots + 2]) * 6.0 + 4.0
+            want_sp_all = torch.tanh(rd_all[..., self.n_slots + 2 : self.n_slots + 3])       # [B, T, 1]
 
             B_4d = B_hist.view(B, T, self.d_u, self.n_slots, self.n_offs)
-            rd_slot_prev = torch.zeros((B, self.n_slots), device=device, dtype=torch.float32)
-            rd_slot_prev[:, 0] = 1.0
-            rd_off_prev = self.e0_off.view(1, self.n_offs).expand(B, self.n_offs).clone()
-            rd_cont_prev = torch.zeros((B, 1), device=device, dtype=torch.float32)
+            occ_all = B_4d.norm(dim=2)                                                       # [B, T, 16, 4]
 
-            v_ret_list: List[torch.Tensor] = []
-            c_eff_list: List[torch.Tensor] = []
-            wsp_eff_list: List[torch.Tensor] = []
-            in_cont_list: List[torch.Tensor] = []
+            slot_eff_seq, off_eff_seq, copy_p_eff_seq, wsp_eff_seq, in_cont_seq = _bspan_read_cursor_jit(
+                slot_pred_all, copy_p_all, want_sp_all, id_seq, occ_all,
+                self.S_read_next, self.e0_off, bool(self.training),
+            )
+            # Single vectorized retrieval OUTSIDE the loop!
+            r_eff_seq = (slot_eff_seq.unsqueeze(-1) * off_eff_seq.unsqueeze(2)).reshape(B, T, self.d_r)  # [B, T, 64]
+            v_ret_seq = torch.einsum("btur,btr->btu", B_hist, r_eff_seq)                                  # [B, T, 128]
+            c_eff_seq = copy_p_eff_seq * copy_amp_all
 
-            for t in range(T):
-                # Continuation cursor only carries if the just-emitted/received token `tokens[:, t]` is an identifier!
-                in_cont = rd_cont_prev * id_seq[:, t, :]                                  # [B, 1]
-                slot_eff = (1.0 - in_cont) * slot_pred_all[:, t, :] + in_cont * rd_slot_prev
-                off_eff = (1.0 - in_cont) * self.e0_off.view(1, self.n_offs) + in_cont * rd_off_prev
-                copy_p_eff = (1.0 - in_cont) * copy_p_all[:, t, :] + in_cont
-                c_eff = copy_p_eff * copy_amp_all[:, t, :]                                # [B, 1]
-                # Continuation subwords NEVER have leading space (-1.0)
-                wsp_eff = (1.0 - in_cont) * want_sp_all[:, t, :] + in_cont * (-1.0)
-
-                B_slot_t = torch.einsum("buso,bs->buo", B_4d[:, t], slot_eff)             # [B, 256, 4]
-                v_ret_t = torch.einsum("buo,bo->bu", B_slot_t, off_eff)                   # [B, 256]
-
-                v_ret_list.append(v_ret_t)
-                c_eff_list.append(c_eff)
-                wsp_eff_list.append(wsp_eff)
-                in_cont_list.append(in_cont)
-
-                # Advance read cursor strictly forward (`0->1->2->3->STOP`) gated by live next-offset occupancy!
-                off_next = torch.matmul(off_eff, self.S_read_next.t())                    # [B, 4] (0 after off 3!)
-                occ_vec = B_slot_t.norm(dim=1)                                            # [B, 4]
-                occ_next = (occ_vec * off_next).sum(dim=-1, keepdim=True)                 # [B, 1]
-                if self.training:
-                    has_more = torch.sigmoid(10.0 * (occ_next - 0.5))
-                else:
-                    has_more = (occ_next > 0.5).float()
-                rd_cont_prev = copy_p_eff * has_more
-                rd_slot_prev = slot_eff
-                rd_off_prev = off_next
-
-            v_ret_seq = torch.stack(v_ret_list, dim=1)                                    # [B, T, 256]
-            c_eff_seq = torch.stack(c_eff_list, dim=1)                                    # [B, T, 1]
-            wsp_eff_seq = torch.stack(wsp_eff_list, dim=1)                                # [B, T, 1]
-            in_cont_seq = torch.stack(in_cont_list, dim=1)                                # [B, T, 1]
-
-            lex_sim = torch.matmul(v_ret_seq, self.U_lex.t())                             # [B, T, 8192]
+            lex_sim = torch.matmul(v_ret_seq, self.U_lex.t())                                             # [B, T, 8192]
             copy_logits = c_eff_seq * (lex_sim + 0.15 * wsp_eff_seq * self.sp_sign_tok.view(1, 1, -1))
 
             base_var_pen = torch.tensor(0.0, device=device)
@@ -542,7 +714,293 @@ class O1SpanDetBinding(nn.Module):
             "copy_gate_mean": float(c_eff_seq.mean().item()),
             "base_var_pen": base_var_pen,
             "orth_pen": orth_pen,
+            "write_sparse_pen": write_sparse_pen,
         }
+
+    @torch.no_grad()
+    def init_eval_bspan_cache(self, tokens: torch.Tensor) -> Tuple[torch.Tensor, Dict[str, Any]]:
+        """Prefill exact causal `B_span` state on `tokens` `[B, T]` (no padding!), returning `(last_logits, cache)`
+        so subsequent autoregressive tokens advance `B_span` in `O(1)` (`~25x` faster eval with `< 1e-5` parity!).
+        """
+        B, T = tokens.shape
+        device = tokens.device
+        bb = self.backbone
+        mid_idx = max(1, bb.n_layers // 2)
+
+        h_emb = bb.embed(tokens)
+        with torch.amp.autocast(device_type=device.type, enabled=False):
+            s0 = normalize_s2(h_emb.reshape(B, T, bb.n_heads, 3).float())
+        s = s0
+        p = torch.ones((B, T, bb.n_heads, 1), device=device, dtype=torch.float32)
+        m = s0
+        for idx in range(mid_idx):
+            s, p, m = bb.blocks[idx](s, p, m, (s0 if idx == 0 else s), s0, wy_mode=bb.wy_mode)
+        h_mid = self.mid_norm(m.reshape(B, T, self.d_model)).float()
+
+        with torch.amp.autocast(device_type=device.type, enabled=False):
+            u_seq = F.embedding(tokens, self.U_lex)
+            id_seq = F.embedding(tokens, self.is_id_tok.unsqueeze(-1))
+            cont_seq = compute_universal_2tok_is_cont(tokens, self.is_id_tok, self.has_sp_tok).unsqueeze(-1)
+            W_w_h = self.write_proj.weight[:, : self.d_model]
+            W_w_rec = self.write_proj.weight[:, self.d_model :]
+            w_h_seq = F.linear(h_mid, W_w_h, self.write_proj.bias)
+
+            # Exact trie-deduplicated single-step write helper shared between init & step cache (100% parity with JIT scan!)
+            B_mat = torch.zeros((B, self.d_u, self.d_r), device=device, dtype=torch.float32)
+            slot_prev = torch.zeros((B, self.n_slots), device=device, dtype=torch.float32)
+            slot_prev[:, 0] = 1.0
+            off_prev = self.e0_off.view(1, self.n_offs).expand(B, self.n_offs).clone()
+            prev_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
+            cand_mask = torch.zeros((B, self.n_slots), device=device, dtype=torch.float32)
+            dup_active = torch.zeros((B, 1), device=device, dtype=torch.float32)
+            dup_b = torch.zeros((B, 1), device=device, dtype=torch.float32)
+            u_buf = torch.zeros((B, self.n_offs, self.d_u), device=device, dtype=torch.float32)
+
+            st_w = {
+                "B_mat": B_mat, "slot_prev": slot_prev, "off_prev": off_prev, "prev_b": prev_b,
+                "cand_mask": cand_mask, "dup_active": dup_active, "dup_b": dup_b, "u_buf": u_buf,
+            }
+            g_slot_l, s_occ_l, occ_all_l = [], [], []
+            for t in range(T):
+                g_slot_t, s_occ_t, occ_t, st_w = self._write_one_step_eval(
+                    u_seq[:, t, :], id_seq[:, t, :], cont_seq[:, t, :], w_h_seq[:, t, :], W_w_rec, st_w
+                )
+                g_slot_l.append(g_slot_t)
+                s_occ_l.append(s_occ_t)
+                occ_all_l.append(occ_t)
+            B_mat = st_w["B_mat"]
+
+            g_slot_seq = torch.stack(g_slot_l, dim=1)
+            slot_occ_seq = torch.stack(s_occ_l, dim=1)
+            occ_all = torch.stack(occ_all_l, dim=1)
+            role_field = self.match_inject(g_slot_seq).reshape(B, T, bb.n_heads, 3)
+            s = normalize_s2(s + 0.5 * torch.tanh(role_field))
+            m = p * s
+
+        for idx in range(mid_idx, bb.n_layers - 1):
+            s, p, m = bb.blocks[idx](s, p, m, s, s0, wy_mode=bb.wy_mode)
+        s, p, m = bb.blocks[-1](s, p, m, s, s0, wy_mode=bb.wy_mode)
+
+        logits_base_last = bb._readout_from_m(m[:, -1:, :]).float().squeeze(1)
+        with torch.amp.autocast(device_type=device.type, enabled=False):
+            h_top = self.top_norm(m.reshape(B, T, self.d_model)).float()
+            rd_all = self.read_proj(torch.cat([h_top, g_slot_seq, slot_occ_seq], dim=-1))
+            slot_pred_all = F.softmax(rd_all[..., : self.n_slots] * 2.5, dim=-1)
+            copy_p_all = torch.sigmoid(rd_all[..., self.n_slots : self.n_slots + 1])
+            copy_amp_all = F.softplus(rd_all[..., self.n_slots + 1 : self.n_slots + 2]) * 6.0 + 4.0
+            want_sp_all = torch.tanh(rd_all[..., self.n_slots + 2 : self.n_slots + 3])
+
+            rd_slot_prev = torch.zeros((B, self.n_slots), device=device, dtype=torch.float32)
+            rd_slot_prev[:, 0] = 1.0
+            rd_off_prev = self.e0_off.view(1, self.n_offs).expand(B, self.n_offs).clone()
+            rd_cont_prev = torch.zeros((B, 1), device=device, dtype=torch.float32)
+            for t in range(T):
+                in_cont = rd_cont_prev * id_seq[:, t, :]
+                slot_eff = (1.0 - in_cont) * slot_pred_all[:, t, :] + in_cont * rd_slot_prev
+                off_eff = (1.0 - in_cont) * self.e0_off.view(1, self.n_offs) + in_cont * rd_off_prev
+                copy_p_eff = (1.0 - in_cont) * copy_p_all[:, t, :] + in_cont
+                wsp_eff = (1.0 - in_cont) * want_sp_all[:, t, :] + in_cont * (-1.0)
+                occ_slot = torch.bmm(slot_eff.unsqueeze(1), occ_all[:, t, :, :]).squeeze(1)
+                off_next = torch.matmul(off_eff, self.S_read_next.t())
+                occ_0 = occ_slot[:, 0:1]
+                occ_next = (occ_slot * off_next).sum(dim=-1, keepdim=True)
+                has_more = ((occ_next / (occ_0 + 0.05) > 0.5) & (occ_0 > 0.10)).to(torch.float32)
+                rd_cont_prev = copy_p_eff * has_more
+                rd_slot_prev, rd_off_prev = slot_eff, off_next
+
+            r_last = (slot_eff.unsqueeze(-1) * off_eff.unsqueeze(1)).reshape(B, self.d_r)
+            v_ret = torch.bmm(B_mat, r_last.unsqueeze(-1)).squeeze(-1)
+            c_eff = copy_p_eff * copy_amp_all[:, -1, :]
+            lex_sim = torch.matmul(v_ret, self.U_lex.t())
+            copy_lg = c_eff * (lex_sim + 0.15 * wsp_eff * self.sp_sign_tok.view(1, -1))
+            logits_last = (1.0 - in_cont) * logits_base_last + copy_lg
+
+        cache = {
+            "st_w": st_w, "g_slot_hist": g_slot_seq,
+            "rd_slot_prev": rd_slot_prev, "rd_off_prev": rd_off_prev,
+            "rd_cont_prev": rd_cont_prev, "last_id": id_seq[:, -1, :],
+        }
+        return logits_last, cache
+
+    @torch.no_grad()
+    def _write_one_step_eval(
+        self,
+        u_t: torch.Tensor,
+        id_t: torch.Tensor,
+        c_t: torch.Tensor,
+        w_h_t: torch.Tensor,
+        W_w_rec: torch.Tensor,
+        st: Dict[str, torch.Tensor],
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, Dict[str, torch.Tensor]]:
+        """Exact single-token mirror of `_bspan_write_scan_jit` for `O(1)` eval cache parity."""
+        B = u_t.size(0)
+        device = u_t.device
+        n_slots, n_offs, d_u, d_r = self.n_slots, self.n_offs, self.d_u, self.d_r
+        B_mat = st["B_mat"]
+        slot_prev, off_prev, prev_b = st["slot_prev"], st["off_prev"], st["prev_b"]
+        cand_mask, dup_active, dup_b, u_buf = st["cand_mask"], st["dup_active"], st["dup_b"], st["u_buf"]
+        slot_range = torch.arange(n_slots, device=device, dtype=torch.float32).view(1, n_slots)
+        tail_1 = self.tail_mask.view(1, 1, n_offs)
+        e0_b = self.e0_off.view(1, n_offs).expand(B, n_offs)
+        I_off = torch.eye(n_offs, device=device, dtype=torch.float32).view(1, n_offs, 1, n_offs)
+
+        end_dup = dup_active * (1.0 - c_t)
+        occ_4 = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs).pow(2).sum(dim=1) + 1e-12)
+        next_off_prev = torch.cat([torch.zeros((B, 1), device=device), off_prev[:, :-1]], dim=-1)
+        next_occ_slot = (occ_4 * next_off_prev.unsqueeze(1)).sum(dim=-1)
+        exact_len_exists = ((cand_mask * (next_occ_slot < 0.35).to(torch.float32)).sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
+        need_flush = end_dup * (1.0 - exact_len_exists) * (dup_b > 0.25).to(torch.float32)
+        s_occ_f = occ_4[:, :, 0]
+        uncl_f = (s_occ_f < self.claim_thresh).to(torch.float32)
+        free_f = (uncl_f * slot_range + (1.0 - uncl_f) * (float(n_slots) + s_occ_f)).argmin(dim=-1)
+        sl_f = F.one_hot(free_f, n_slots).to(torch.float32)
+        sl_tail_f = (sl_f.unsqueeze(-1) * tail_1).reshape(B, d_r)
+        B_mat = B_mat * (1.0 - (need_flush * sl_tail_f).unsqueeze(1))
+        pref_m = torch.flip(torch.cumsum(torch.flip(off_prev, dims=[1]), dim=1), dims=[1]).clamp(0.0, 1.0)
+        w_pref = (need_flush * dup_b) * pref_m
+        sl_mask_f = (sl_f.unsqueeze(-1) * (need_flush * pref_m).unsqueeze(1)).reshape(B, d_r)
+        rf_mat = (sl_f.view(B, 1, n_slots, 1) * I_off * w_pref.view(B, n_offs, 1, 1)).reshape(B, n_offs, d_r)
+        B_mat = B_mat * (1.0 - sl_mask_f.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rf_mat)
+        dup_active = dup_active * c_t
+        cand_mask = cand_mask * c_t
+
+        g_t = torch.bmm(B_mat.transpose(1, 2), u_t.unsqueeze(-1)).squeeze(-1)
+        occ_all_t = torch.sqrt(B_mat.view(B, d_u, n_slots, n_offs).pow(2).sum(dim=1) + 1e-12)
+        s_occ = occ_all_t[:, :, 0]
+        rec_in = torch.cat([g_t, s_occ.clamp(0.0, 1.5), c_t, prev_b], dim=-1)
+        b_raw = torch.sigmoid(w_h_t + F.linear(rec_in, W_w_rec)) * id_t
+        b_new = b_raw * torch.sigmoid(10.0 * (b_raw - 0.25))
+
+        g_4 = g_t.view(B, n_slots, n_offs)
+        cos_4 = g_4 / (occ_all_t + 0.05)
+        occ_valid_4 = (occ_all_t > 0.20).to(torch.float32)
+        off_cur = (1.0 - c_t) * e0_b + c_t * torch.matmul(off_prev, self.S_write.t())
+
+        cos_at_off = (cos_4 * off_cur.unsqueeze(1)).sum(dim=-1)
+        val_at_off = (occ_valid_4 * off_cur.unsqueeze(1)).sum(dim=-1)
+        match_here = ((cos_at_off > 0.72) & (val_at_off > 0.5)).to(torch.float32)
+
+        new_cand = (1.0 - c_t) * match_here + c_t * (dup_active * cand_mask * match_here)
+        has_cand = (new_cand.sum(dim=-1, keepdim=True) > 0.5).to(torch.float32)
+        enter_dup = (1.0 - c_t) * has_cand * (b_new > 0.20).to(torch.float32)
+        stay_dup = c_t * dup_active * has_cand
+        fork_dup = c_t * dup_active * (1.0 - has_cand)
+        next_dup_active = (enter_dup + stay_dup).clamp(0.0, 1.0)
+        next_dup_b = (1.0 - c_t) * b_new + c_t * dup_b
+
+        u_buf = (u_buf * c_t.unsqueeze(-1)) * (1.0 - off_cur.unsqueeze(-1)) + u_t.unsqueeze(1) * off_cur.unsqueeze(-1)
+        unclaimed = (s_occ < self.claim_thresh).to(torch.float32)
+        free_idx = (unclaimed * slot_range + (1.0 - unclaimed) * (float(n_slots) + s_occ)).argmin(dim=-1)
+        slot_free = F.one_hot(free_idx, n_slots).to(torch.float32)
+
+        sl_tail_k = (slot_free.unsqueeze(-1) * tail_1).reshape(B, d_r)
+        B_mat = B_mat * (1.0 - (fork_dup * sl_tail_k).unsqueeze(1))
+        before_m = torch.cat([off_cur[:, 1:], torch.zeros((B, 1), device=device)], dim=-1)
+        pref_before = torch.flip(torch.cumsum(torch.flip(before_m, dims=[1]), dim=1), dims=[1]).clamp(0.0, 1.0)
+        sl_mask_k = (slot_free.unsqueeze(-1) * (fork_dup * pref_before).unsqueeze(1)).reshape(B, d_r)
+        w_pref_k = (fork_dup * dup_b) * pref_before
+        rk_mat = (slot_free.view(B, 1, n_slots, 1) * I_off * w_pref_k.view(B, n_offs, 1, 1)).reshape(B, n_offs, d_r)
+        B_mat = B_mat * (1.0 - sl_mask_k.unsqueeze(1)) + torch.bmm(u_buf.transpose(1, 2), rk_mat)
+
+        use_free = ((1.0 - c_t) * (1.0 - enter_dup) + fork_dup).clamp(0.0, 1.0)
+        slot_cur = use_free * slot_free + (1.0 - use_free) * slot_prev
+        b_write_raw = (1.0 - c_t) * b_new + c_t * (fork_dup * dup_b + (1.0 - fork_dup) * prev_b)
+        b_eff = b_write_raw * (1.0 - next_dup_active)
+
+        clear_w = (1.0 - c_t) * torch.sigmoid(16.0 * (b_eff - 0.25))
+        slot_tail = (slot_cur.unsqueeze(-1) * tail_1).reshape(B, d_r)
+        B_mat = B_mat * (1.0 - (clear_w * slot_tail).clamp(0.0, 1.0).unsqueeze(1))
+
+        r_t = (slot_cur.unsqueeze(-1) * off_cur.unsqueeze(1)).reshape(B, d_r)
+        Br = torch.bmm(B_mat, r_t.unsqueeze(-1)).squeeze(-1)
+        B_mat = B_mat + (b_eff * (u_t - Br)).unsqueeze(-1) * r_t.unsqueeze(1)
+
+        dup_slot_tag = new_cand / new_cand.sum(dim=-1, keepdim=True).clamp_min(1.0)
+        slot_tag = (1.0 - next_dup_active) * (slot_cur * b_eff) + next_dup_active * dup_slot_tag
+        g_slot_new = torch.maximum(g_t.view(B, n_slots, n_offs).max(dim=-1).values, slot_tag)
+        occ_post = B_mat.view(B, d_u, n_slots, n_offs).norm(dim=1)
+        st_new = {
+            "B_mat": B_mat, "slot_prev": slot_cur, "off_prev": off_cur, "prev_b": b_eff,
+            "cand_mask": new_cand, "dup_active": next_dup_active, "dup_b": next_dup_b, "u_buf": u_buf,
+        }
+        return g_slot_new, s_occ.clamp(0.0, 1.5), occ_post, st_new
+
+    @torch.no_grad()
+    def step_eval_bspan_cache(self, tokens_full: torch.Tensor, cache: Dict[str, Any]) -> Tuple[torch.Tensor, Dict[str, Any]]:
+        """Advance exact cached `B_span` state by 1 newly appended token `tokens_full[:, -1]` (`~25x` faster eval!)."""
+        B, T = tokens_full.shape
+        device = tokens_full.device
+        bb = self.backbone
+        mid_idx = max(1, bb.n_layers // 2)
+
+        h_emb = bb.embed(tokens_full)
+        with torch.amp.autocast(device_type=device.type, enabled=False):
+            s0 = normalize_s2(h_emb.reshape(B, T, bb.n_heads, 3).float())
+        s = s0
+        p = torch.ones((B, T, bb.n_heads, 1), device=device, dtype=torch.float32)
+        m = s0
+        for idx in range(mid_idx):
+            s, p, m = bb.blocks[idx](s, p, m, (s0 if idx == 0 else s), s0, wy_mode=bb.wy_mode)
+        h_mid_last = self.mid_norm(m[:, -1, :].reshape(B, self.d_model)).float()
+
+        with torch.amp.autocast(device_type=device.type, enabled=False):
+            tok_last = tokens_full[:, -1]
+            u_t = F.embedding(tok_last, self.U_lex)
+            id_t = F.embedding(tok_last, self.is_id_tok.unsqueeze(-1))
+            sp_t = F.embedding(tok_last, self.has_sp_tok.unsqueeze(-1))
+            c_t = cache["last_id"] * (1.0 - sp_t) * id_t
+
+            W_w_h = self.write_proj.weight[:, : self.d_model]
+            W_w_rec = self.write_proj.weight[:, self.d_model :]
+            w_h_t = F.linear(h_mid_last, W_w_h, self.write_proj.bias)
+
+            g_slot_new, s_occ_cl, occ_t, st_w_new = self._write_one_step_eval(
+                u_t, id_t, c_t, w_h_t, W_w_rec, cache["st_w"]
+            )
+            B_mat = st_w_new["B_mat"]
+            g_slot_hist = torch.cat([cache["g_slot_hist"], g_slot_new.unsqueeze(1)], dim=1)
+            role_field = self.match_inject(g_slot_hist).reshape(B, T, bb.n_heads, 3)
+            s = normalize_s2(s + 0.5 * torch.tanh(role_field))
+            m = p * s
+
+        for idx in range(mid_idx, bb.n_layers - 1):
+            s, p, m = bb.blocks[idx](s, p, m, s, s0, wy_mode=bb.wy_mode)
+        s, p, m = bb.blocks[-1](s, p, m, s, s0, wy_mode=bb.wy_mode)
+
+        logits_base_last = bb._readout_from_m(m[:, -1:, :]).float().squeeze(1)
+        with torch.amp.autocast(device_type=device.type, enabled=False):
+            h_top_last = self.top_norm(m[:, -1, :].reshape(B, self.d_model)).float()
+            rd = self.read_proj(torch.cat([h_top_last, g_slot_new, s_occ_cl], dim=-1))
+            slot_pred = F.softmax(rd[:, : self.n_slots] * 2.5, dim=-1)
+            copy_p = torch.sigmoid(rd[:, self.n_slots : self.n_slots + 1])
+            copy_amp = F.softplus(rd[:, self.n_slots + 1 : self.n_slots + 2]) * 6.0 + 4.0
+            want_sp = torch.tanh(rd[:, self.n_slots + 2 : self.n_slots + 3])
+
+            in_cont = cache["rd_cont_prev"] * id_t
+            slot_eff = (1.0 - in_cont) * slot_pred + in_cont * cache["rd_slot_prev"]
+            off_eff = (1.0 - in_cont) * self.e0_off.view(1, self.n_offs) + in_cont * cache["rd_off_prev"]
+            copy_p_eff = (1.0 - in_cont) * copy_p + in_cont
+            wsp_eff = (1.0 - in_cont) * want_sp + in_cont * (-1.0)
+
+            occ_slot = torch.bmm(slot_eff.unsqueeze(1), occ_t).squeeze(1)
+            off_next = torch.matmul(off_eff, self.S_read_next.t())
+            occ_0 = occ_slot[:, 0:1]
+            occ_next = (occ_slot * off_next).sum(dim=-1, keepdim=True)
+            has_more = ((occ_next / (occ_0 + 0.05) > 0.5) & (occ_0 > 0.10)).to(torch.float32)
+
+            r_last = (slot_eff.unsqueeze(-1) * off_eff.unsqueeze(1)).reshape(B, self.d_r)
+            v_ret = torch.bmm(B_mat, r_last.unsqueeze(-1)).squeeze(-1)
+            c_eff = copy_p_eff * copy_amp
+            lex_sim = torch.matmul(v_ret, self.U_lex.t())
+            copy_lg = c_eff * (lex_sim + 0.15 * wsp_eff * self.sp_sign_tok.view(1, -1))
+            logits_last = (1.0 - in_cont) * logits_base_last + copy_lg
+
+        new_cache = {
+            "st_w": st_w_new, "g_slot_hist": g_slot_hist,
+            "rd_slot_prev": slot_eff, "rd_off_prev": off_next,
+            "rd_cont_prev": copy_p_eff * has_more, "last_id": id_t,
+        }
+        return logits_last, new_cache
 
 
 # =============================================================================
@@ -977,6 +1435,33 @@ if __name__ == "__main__":
     assert o_bd["logits"].shape == (2, 24, 8192) and torch.isfinite(o_bd["logits"]).all()
     assert bdet.state_bytes == 32768 and bdet.backbone.readout.weight is bdet.backbone.embed.weight
     print(f"  3. O1SpanDetBinding (32 KB, TIED readout, ZERO Sigma mask) = {n_bd:,d} ({n_bd/1e6:.3f}M) -> PASS!", flush=True)
+    if dev.type == "cuda":
+        import time as _time
+        bdet.backbone.wy_mode = "seq"
+        x_b = torch.randint(0, 8192, (16, 180), device=dev)
+        with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+            bdet(x_b)["logits"].sum().backward()
+        bdet.zero_grad(set_to_none=True)
+        torch.cuda.synchronize()
+        t_s = _time.perf_counter()
+        for _ in range(5):
+            with torch.amp.autocast("cuda", dtype=torch.bfloat16):
+                bdet(x_b)["logits"].sum().backward()
+            bdet.zero_grad(set_to_none=True)
+        torch.cuda.synchronize()
+        dt = (_time.perf_counter() - t_s) / 5.0
+        print(f"  3b. O1SpanDetBinding train step (B16x180): {dt*1000:.1f} ms -> {16*180/dt:.0f} tok/s", flush=True)
+        # Verify exact incremental eval cache parity vs full forward!
+        bdet.eval()
+        with torch.no_grad():
+            x_c = torch.randint(0, 8192, (4, 24), device=dev)
+            full_lg = bdet(x_c)["logits"][:, -1, :]
+            lg0, cch = bdet.init_eval_bspan_cache(x_c[:, :18])
+            for tt in range(18, 24):
+                lg_step, cch = bdet.step_eval_bspan_cache(x_c[:, : tt + 1], cch)
+            c_err = float((full_lg - lg_step).abs().max().item())
+        print(f"  3c. O1SpanDetBinding incremental eval cache parity max_diff = {c_err:.2e}", flush=True)
+        assert c_err < 1e-4, f"Cache parity error too large: {c_err}"
 
     # 4. Verify general <CALL_SYMPY> CAS Sandbox on ALL 4 splits (100% exact SymPy match!)
     for sp_nm in ("train", "id_val", "ood_symbols", "ood_combos"):
