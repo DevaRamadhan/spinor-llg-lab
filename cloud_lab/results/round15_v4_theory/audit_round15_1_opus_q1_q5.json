@@ -1,0 +1,121 @@
+{
+  "audit": "round15_1_opus_q1_q5_hostile_cross_audit",
+  "wall_s": 2.032,
+  "q1_role_overwrite_and_exp37c_forensics": {
+    "golden_ratio_threshold_rho_star": 0.618034,
+    "overwrite_pct_at_rho_060": 0.0,
+    "overwrite_pct_at_rho_065": 100.0,
+    "plain_confident_lie_pct_at_rho_090": 100.0,
+    "fail_closed_confident_lie_pct_at_rho_090": 0.0,
+    "exp37c_true_per_family_dc": {
+      "work_energy": {
+        "arm1_dc_pct": 100.0,
+        "arm2_dc_pct": 100.0,
+        "arm1_hits_of_150": 150,
+        "arm2_hits_of_150": 150,
+        "delta_pts": 0.0,
+        "z": 0.0,
+        "p_val": 1.0
+      },
+      "energy_conserv": {
+        "arm1_dc_pct": 76.0,
+        "arm2_dc_pct": 100.0,
+        "arm1_hits_of_150": 114,
+        "arm2_hits_of_150": 150,
+        "delta_pts": 24.0,
+        "z": 6.396,
+        "p_val": 1.5948e-10
+      },
+      "euler_lagrange": {
+        "arm1_dc_pct": 78.7,
+        "arm2_dc_pct": 75.3,
+        "arm1_hits_of_150": 118,
+        "arm2_hits_of_150": 113,
+        "delta_pts": -3.4,
+        "z": -0.686,
+        "p_val": 0.49274
+      },
+      "cross_llg": {
+        "arm1_dc_pct": 64.7,
+        "arm2_dc_pct": 44.0,
+        "arm1_hits_of_150": 97,
+        "arm2_hits_of_150": 66,
+        "delta_pts": -20.7,
+        "z": -3.5931,
+        "p_val": 0.00032678
+      }
+    },
+    "logged_ec_neural_misses_total": 8,
+    "logged_ec_two_sqrt_denom_total": 7,
+    "logged_ec_second_sqrt_overwrote_first_hits": 7,
+    "logged_ec_overwrite_match_pct": 100.0,
+    "cross_llg_vec_overwrite_examples": [
+      {
+        "gt_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*cross(H, s))",
+        "pred_call": "vec3_dot_simplify(s, H, -5*k*cross(s, H) - 3*beta*cross(s, cross(s, H)) + 5*c*s)"
+      },
+      {
+        "gt_call": "vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*C - 4*k*e)",
+        "pred_call": "vec3_dot_simplify(e, C, 5*beta*cross(e, C) + 2*A*e + 4*k*e)"
+      },
+      {
+        "gt_call": "vec3_dot_simplify(n, B, 5*g*cross(n, B) + 4*c*B - 3*beta*n)",
+        "pred_call": "vec3_dot_simplify(n, B, 5*g*cross(n, B) + 4*c*n + 3*beta*n)"
+      }
+    ],
+    "centered_role_cosine_masking_proof": {
+      "signed_mean_offdiag_cos": -0.1622,
+      "true_max_distinct_pair_cos": 0.9371
+    }
+  },
+  "q2_sympy_alphabetical_res_leak_and_fix": {
+    "n_renaming_trials": 500,
+    "raw_sympy_res_slot_order_flips": 456,
+    "raw_sympy_res_leak_pct": 91.2,
+    "canonical_id_sympy_flips": 0,
+    "canonical_id_equivariance_pct": 100.0
+  },
+  "q4_clifford_precession_and_screen_power": {
+    "clifford_triple_trace_by_n": {
+      "n=3": 1.0,
+      "n=4": 0.0,
+      "n=5": 0.0,
+      "n=6": 0.0,
+      "n=7": 0.0,
+      "n=8": 0.0
+    },
+    "precession_unique_to_n3": true,
+    "non_emb_params_8m_base": 4884272,
+    "c_d2_per_block": 8.281,
+    "L12_exact_non_emb_matched_d": 221.7,
+    "L12_recommended_aligned_H_d": {
+      "H": 72,
+      "d": 216,
+      "non_emb_M": 4.64
+    },
+    "factorial_2pow3_r2_mde_80pct_power_bpb": {
+      "M3c_base": 0.0083,
+      "M3c_E_base": 0.0521,
+      "variance_blindness_ratio": 6.28
+    }
+  },
+  "q5_carbonbrain_bitmap_and_scale_checks": {
+    "bloom_1mib_fp_rate": {
+      "del_100000": 6.835e-13,
+      "del_500000": 0.0003165,
+      "del_1000000": 0.01779,
+      "del_2000000": 0.1334
+    },
+    "exact_doc_id_bitmap_1m_kb": 122.07,
+    "exact_doc_id_bitmap_100m_mb": 11.92,
+    "exact_doc_id_bitmap_fp_rate": 0.0,
+    "existing_dyadic_index_verified_in_repo": "gpu_lab/ddr5_carbonbrain_v5.py (1,024 Bentley-Saxe dyadic centroids + Pinsker KL bound)"
+  },
+  "adopted_decisions": [
+    "Q1: Keep B from step 0 with Fail-Closed Write (erase collided role when max score > 0.7 for id != f), 0.3 Read-Dropout + learned gate, Direct-Commit <COMMIT_RES>, Triton-fused scan, 64 KB (128x128) at 150M, and log max_distinct_id_role_cos.",
+    "Q2: Execute <CALL_SYMPY> in canonical ID_0..ID_k space (0% alphabetical <RES_SYMPY> leak); use bound-variable-only AST/math lexing with per-scope <ID_0>..<ID_63> recycling, <NAME>...</NAME> declaration dropout (p=0.3 wild, p=1.0 synthetic), prose/docstring whole-word linking, and DOBF name recovery.",
+    "Q3: 3-tier copy hierarchy -- 1 W=512 (192-256 KB, strict O(1)) Overdamped-LLG/Hopfield window layer for local copy (screened in 8M 2^3 factorial), <COPY> 16-tok anchor mechanical pointer for >512-tok verbatim spans, and CarbonBrain strictly for semantic/episodic retrieval.",
+    "Q4: DROP S^{n-1} (n > 3) heads permanently (Clifford Cl(n) proof: Tr(GiGjGk)=0 for all n>=4); run 8M 2^3 factorial (L=4 vs 12 non-embedding-matched x bounded_glu vs SwiGLU+10%-QAT x 0 vs 1 W=512 window, r=2 seeds) on low-variance M3c (0.0083 BPB MDE vs 0.0521 on M3c-E), then confirm Top-2 + Base + Tuned Flat DeltaNet at 24M (3 seeds).",
+    "Q5: Re-verify Spinor-muP LR transfer on locked v4 cell; freeze Stage-2 tokenizer (digits, indent, 64 recycled IDs, tool/copy/RET/modal tags + ~256 spares); freeze immutable CarbonKeyEncoder v1; use curated 1M-doc RETRO store with near-dup exclusion + 40% <RET_OFF>; replace doc-ID Bloom deletions with exact 1-bit/doc bitmap (122 KB/1M, 0% FP) while scaling existing Bentley-Saxe dyadic centroids sqrt(N)."
+  ]
+}

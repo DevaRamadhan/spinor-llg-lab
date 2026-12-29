@@ -1,0 +1,36 @@
+{
+  "schema_version": "2.0",
+  "sprint": "Round 15.1",
+  "experiment": "audit_round15_1_opus_q1_q5",
+  "env": "CPU (Clean-Room Hostile Cross-Audit)",
+  "model": "Spinor_v4_M3c_E_Alpha_RoleB16KB",
+  "seed": 15101,
+  "params_neural": 8104699,
+  "params_q15_kb": 15829.49,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 320,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 2.03,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "rho_star_overwrite_threshold": 0.618034,
+    "ec_logged_overwrite_match_pct": 100.0,
+    "cross_llg_dc_delta_pts": -20.7,
+    "canonical_id_sympy_equivariance_pct": 100.0,
+    "m3c_factorial_mde_bpb": 0.0083,
+    "exact_bitmap_1m_kb": 122.07
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "raw_json": "cloud_lab/results/round15_v4_theory/audit_round15_1_opus_q1_q5.json"
+  }
+}
