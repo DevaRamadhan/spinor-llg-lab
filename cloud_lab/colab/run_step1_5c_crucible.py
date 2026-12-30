@@ -3587,7 +3587,7 @@ def calibrate_flat_lr_at_t1024(
     b1 = runs_by_m[1.0]["qat_swa_d4"]
     best_side = 0.5 if runs_by_m[0.5]["qat_swa_d4"] <= runs_by_m[2.0]["qat_swa_d4"] else 2.0
     best_m = 1.0
-    if (b1 - runs_by_m[best_side]["qat_swa_d4"]) > 0.010 and (not smoke_test):
+    if runs_by_m[best_side]["qat_swa_d4"] < b1 and (not smoke_test):
         mid_m = round(math.sqrt(0.5) if best_side < 1.0 else math.sqrt(2.0), 4)
         runs_by_m[mid_m] = train_lm_arm_crucible(
             "FlatLRCal", cfg_f, 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
