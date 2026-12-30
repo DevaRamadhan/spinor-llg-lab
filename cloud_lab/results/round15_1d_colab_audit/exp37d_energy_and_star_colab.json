@@ -1,0 +1,150 @@
+{
+  "experiment": "round15_1d_exp37d_energy_and_star_colab",
+  "hardware": "NVIDIA L4",
+  "part1_energy_f_gate": {
+    "before_training": {
+      "n_prompts": 200,
+      "n_candidates": 3200,
+      "auroc_neg_F": 0.3433,
+      "auroc_neg_H1": 0.691,
+      "auroc_logprob": 0.6503,
+      "best_of_N_top1_F_pct": 55.0,
+      "best_of_N_top1_H1_pct": 55.5,
+      "best_of_N_top1_logp_pct": 57.0,
+      "oracle_pass_N_pct": 57.5
+    },
+    "after_training": {
+      "n_prompts": 200,
+      "n_candidates": 3200,
+      "auroc_neg_F": 0.9907,
+      "auroc_neg_H1": 0.7468,
+      "auroc_logprob": 0.7583,
+      "best_of_N_top1_F_pct": 55.0,
+      "best_of_N_top1_H1_pct": 56.0,
+      "best_of_N_top1_logp_pct": 55.5,
+      "oracle_pass_N_pct": 57.5
+    },
+    "greedy_ood_combos_dc_pct": 84.0,
+    "wikir6_after": 1.6594,
+    "wikir6_drift": 0.0285,
+    "sc049_max_drift": 9.69e-07,
+    "wall_clock_s": 259.6,
+    "pass_bars": {
+      "auroc_F_ge_075": true,
+      "auroc_F_beats_H1_by_005": true,
+      "top1_F_beats_greedy_by_10": false
+    },
+    "verdict": "KILL_ENERGY_F_STANDARDIZE_ON_M3C"
+  },
+  "part2_star_vs_repair_plan": {
+    "arms": {
+      "arm_s1_plain_star": [
+        {
+          "round": 0,
+          "eval_2step_dc": 0.8,
+          "ood_combos_dc": 84.0,
+          "ood_sym_dc": 99.2,
+          "wikir6": 1.6621,
+          "wikir6_drift": 0.0312
+        },
+        {
+          "round": 1,
+          "n_verified": 43,
+          "n_repaired": 0,
+          "n_plan_pairs": 0,
+          "eval_2step_dc": 0.8,
+          "ood_combos_dc": 84.2,
+          "ood_sym_dc": 99.0,
+          "wikir6": 1.6378,
+          "wikir6_drift": 0.0069,
+          "sc049_max_drift": 9.31e-07,
+          "round_wall_s": 165.5
+        },
+        {
+          "round": 2,
+          "n_verified": 43,
+          "n_repaired": 0,
+          "n_plan_pairs": 0,
+          "eval_2step_dc": 5.8,
+          "ood_combos_dc": 78.8,
+          "ood_sym_dc": 99.3,
+          "wikir6": 1.6491,
+          "wikir6_drift": 0.0182,
+          "sc049_max_drift": 9.28e-07,
+          "round_wall_s": 158.4
+        },
+        {
+          "round": 3,
+          "n_verified": 43,
+          "n_repaired": 0,
+          "n_plan_pairs": 0,
+          "eval_2step_dc": 5.2,
+          "ood_combos_dc": 75.5,
+          "ood_sym_dc": 98.5,
+          "wikir6": 1.646,
+          "wikir6_drift": 0.0151,
+          "sc049_max_drift": 1.17e-06,
+          "round_wall_s": 160.2
+        }
+      ],
+      "arm_s2_star_repair_plan": [
+        {
+          "round": 0,
+          "eval_2step_dc": 0.8,
+          "ood_combos_dc": 84.0,
+          "ood_sym_dc": 99.2,
+          "wikir6": 1.6621,
+          "wikir6_drift": 0.0312
+        },
+        {
+          "round": 1,
+          "n_verified": 43,
+          "n_repaired": 0,
+          "n_plan_pairs": 0,
+          "eval_2step_dc": 0.0,
+          "ood_combos_dc": 87.7,
+          "ood_sym_dc": 99.7,
+          "wikir6": 1.6466,
+          "wikir6_drift": 0.0157,
+          "sc049_max_drift": 1.1e-06,
+          "round_wall_s": 168.5
+        },
+        {
+          "round": 2,
+          "n_verified": 47,
+          "n_repaired": 3,
+          "n_plan_pairs": 3,
+          "eval_2step_dc": 6.7,
+          "ood_combos_dc": 85.5,
+          "ood_sym_dc": 97.8,
+          "wikir6": 1.6387,
+          "wikir6_drift": 0.0078,
+          "sc049_max_drift": 1.04e-06,
+          "round_wall_s": 174.9
+        },
+        {
+          "round": 3,
+          "n_verified": 51,
+          "n_repaired": 1,
+          "n_plan_pairs": 1,
+          "eval_2step_dc": 5.7,
+          "ood_combos_dc": 83.7,
+          "ood_sym_dc": 99.0,
+          "wikir6": 1.6524,
+          "wikir6_drift": 0.0215,
+          "sc049_max_drift": 1.12e-06,
+          "round_wall_s": 173.5
+        }
+      ]
+    },
+    "s1_zero_hit_count": 591,
+    "s2_rescued_on_s1_zero": 12,
+    "rescue_rate_on_arm_s1_zero_hit_pct": 2.0,
+    "pass_bars": {
+      "s2_2step_gain_ge_15_pts": false,
+      "s2_beats_s1_by_5_pts": false,
+      "rescue_on_s1_zero_ge_10_pct": false,
+      "s2_wikir6_drift_le_002": false
+    }
+  }
+}

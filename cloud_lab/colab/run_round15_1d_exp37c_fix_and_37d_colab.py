@@ -1855,9 +1855,12 @@ class _RawTokCompat:
 def _load_raw_tok_safe(tok_path: str) -> Any:
     try:
         from tokenizers import Tokenizer
-        return Tokenizer.from_file(tok_path)
+        t = Tokenizer.from_file(tok_path)
+        if hasattr(t, "token_to_id") and hasattr(t, "encode"):
+            return t
     except Exception:
-        return _RawTokCompat(CleanRoomTokenizerAdapter(tok_path))
+        pass
+    return _RawTokCompat(CleanRoomTokenizerAdapter(tok_path))
 
 
 def build_or_load_colab_3domain_corpus(data_dir: str, tok_path: str, smoke_test: bool = False, seed: int = 14599) -> Dict[str, Any]:
@@ -1902,7 +1905,7 @@ def build_or_load_colab_3domain_corpus(data_dir: str, tok_path: str, smoke_test:
                 batch.append(t)
                 if len(batch) >= 256:
                     for tx, enc in zip(batch, tok_raw.encode_batch(batch)):
-                        wiki_tr_ids.extend(enc.ids + [eos_id])
+                        wiki_tr_ids.extend([tid for tid in enc.ids if tid not in ALPHA_ID_TO_SLOT] + [eos_id])
                         wiki_tr_b += len(tx.encode("utf-8"))
                     batch.clear()
                 if wiki_tr_b >= 24_000_000:
@@ -1912,7 +1915,7 @@ def build_or_load_colab_3domain_corpus(data_dir: str, tok_path: str, smoke_test:
                 t = str(row.get("text", "")).strip()
                 if len(t) < 60:
                     continue
-                wiki_va_ids.extend(tok_raw.encode(t).ids + [eos_id])
+                wiki_va_ids.extend([tid for tid in tok_raw.encode(t).ids if tid not in ALPHA_ID_TO_SLOT] + [eos_id])
                 wiki_va_b += len(t.encode("utf-8"))
                 if wiki_va_b >= 500_000:
                     break
@@ -1952,7 +1955,7 @@ def build_or_load_colab_3domain_corpus(data_dir: str, tok_path: str, smoke_test:
             if not ok:
                 continue
             is_va = (int(hashlib.sha256(fp.encode()).hexdigest()[:8], 16) % 12 == 0)
-            enc = tok_raw.encode(txt).ids + [eos_id]
+            enc = [tid for tid in tok_raw.encode(txt).ids if tid not in ALPHA_ID_TO_SLOT] + [eos_id]
             bl = len(txt.encode("utf-8"))
             if is_va and code_va_b < 500_000:
                 code_va_ids.extend(enc); code_va_b += bl

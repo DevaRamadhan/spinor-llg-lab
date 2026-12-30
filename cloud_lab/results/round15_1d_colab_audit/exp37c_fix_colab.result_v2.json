@@ -1,0 +1,36 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_1d_colab",
+  "experiment": "exp37c_fix_colab",
+  "env": "NVIDIA L4_smoke0",
+  "model": "M3cE_Alpha_FailClosed16KB_B_CanonID",
+  "seed": 42,
+  "params_neural": 8104699,
+  "params_q15_kb": 15829.49,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 384,
+  "K_train": 1,
+  "steps": 2000,
+  "wall_clock_s": 520.61,
+  "tokens_per_sec_train": 12167.9,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "arm2_ood_sym_dc": 99.2,
+    "arm2_ood_combos_dc": 84.0,
+    "arm2_neural_dc_gap": 19.2,
+    "arm2_rename_neural_eq": 99.5,
+    "arm2_wikir6_drift": 0.0312
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "verdict": "PARTIAL_INSPECT_METRICS",
+    "summary_json": "exp37c_fix_colab.json"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "experiment": "round15_1d_exp37cd_combined_colab",
+  "hardware": "NVIDIA L4",
+  "smoke_test": false,
+  "wall_clock_s": 1818.9,
+  "verdict_37c_fix": "PARTIAL_INSPECT_METRICS",
+  "verdict_37d_energy_f": "KILL_ENERGY_F_STANDARDIZE_ON_M3C",
+  "pass_bars_37d_star": {
+    "s2_2step_gain_ge_15_pts": false,
+    "s2_beats_s1_by_5_pts": false,
+    "rescue_on_s1_zero_ge_10_pct": false,
+    "s2_wikir6_drift_le_002": false
+  },
+  "next_step_base_model": "M3c (bounded_glu all blocks, low-variance 0.0083 BPB MDE)"
+}

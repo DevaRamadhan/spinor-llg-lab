@@ -1,0 +1,35 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_1d_colab",
+  "experiment": "exp37cd_combined_colab",
+  "env": "NVIDIA L4_smoke0",
+  "model": "M3cE_Step1_5a_Combined",
+  "seed": 42,
+  "params_neural": 8104699,
+  "params_q15_kb": 15829.49,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 384,
+  "K_train": 2,
+  "steps": 7100,
+  "wall_clock_s": 1818.9,
+  "tokens_per_sec_train": 12167.9,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "o1_parity_backbone_err": 6.2e-06,
+    "o1_parity_role_b_err": 5.72e-06,
+    "exp37c_verdict_pass": 0,
+    "energy_f_keep_hopfield": 0,
+    "star_rescue_pct": 2.0
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "next_step_base_model": "M3c (bounded_glu all blocks, low-variance 0.0083 BPB MDE)"
+  }
+}
