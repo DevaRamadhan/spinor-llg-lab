@@ -1,6 +1,6 @@
 # Spinor-LLG-Lab — Master Architecture & 5-Stage Roadmap (`Spinor v4` → `"Spinor-Neon"`)
 
-**Status:** Active North-Star Roadmap (Updated Dec 29, 2026 — **Round 15.1d Colab Audit CLOSED ✅ · Step 1.5a DONE · `M3c` Locked · 4 Clean-Room `v4` Math Checks Queued for Opus**)  
+**Status:** Active North-Star Roadmap (Updated Dec 30, 2026 — **Round 15.1e Opus R17 Cross-Audit CLOSED ✅ · Real `M3c-E` Probes Done · Turnkey `Step 1.5b` `2^3` Kit READY**)  
 **Canonical Repo:** `DevaRamadhan/spinor-llg-lab`  
 **Owner Mission:** Build a non-Transformer, zero-KV-cache, physics-native cybernetic research AI that reasons on compact 3D spinor manifolds ($S^2$ Bloch ball), offloads mutable factual & episodic memory to microsecond DDR5/NVMe (`CarbonBrain`), copies local & unbounded spans with strict $O(1)$ core state, improves itself continually via formal tool verification without forgetting, and scales cleanly to a multimodal, sparse-expert **"Spinor-Neon"** intelligence on consumer silicon.
 
@@ -48,15 +48,20 @@
 
 Follow this exact dependency order before launching Stage-2 multi-billion-token pretraining:
 
-1. **Step 1.5a — Settle Top Block (`Exp 37D`) & Verify `B` (`Exp 37C-fix`) *(DONE ✅ — Audited on Pure CPU)*:**
-   - Locked **`M3c`** (homogeneous `bounded_glu` / factorial FFN, Block-3 `TiedHopfieldFFN` retired), `Role-Centered B` (`0.30` Read-Dropout + learned gate + zero-`ID_k` prose bypass, step 0), `Canonical-ID_k` CAS, mechanical `<COMMIT_RES>`, and `>= 25%` multi-step SFT seed before STaR.
-   - **Queued for Clean-Room Opus Math Check Before Launching Step 1.5b:** (1) Even+Odd Bilinear FFN $W_{\text{lin}} m + W_{\text{down}}((W_g m)\odot(W_u m))$ vs `bounded_glu` (pure $\mathbb{Z}_2$-even, $J(0)=0$) and `SwiGLU` (`19.14 dB` vs `15.60/15.64 dB` `Dual-D₄ PC` SNR verified numerically); (2) smooth `SL(2, C)` rapidity ceiling $a_{\max} \in [0.85, 1.1]$ ($\kappa = 5.5\text{–}9.0\times$ vs `162,754×` at hardcoded `a_max = 6.0`); (3) `Muon` wide-matrix scaling (`Moonlight` `0.2 sqrt(max)` = `1.00×` WD equilibrium ratio vs `v3.2` `2.67×` and Jordan `1.63×`); (4) `Prelude–Core–Coda` loop quench for `Step 1.5d`.
-2. **Step 1.5b — `8M` Non-Embedding-Matched $2^3$ Factorial Screen (`16` Runs × `160M` Tokens, $r = 2$ Seeds, on `M3c`):**
-   - Match **non-embedding parameters** (`~4.88M` backbone params, e.g. `L=4, H=128, d=384` vs `L=12, H=72, d=216`) so embedding share (`39%` vs `25%`) never biases depth:
-     * **Factor A (Depth + Depth-Wise Geodesic Zeeman/`AttnRes`):** `L = 4` vs `L = 12` (pending Opus decision on smooth `a_max` ceiling).
-     * **Factor B (FFN):** `bounded_glu` (`3.7 d²`) vs `SwiGLU` (`6–8 d²`) — or **Even+Odd Bilinear FFN** if endorsed by Opus — measuring `10%`-tail `Dual-D₄ PC` STE QAT on **every** run under fair rectangular `Muon` scaling.
-     * **Factor C (Local Copy Window):** `0` window layers vs `1` `W = 512` (`d_kv = 96–128`, `192–256 KB` fixed ring) Overdamped-LLG/Hopfield softmax layer at block `L // 2`.
-   - Select by **winning cell** (preserving interactions), measuring BF16/`Dual-D₄` QAT BPB, `% seeds >= 90%` on `4× S₃`, `4× KV`, and exact `256`-tok copy (`>= 99%`, `<= +0.005` BPB tax, `<= 15%` speed cost).
+1. **Step 1.5a — Settle Top Block (`Exp 37D`), Verify `B` (`Exp 37C-fix`) & Cross-Audit Opus R17 (`Round 15.1e`) *(DONE ✅ — Audited on Pure CPU)*:**
+   - Locked **`M3c`** (homogeneous `bounded_glu` / `cbglu` factorial FFN, Block-3 `TiedHopfieldFFN` retired), `Role-Centered B` (`0.30` Read-Dropout + learned gate + zero-`ID_k` prose bypass, step 0), `Canonical-ID_k` CAS, mechanical `<COMMIT_RES>`, and `>= 25%` multi-step SFT seed before STaR.
+   - **Opus Round-17 Clean-Room Cross-Audit + Real Trained `8M` Probes (`audit_round15_1e_opus_r17.json`, `VALID=True`):**
+     * **Constant-head bias proxies (`||E[s_half_h]||_2 > 0.70`):** Embed `0` heads (max `0.2526`); `m3ce_base_s42` spent **`9` `bGLU` heads** (B1: `6`, max `0.8319` h95; B2: `3`, max `0.8026` h110) and `arm2_fix_s42` spent **`10` heads** (max `0.8602`) → strongly justifies testing `cbglu` (0-init step-0 exact identity `0.0`, grad err `8.88e-16`).
+     * **Saturation & `W_down` norms:** `max |z| > 2.0` = **`1.898%`** (base) / **`3.035%`** (`arm2_fix`) `<< 10%` → **`f_eo` deferred**; dead `W_down` cols (`< 10% med`) = **`0.00%`** (`min/med = 0.8895 / 0.9125`) → **column floor deferred**.
+     * **Rapidity & Jacobian gain:** `a` medians `0.088–0.555`, p95 `0.330–1.584`, **outlier spikes `max(a) = 4.4144 / 5.1138`** → smooth cap `a = 1.2 * tanh(u / 1.2)` (conformal isotropy err `3.33e-15`, grad err `2.76e-16`); `chi_per_tick = -0.0307` (base) / `-0.0196` (`arm2_fix`); `Exp 36B-2b` `L=12` (`24` ticks) `worst_pert_lyap = -0.0115/blk` → `approx_chi = -0.0025/tick` (`|chi| <= 0.05`).
+     * **`Muon` `RMS->RMS` invariance:** `NS_5` equilibrium under `sqrt(d_out/d_in)` matches identically across `d=96` (`5.555 / 5.509 / 5.553`) and `d=192` (`5.562 / 5.560 / 5.549`) → **keep `V32HybridMuonAdamW` unchanged**.
+     * **Fused core & `DP2` parity:** Fused `ext=0` fixed-point spread across `(a, b, lam)` = **`4.24e-12`** (`4.23e-12` vs mean-field) vs sequential `sp->loc` **`0.3211`**; repeated `beta=1.9` oscillates `[1.9, 0.19, 1.729, 0.3439, 1.5905, 0.4686]` (explaining `Exp 36B-2` `K=1->2` `4× S₃` drops: `M0` `60.75%→44.85%`, `M3` fixed `39.1%→19.7%`).
+2. **Step 1.5b — `8M` Non-Embedding-Matched $2^3$ Factorial Screen *(TURNKEY KIT READY — `16` Runs, `r = 2` Seeds, `<= 0.39%` Spread)*:**
+   - Runner: `cloud_lab/colab/run_step1_5b_8m_factorial.py` + `step1_5b_8m_factorial_colab.ipynb` (non-embed **`4.867M–4.888M`**, `V32HybridMuonAdamW` unchanged, **smooth cap `a = 1.2 * tanh(u / 1.2)` in ALL 8 cells**, `10%`-tail `Dual-D₄ PC` STE QAT, all 5 R17 diagnostic probes logged per run):
+     * **Factor A (`depth`):** `L4` (`L=4, H=128, d=384, ne=48, nd=80, dff=376/712`) vs `L12` (`L=12, H=72, d=216, ne=24, nd=48, dff=224/280`).
+     * **Factor B (`ffn`):** `bglu` vs centred-bias **`cbglu`** (0-init biases on AdamW `wd=0`; `SwiGLU` dropped, `f_eo` deferred unless `sat|z|>2 > 10%`).
+     * **Factor C (`window`):** `win0` vs `win1` (`1` `W=512` `256.0 KiB` BF16 shared-KV ring at block `L // 2`).
+   - **Opus R17 Decision Gates:** Keep `cbglu` iff `main_B <= -0.012` BPB or `|int_AB| >= 0.012`; `L12` depth signal genuine iff `|chi| <= 0.05` (confounded if `> 0.10`); `W_down` col floor only if dead `> 5%`; trigger `f_eo` later only if `sat|z|>2 > 10%`. Measure BF16/`0-QAT`/`10%-QAT` BPB, `% seeds >= 90%` on `4× S₃`, `4× KV`, and in-window `256`-tok-distance span copy (`T_seq = 512`).
 3. **Step 1.5c — `24M` Confirmation, Flat-Baseline Scaling Gate, `Spinor-μP` `v4` Check & Copy/Length Suite (`3` Seeds):**
    - Run **Best Cell + Runner-Up + Base `M3c` + Tuned `24M` Flat Gated DeltaNet (`RMSNorm + SwiGLU + 10%-QAT`)** at `24M` (`3` seeds). *Scaling Gate:* if `Spinor v4`'s lead over Flat DeltaNet at `24M` drops below half the `8M` gap (`< 0.040` BPB), run a `48M` pair before `150M`.
    - **Re-verify `Spinor-μP` on `v4`:** Coordinate check + LR sweep across 2 widths (`optimal LR shift < 2×`).
@@ -64,7 +69,7 @@ Follow this exact dependency order before launching Stage-2 multi-billion-token 
    - **3-Tier Copy & `8×–32×` (`16K–64K`) Streaming Length Suite:** Verify `<COPY>` `16`-tok anchor pointer (`>= 99.5%` exact copy at any distance up to `50K` tok) and flat BPB/state norms out to `16K–64K` tokens.
 4. **Step 1.5d — Growth Gate, Loop Quench, Frozen Format & Unified `Spinor v4` Live Engine:**
    - **Growth vs. Scratch Gate (`8M → 24M` vs `24M` scratch, `480M` tok, 3 seeds, symmetry-broken polar init):** Use expansion for `48M → 150M` **iff** transfer $\gamma \ge 0.33$ and $\Delta \le +0.003$ BPB; else train `150M` from scratch.
-   - **Loop Quench (`Prelude–Core–Coda` Huginn-style per Geiping et al. 2025):** Last-20% detached pre-loops `r_pre ~ U{0..4}` + `2` BPTT ticks pinned to post-prelude anchor `s_pre` (untied Coda before tied readout, zero intermediate CE) + D'Alembert `eq2` + `q90(tau_2/tau_1)` auto-halt calibration.
+   - **Loop Quench (`Prelude–Core–Coda` Huginn-style, Opus R17 Q4-Locked):** `Prelude -> Fused-Field Core (H = f(m) + R_pre(m) + zeta_core * s_pre, ext_core = 0, READ-ONLY DP2, zeta_core ~ |f|) -> Untied Coda (a_max = 1.2–1.5, single DP2 write) -> Tied Readout`, with `r_pre ~ U{0..4}` detached + `2` BPTT ticks from step 0 and zero intermediate CE + D'Alembert `eq2` + `q90(tau_2/tau_1)` auto-halt calibration.
    - **Freeze Stage-2 Format & `CarbonKeyEncoder v1`:** Single-digit + indentation BPE tokenizer with `64` `<ID_k>`, `<NAME>`, `<CALL_SYMPY>`, `<RES_SYMPY>`, `<COMMIT_RES>`, `<COPY>`, `[CURRENT]/[SUPERSEDED]`, `<RET_ON>/<RET_OFF>`, `<IMG_PATCH>/<AUD_FRAME>`, plus `~256` spare special tokens; freeze immutable versioned **`CarbonKeyEncoder v1`** (`132 B` Key-A + `32 B` Key-B) and exact **`1-bit/doc` tombstone bitmap**.
    - **Unified `gpu_lab/spinor_v4_engine.py` (+ `Exp 37E` 50-Cycle Lifelong Stream):** Consolidate the 4 `v4` model files, port fused `O(1)` streaming Triton decode (`DeltaProduct-2` + `SL(2, C)` Gibbs + Triton-fused `B` + optional `W = 512` ring + Per-Channel `Dual-D₄` GEMV), and validate `50` wake–sleep cycles (`Exp 37E` — non-blocking for Stage-2 pretrain).
 
@@ -109,7 +114,7 @@ Follow this exact dependency order before launching Stage-2 multi-billion-token 
 | **1A *(DONE ✅)*** | `Spinor-48M v3.2` Brain-OS v1.0 | `23.23 MB` (`D₄` PC) | `0/5 ALL GREEN` + `100%` WSP + `CarbonBrain v5.4` (`90.6%` 4-domain Key-B) + `FreeEnergyController` |
 | **1B *(DONE ✅)*** | `Spinor-8M v4` + Alpha/`B` | `3.90 MB` (`D₄` PC) | `-0.089 BPB` vs fair Flat DeltaNet + **`99.2%` `OOD-Sym(600)`**, **`84.0%` `OOD-Combos(600)` DC**, **`+0.0000` wrapper leak** |
 | **1.5a *(DONE ✅)*** | `Exp 37C-fix` + `Exp 37D` (L4) | `3.90 MB` (`D₄` PC) | `3/3` receipts valid · **Retired `TiedHopfield` (locked `M3c`)** · `0/1,400` $\rho>0.62$ · `S2` `+8.2 pts` 1-step retention |
-| **1.5b–d *(ACTIVE)*** | `8M` $2^3$ Factorial → `24M` Gate | `~4–12 MB` (`D₄` PC) | Opus 4-check → $2^3$ screen (`M3c`, `n=3`) + `24M` Flat gate + `v4` `μP` + `<COPY>`/`16K–64K` + `Prelude–Core–Coda` |
+| **1.5b–d *(ACTIVE)*** | `8M` $2^3$ Factorial → `24M` Gate | `~4–12 MB` (`D₄` PC) | **R17 audit ✅ · Turnkey `1.5b` kit READY (`0.386%` spread)** → `24M` Flat gate + `v4` `μP` + `<COPY>`/`16K–64K` + `Prelude–Core–Coda` |
 | **2 *(NEXT)*** | `Spinor-150M v4` (`2B–5B` tok) | `~42–75 MB` (`E₈`/`D₄`) | Curated-`1M` `RETRO` (`40% <RET_OFF>`, frozen `CarbonKeyEncoder v1`) + Dual-Mode Bound Lexer + `>=25%` 2-step SFT |
 | **3** | `Spinor-500M v4` Specialist | `~140 MB` (`E₈` QAT) | Lean 4 (`Riemann-8K`) + SymPy + Physics/Neuro/Code + `MTP-2` (`>=500M`) + offline **REM cross-domain discovery** |
 | **4** | `Spinor-500M v4` Unified Senses | `~150 MB` (`E₈` QAT) | Encoder-free native `(S^2)^H` vision (`48×48` patches) + audio (`16 kHz`) in one $O(1)$ stream |
