@@ -3635,18 +3635,82 @@ def calibrate_flat_lr_at_t1024(
     }
 
 
+def compute_run_config_hash(
+    script_path: str, tok_path: str, meta: Dict[str, Any],
+    tr_mm: np.ndarray, val_sets: Dict[str, Any], val_32k_arr: np.ndarray,
+    tier: str, eff_B: int, T_seq: int, smoke_test: bool, corpus_seed: int = 15399,
+) -> str:
+    """Portable 16-hex SHA-256 fingerprint of code, tokenizer, training geometry, data-order seed, and exact corpus splits.
+    Excludes machine-local paths, wall-clock build_time_s, and fast_rust_tokenizer flags so identical splits match across Colab & Local PC."""
+    h = hashlib.sha256()
+    for p in (script_path, tok_path):
+        with open(p, "rb") as f:
+            h.update(f.read())
+    portable_meta = {
+        "tier": str(tier), "eff_B": int(eff_B), "T_seq": int(T_seq),
+        "smoke_test": bool(smoke_test), "corpus_seed": int(corpus_seed),
+        "n_train_mixed_tokens": int(len(tr_mm)), "n_val_32k_stream": int(len(val_32k_arr)),
+        "wiki": meta.get("wiki", {}), "code": meta.get("code", {}), "math": meta.get("math", {}),
+        "unique_tokens_by_domain": meta.get("unique_tokens_by_domain", {}),
+    }
+    h.update(json.dumps(portable_meta, sort_keys=True).encode("utf-8"))
+    h.update(np.asarray(tr_mm[:4096], dtype=np.uint16).tobytes())
+    h.update(np.asarray(tr_mm[-4096:], dtype=np.uint16).tobytes())
+    h.update(np.asarray(val_32k_arr[:4096], dtype=np.uint16).tobytes())
+    for dm in ("wiki", "code", "math"):
+        if dm in val_sets:
+            h.update(val_sets[dm][0].detach().cpu().numpy().astype(np.int32).tobytes())
+    return h.hexdigest()[:16]
+
+
 def evaluate_opus_r19_scaling_gate(
     s2_runs: List[Dict[str, Any]], s2_sum: Dict[str, Any], s1_runs: List[Dict[str, Any]],
     matched_branch_key: str, half_branch_key: str, full_steps: int,
     s3_res: Optional[Dict[str, Any]] = None,
     flat_cal_info: Optional[Dict[str, Any]] = None,
     smoke_test: bool = False,
+    expected_flat_lr_mult: Optional[float] = None,
+    expected_config_hash: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Pre-registered hole-free Opus R19 + R20 150M Power-Law Scaling Gate + Streaming + Fairness Guards.
-    FAIL-CLOSED: zero hard-coded d8 fallback, requires paired Suite 1 d8_matched, Suite 3 Flat muP pass,
+    """Pre-registered hole-free Opus R19 + R20 + R21 150M Power-Law Scaling Gate + Streaming + Fairness Guards.
+    FAIL-CLOSED: zero hard-coded d8 fallback, asserts LR-mult & code/corpus-split hash consistency across
+    merged receipts, requires Spinor & Flat 32K stream receipts, Suite 1 d8_matched, Suite 3 Flat muP pass,
     and interior Flat LR bracket before emitting GREEN_LIGHT_150M."""
     sp_rs = sorted([r for r in s2_runs if r["arm_id"] == "Spinor_24M_L4_win1_sink"], key=lambda x: x["seed"])
     fl_rs = sorted([r for r in s2_runs if r["arm_id"] == "FlatGDN_24M_DP2_win1_sink"], key=lambda x: x["seed"])
+    sp8 = {r["seed"]: r for r in s1_runs if r["arm_id"] == "Spinor_8M_L4_win1_sink"}
+    fl8 = {r["seed"]: r for r in s1_runs if r["arm_id"] == "FlatGDN_8M_DP2_win1_sink"}
+
+    # Opus R21 #1: Assert LR-multiplier & code/corpus-split hash consistency across merged receipts
+    if flat_cal_info is not None and "locked_lr_mult" in flat_cal_info:
+        locked_m = float(flat_cal_info["locked_lr_mult"])
+        if expected_flat_lr_mult is not None and expected_flat_lr_mult > 0.0:
+            assert abs(float(expected_flat_lr_mult) - locked_m) <= 1e-4, (
+                f"FAIL-CLOSED (Opus R21 #1): expected_flat_lr_mult={expected_flat_lr_mult} != bracket locked_lr_mult={locked_m}"
+            )
+        for r in fl_rs:
+            if "lr_mult" in r:
+                assert abs(float(r["lr_mult"]) - locked_m) <= 1e-4, (
+                    f"FAIL-CLOSED (Opus R21 #1): Suite 2 FlatGDN s{r['seed']} lr_mult={r['lr_mult']} != bracket locked_lr_mult={locked_m}"
+                )
+        for r in fl8.values():
+            if "lr_mult" in r:
+                assert abs(float(r["lr_mult"]) - locked_m) <= 1e-4, (
+                    f"FAIL-CLOSED (Opus R21 #1): Suite 1 FlatGDN s{r['seed']} lr_mult={r['lr_mult']} != bracket locked_lr_mult={locked_m}"
+                )
+    seen_hashes: Dict[str, str] = {}
+    if expected_config_hash:
+        seen_hashes["current"] = str(expected_config_hash)
+    if flat_cal_info and flat_cal_info.get("run_config_hash"):
+        seen_hashes["flat_lr_bracket"] = str(flat_cal_info["run_config_hash"])
+    if s3_res and s3_res.get("run_config_hash"):
+        seen_hashes["suite_3"] = str(s3_res["run_config_hash"])
+    for tag, grp in (("s2_sp", sp_rs), ("s2_fl", fl_rs), ("s1_sp", list(sp8.values())), ("s1_fl", list(fl8.values()))):
+        for r in grp:
+            if r.get("run_config_hash"):
+                seen_hashes[f"{tag}_s{r['seed']}"] = str(r["run_config_hash"])
+    assert len(set(seen_hashes.values())) <= 1, f"FAIL-CLOSED (Opus R21 #1): run_config_hash mismatch across receipts: {seen_hashes}"
+
     fl_by_sd = {r["seed"]: r for r in fl_rs}
     paired_d4 = [round(r["qat_swa_d4"] - fl_by_sd[r["seed"]]["qat_swa_d4"], 4) for r in sp_rs if r["seed"] in fl_by_sd]
     paired_bf16 = [round(r["qat_swa_bf16"] - fl_by_sd[r["seed"]]["qat_swa_bf16"], 4) for r in sp_rs if r["seed"] in fl_by_sd]
@@ -3670,8 +3734,6 @@ def evaluate_opus_r19_scaling_gate(
     d24_bf16 = float(np.mean(paired_bf16))
 
     # Matched-horizon 8M gap d8_matched from Suite 1 exact matched branch — FAIL-CLOSED if missing (Opus R20 Blocker #1)
-    sp8 = {r["seed"]: r for r in s1_runs if r["arm_id"] == "Spinor_8M_L4_win1_sink"}
-    fl8 = {r["seed"]: r for r in s1_runs if r["arm_id"] == "FlatGDN_8M_DP2_win1_sink"}
     d8_pairs = []
     for sd_k in sorted(set(sp8.keys()) & set(fl8.keys())):
         sb = sp8[sd_k].get("branches", {}).get(matched_branch_key, {})
@@ -3680,7 +3742,7 @@ def evaluate_opus_r19_scaling_gate(
             d8_pairs.append(sb["qat_swa_d4"] - fb["qat_swa_d4"])
 
     # Guards: (1) BF16 sign, (2) >=2/3 domains negative & no single domain >85%, (3) horizon trend >= 0.80x half,
-    # (4) 32K stream gate, (5) Suite 3 Flat muP pass, (6) Flat LR interior bracket (Opus R20 Blocker #4)
+    # (4) 32K stream gate (both Spinor & Flat required; Opus R21 #2), (5) Suite 3 Flat muP pass, (6) Flat LR interior bracket
     dom_diffs: Dict[str, float] = {}
     for dm in ("wiki", "code", "math"):
         vals = [r["qat_swa_by_dom"][dm] - fl_by_sd[r["seed"]]["qat_swa_by_dom"][dm] for r in sp_rs if r["seed"] in fl_by_sd and dm in r.get("qat_swa_by_dom", {})]
@@ -3700,10 +3762,17 @@ def evaluate_opus_r19_scaling_gate(
     trend_guard_ok = (abs(d24) >= 0.80 * abs(d24_half)) if d24_half < 0.0 else (d24 < 0.0)
     bf16_guard_ok = (d24_bf16 < 0.0)
 
-    sp_stream_ok = all(bool(r["stream_32k"]["stream_gate_pass"]) for r in sp_rs if r.get("stream_32k"))
-    sp_worst_cmr = max((float(r["stream_32k"]["max_carry_minus_reset_bpb"]) for r in sp_rs if r.get("stream_32k")), default=0.0)
-    fl_worst_cmr = max((float(r["stream_32k"]["max_carry_minus_reset_bpb"]) for r in fl_rs if r.get("stream_32k")), default=0.0)
-    stream_guard_ok = sp_stream_ok and (sp_worst_cmr <= fl_worst_cmr + 0.010)
+    # Opus R21 #2: Missing Spinor or Flat 32K stream receipts MUST fail closed to PENDING_FAIRNESS_RECEIPTS (never default 0.0!)
+    sp_stream_present = bool(sp_rs) and all(bool(r.get("stream_32k")) for r in sp_rs)
+    fl_stream_present = bool(fl_rs) and all(bool(r.get("stream_32k")) for r in fl_rs)
+    stream_receipts_present = sp_stream_present and fl_stream_present
+    if stream_receipts_present:
+        sp_stream_ok = all(bool(r["stream_32k"]["stream_gate_pass"]) for r in sp_rs)
+        sp_worst_cmr = max(float(r["stream_32k"]["max_carry_minus_reset_bpb"]) for r in sp_rs)
+        fl_worst_cmr = max(float(r["stream_32k"]["max_carry_minus_reset_bpb"]) for r in fl_rs)
+        stream_guard_ok = sp_stream_ok and (sp_worst_cmr <= fl_worst_cmr + 0.010)
+    else:
+        stream_guard_ok = False
 
     s3_flat_present = (s3_res is not None) and ("flat_max_shift_ratio" in s3_res)
     s3_flat_ok = bool(s3_flat_present and float(s3_res["flat_max_shift_ratio"]) < 2.0)
@@ -3739,7 +3808,9 @@ def evaluate_opus_r19_scaling_gate(
             downgrade_reasons.append("single_domain_concentration")
         if not trend_guard_ok:
             downgrade_reasons.append("horizon_gap_shrinking_fast")
-        if not stream_guard_ok:
+        if not stream_receipts_present:
+            downgrade_reasons.append("pending_stream_32k_receipts")
+        elif not stream_guard_ok:
             downgrade_reasons.append("stream_32k_gate_failed")
         if not s3_flat_present:
             downgrade_reasons.append("pending_suite3_flat_mup_receipt")
@@ -3845,9 +3916,13 @@ def main() -> None:
         "math": _mk_val("val_math_ids.bin", meta["math"]["val_bpt"]),
     }
 
+    run_cfg_hash = compute_run_config_hash(
+        os.path.abspath(__file__), tok_path, meta, tr_mm, val_sets, val_32k_arr,
+        args.tier, eff_B, T_seq, args.smoke_test, corpus_seed=15399,
+    )
     payload: Dict[str, Any] = {
         "experiment": "step1_5c_v2_long_horizon_and_24m_crucible",
-        "tier": args.tier, "suites_requested": sorted(suites),
+        "tier": args.tier, "suites_requested": sorted(suites), "run_config_hash": run_cfg_hash,
         "hardware_info": hw, "corpus_meta": meta, "invariants": invariants, "smoke_test": bool(args.smoke_test),
     }
 
@@ -3879,8 +3954,17 @@ def main() -> None:
     s1_branch_h = (4,) if args.smoke_test else ((1368,) if args.tier == "hard" else (2186,))
     matched_bkey = str(s1_branch_h[0])
 
-    # Opus R20 Blocker #1 (FAIL-CLOSED): NO 600-step standalone bracket fallback!
+    # Opus R20 Blocker #1 + R21 #1 (FAIL-CLOSED): NO 600-step standalone bracket fallback; assert LR & hash match!
     flat_cal_info = _load_prog("flat_lr_bracket.json", allow_without_resume=bool(args.merge_dir))
+    if flat_cal_info is not None:
+        if flat_cal_info.get("run_config_hash"):
+            assert flat_cal_info["run_config_hash"] == run_cfg_hash, (
+                f"FAIL-CLOSED (Opus R21 #1): flat_lr_bracket.json run_config_hash={flat_cal_info['run_config_hash']} != current {run_cfg_hash}"
+            )
+        if args.flat_lr_mult > 0.0 and "locked_lr_mult" in flat_cal_info:
+            assert abs(float(args.flat_lr_mult) - float(flat_cal_info["locked_lr_mult"])) <= 1e-4, (
+                f"FAIL-CLOSED (Opus R21 #1): --flat-lr-mult={args.flat_lr_mult} != flat_lr_bracket.json locked_lr_mult={flat_cal_info['locked_lr_mult']}"
+            )
     flat_cal_mult = float(args.flat_lr_mult) if args.flat_lr_mult > 0.0 else (float(flat_cal_info["locked_lr_mult"]) if flat_cal_info else 0.0)
     if args.flat_lr_mult <= 0.0:
         if 1 in suites:
@@ -3893,6 +3977,9 @@ def main() -> None:
                     args.out_dir, args.mirror_dir, args.ckpt_every, args.smoke_test,
                     save_win_ckpt_to=(s1_fl_ckpt_tmp if (5 in suites) else ""),
                 )
+                flat_cal_info["run_config_hash"] = run_cfg_hash
+                if "winning_s42_run" in flat_cal_info:
+                    flat_cal_info["winning_s42_run"]["run_config_hash"] = run_cfg_hash
                 _atomic_write_json(os.path.join(args.out_dir, "flat_lr_bracket.json"), flat_cal_info)
                 _mirror_file(os.path.join(args.out_dir, "flat_lr_bracket.json"), args.mirror_dir)
             flat_cal_mult = float(flat_cal_info["locked_lr_mult"])
@@ -3937,6 +4024,7 @@ def main() -> None:
             and matched_bkey in flat_cal_info["winning_s42_run"].get("branches", {})
         ):
             r_reuse = dict(flat_cal_info["winning_s42_run"])
+            r_reuse["run_config_hash"] = run_cfg_hash
             s1_runs.append(r_reuse); done1.add(("FlatGDN_8M_DP2_win1_sink", 42))
             _atomic_write_json(os.path.join(args.out_dir, "suite1_progress.json"), s1_runs)
             _mirror_file(os.path.join(args.out_dir, "suite1_progress.json"), args.mirror_dir)
@@ -3956,6 +4044,7 @@ def main() -> None:
                     st_n, eff_B, micro_B8, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
                     args.smoke_test, save_ckpt_to=sv, branch_horizons=br_h,
                 )
+                r["run_config_hash"] = run_cfg_hash
                 s1_runs.append(r); done1.add((aid, sd))
                 _atomic_write_json(os.path.join(args.out_dir, "suite1_progress.json"), s1_runs)
                 _mirror_file(os.path.join(args.out_dir, "suite1_progress.json"), args.mirror_dir)
@@ -3990,6 +4079,7 @@ def main() -> None:
         s3_res = _load_prog("suite3_results.json")
         if s3_res is None:
             s3_res = run_suite_3_mup(device, amp_ctx, scaler, tr_gpu_i16, val_sets, args.smoke_test, flat_cal_mult=flat_cal_mult)
+            s3_res["run_config_hash"] = run_cfg_hash
             _atomic_write_json(os.path.join(args.out_dir, "suite3_results.json"), s3_res)
             _mirror_file(os.path.join(args.out_dir, "suite3_results.json"), args.mirror_dir)
         payload["suite_3"] = s3_res
@@ -4000,7 +4090,28 @@ def main() -> None:
             s1_runs = _load_prog("suite1_progress.json", allow_without_resume=True) or []
         if s3_res is None:
             s3_res = _load_prog("suite3_results.json", allow_without_resume=True)
-        print(f"\n=== SUITE 2: 24M Scaling (spinor_only={args.spinor_only_24m}, Flat LR mult={flat_cal_mult}x) + Branched Quenches + 32K Carry-vs-Reset ===", flush=True)
+        s2_runs = _load_prog("suite2_progress.json") or []
+        # Opus R21 #1 Phase-2 start assertions: verify code/corpus hash & Suite-1 Flat LR multiplier BEFORE training Flat 24M!
+        if s3_res is not None and s3_res.get("run_config_hash"):
+            assert s3_res["run_config_hash"] == run_cfg_hash, (
+                f"FAIL-CLOSED (Opus R21 #1): suite3_results.json run_config_hash={s3_res['run_config_hash']} != current {run_cfg_hash}"
+            )
+        for rr in s1_runs:
+            if rr.get("run_config_hash"):
+                assert rr["run_config_hash"] == run_cfg_hash, (
+                    f"FAIL-CLOSED (Opus R21 #1): suite1 {rr['arm_id']} s{rr['seed']} run_config_hash={rr['run_config_hash']} != current {run_cfg_hash}"
+                )
+            if (not args.spinor_only_24m) and flat_cal_mult > 0.0 and rr.get("arm_id") == "FlatGDN_8M_DP2_win1_sink" and "lr_mult" in rr:
+                assert abs(float(rr["lr_mult"]) - float(flat_cal_mult)) <= 1e-4, (
+                    f"FAIL-CLOSED (Opus R21 #1): suite1 FlatGDN s{rr['seed']} lr_mult={rr['lr_mult']} != Phase-2 flat_lr_mult={flat_cal_mult}"
+                )
+        for rr in s2_runs:
+            if rr.get("run_config_hash"):
+                assert rr["run_config_hash"] == run_cfg_hash, (
+                    f"FAIL-CLOSED (Opus R21 #1): suite2 {rr['arm_id']} s{rr['seed']} run_config_hash={rr['run_config_hash']} != current {run_cfg_hash}"
+                )
+
+        print(f"\n=== SUITE 2: 24M Scaling (spinor_only={args.spinor_only_24m}, Flat LR mult={flat_cal_mult}x, cfg={run_cfg_hash}) + Branched Quenches + 32K Carry-vs-Reset ===", flush=True)
         specs24 = build_24m_specs(smoke_test=args.smoke_test)
         specs24["FlatGDN_24M_DP2_win1_sink"]["calibrated_lr_mult"] = flat_cal_mult
         s24_st = 6 if args.smoke_test else (5000 if args.tier == "hard" else 8000)
@@ -4010,7 +4121,6 @@ def main() -> None:
         arms24 = ["Spinor_24M_L4_win1_sink"] if args.spinor_only_24m else ["Spinor_24M_L4_win1_sink", "FlatGDN_24M_DP2_win1_sink"]
         if args.tier == "extreme":
             arms24.append("Spinor_24M_L8_depth_mup_win1_sink")
-        s2_runs = _load_prog("suite2_progress.json") or []
         done2 = {(r["arm_id"], int(r["seed"])) for r in s2_runs}
         for sd in s24_sds:
             for aid in arms24:
@@ -4021,6 +4131,7 @@ def main() -> None:
                     s24_st, eff_B, micro_B24, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
                     args.smoke_test, val_32k_arr=val_32k_arr, branch_horizons=s2_branches,
                 )
+                r["run_config_hash"] = run_cfg_hash
                 s2_runs.append(r); done2.add((aid, sd))
                 _atomic_write_json(os.path.join(args.out_dir, "suite2_progress.json"), s2_runs)
                 _mirror_file(os.path.join(args.out_dir, "suite2_progress.json"), args.mirror_dir)
@@ -4044,6 +4155,7 @@ def main() -> None:
                                 s24_st, eff_B, micro_B24, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
                                 args.smoke_test, val_32k_arr=val_32k_arr, branch_horizons=s2_branches,
                             )
+                            r["run_config_hash"] = run_cfg_hash
                             s2_runs.append(r); done2.add((aid, 44))
                             _atomic_write_json(os.path.join(args.out_dir, "suite2_progress.json"), s2_runs)
                             _mirror_file(os.path.join(args.out_dir, "suite2_progress.json"), args.mirror_dir)
@@ -4062,14 +4174,16 @@ def main() -> None:
                 "branch_d4_means": br_means,
                 "qat_swa_bf16_mean": round(float(np.mean([r["qat_swa_bf16"] for r in rs])), 4),
                 "qat_swa_d4_mean": round(float(np.mean([r["qat_swa_d4"] for r in rs])), 4),
-                "stream_max_carry_minus_reset_bpb": max(float(r["stream_32k"]["max_carry_minus_reset_bpb"]) for r in rs if r.get("stream_32k")),
-                "stream_max_spinor_norm_err": max(float(r["stream_32k"]["max_spinor_norm_err"]) for r in rs if r.get("stream_32k")),
-                "stream_gate_all_pass": all(bool(r["stream_32k"]["stream_gate_pass"]) for r in rs if r.get("stream_32k")),
+                "stream_max_carry_minus_reset_bpb": max((float(r["stream_32k"]["max_carry_minus_reset_bpb"]) for r in rs if r.get("stream_32k")), default=None),
+                "stream_max_spinor_norm_err": max((float(r["stream_32k"]["max_spinor_norm_err"]) for r in rs if r.get("stream_32k")), default=None),
+                "stream_gate_all_pass": bool(rs) and all(bool(r["stream_32k"]["stream_gate_pass"]) for r in rs if r.get("stream_32k")) and all(bool(r.get("stream_32k")) for r in rs),
                 "tok_s_mean": round(float(np.mean([r["train_tok_s"] for r in rs])), 1),
             }
         gate = evaluate_opus_r19_scaling_gate(
             s2_runs, s2_sum, s1_runs, matched_bkey, half_bkey, s24_st,
             s3_res=s3_res, flat_cal_info=flat_cal_info, smoke_test=args.smoke_test,
+            expected_flat_lr_mult=(flat_cal_mult if (not args.spinor_only_24m) else None),
+            expected_config_hash=run_cfg_hash,
         )
         payload["suite_2"] = {
             "runs": s2_runs, "summary": s2_sum, "adaptive_seed3_triggered": adaptive_seed3_triggered,

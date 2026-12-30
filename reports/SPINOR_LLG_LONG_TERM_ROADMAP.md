@@ -1,6 +1,6 @@
 # Spinor-LLG-Lab — Master Architecture & 5-Stage Roadmap (`Spinor v4` → `"Spinor-Neon"`)
 
-**Status:** Active North-Star Roadmap (Updated Dec 30, 2026 — **Opus Round 20 Final Sign-Off GO ✅ · All 4 Pre-Launch Blockers Closed · `Crucible v2` (`5` Suites, `11/11` Invariants, Fail-Closed `d150_pred` Gate) Cleared to Launch**)  
+**Status:** Active North-Star Roadmap (Updated Dec 30, 2026 — **Opus Round 21 Final Sign-Off GO ✅ · All R20/R21 Blockers & Merge/Stream Loopholes Closed · `Crucible v2` (`5` Suites, `11/11` Invariants, Fail-Closed `d150_pred` Gate) Cleared to Launch**)  
 **Canonical Repo:** `DevaRamadhan/spinor-llg-lab`  
 **Owner Mission:** Build a non-Transformer, zero-KV-cache, physics-native cybernetic research AI that reasons on compact 3D spinor manifolds ($S^2$ Bloch ball), offloads mutable factual & episodic memory to microsecond DDR5/NVMe (`CarbonBrain`), copies local & unbounded spans with strict $O(1)$ core state, improves itself continually via formal tool verification without forgetting, and scales cleanly to a multimodal, sparse-expert **"Spinor-Neon"** intelligence on consumer silicon.
 
