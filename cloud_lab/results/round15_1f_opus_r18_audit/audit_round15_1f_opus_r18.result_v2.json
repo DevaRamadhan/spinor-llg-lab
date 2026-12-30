@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round15_1f_opus_r18_audit",
+  "experiment": "opus_r18_cross_audit_and_3_upgrades",
+  "env": "pure_cpu_verification",
+  "model": "L4_win1_sink_vs_L8_depth_mup",
+  "seed": 42,
+  "params_neural": 8025864,
+  "params_q15_kb": 15675.52,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 4.58,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "outlier_cleaned_l4_eff_B_0qat",
+    "val_1x": -0.0004,
+    "s43_outlier_z": 4.42,
+    "l4_int_bc_0qat_cleaned": 0.0029,
+    "l12_over_l4_a_med_ratio": 0.596,
+    "nc5_recall_n128": 0.648,
+    "nc10_recall_n128": 0.786,
+    "h80_opus_recall_n128": 0.984,
+    "l2norm_keys_only_max_dA": 0.0088699,
+    "four_arm_8m_spread_pct": 0.132
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "sink_kv_wrap_err": 4.47e-08,
+    "tied_ste_vs_ptq_err": 0.0,
+    "ro_only_ste_vs_ptq_err": 1.121889,
+    "dp2_gate_proj_has_bias": true,
+    "dp2_o_gate_has_bias": true,
+    "dp2_ewald_emit_has_bias": true
+  },
+  "checkpoint_path": null
+}
