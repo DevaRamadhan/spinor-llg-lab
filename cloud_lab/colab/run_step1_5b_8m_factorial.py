@@ -155,11 +155,29 @@ def configure_vm_max_power(device: torch.device) -> Dict[str, Any]:
     return info
 
 
+def _sanitize_json_obj(obj: Any) -> Any:
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, (np.floating,)):
+        v = float(obj)
+        return v if math.isfinite(v) else None
+    if isinstance(obj, (np.integer,)):
+        return int(obj)
+    if isinstance(obj, (np.bool_,)):
+        return bool(obj)
+    if isinstance(obj, dict):
+        return {k: _sanitize_json_obj(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_sanitize_json_obj(v) for v in obj]
+    return obj
+
+
 def _atomic_write_json(path: str, obj: Any) -> None:
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     tmp = f"{path}.tmp.{os.getpid()}"
+    clean = _sanitize_json_obj(obj)
     with open(tmp, "w", encoding="utf-8") as f:
-        json.dump(obj, f, indent=2)
+        json.dump(clean, f, indent=2, allow_nan=False)
         f.flush()
         os.fsync(f.fileno())
     os.replace(tmp, path)
@@ -209,13 +227,18 @@ class _FastTokWrapper:
         try:
             from tokenizers import Tokenizer
             t = Tokenizer.from_file(tok_path)
+            if hasattr(t, "compile") and not hasattr(t, "encode"):
+                t = t.compile()
             if hasattr(t, "encode") and hasattr(t, "encode_batch"):
                 self._rust_tok = t
         except Exception:
             self._rust_tok = None
         if self._rust_tok is None:
             self._fallback = CleanRoomTokenizerAdapter(tok_path)
-            self.eos_id = self._fallback.token_to_id("<END>") or self.eos_id
+            try:
+                self.eos_id = self._fallback.token_to_id("<END>") or self.eos_id
+            except Exception:
+                pass
 
     def encode_ids(self, txt: str) -> List[int]:
         if self._rust_tok is not None:
@@ -1793,11 +1816,21 @@ def verify_unit_invariants(device: torch.device) -> Dict[str, Any]:
     win_mod = SharedKVWindowGlialField(n_heads=H_t, window_size=W_t, n_qh=4, n_kvh=2, d_hd=8).to(device).eval()
     s_in = normalize_s2(torch.randn(B_t, T_t, H_t, 3, device=device))
     m_in = s_in * 0.7
-    with torch.no_grad():
-        par_out = win_mod(s_in, m_in)
-        rc = win_mod.init_ring_cache(B_t, device)
-        inc_outs = [win_mod.step_ring_token(s_in[:, t : t + 1], m_in[:, t : t + 1], rc) for t in range(T_t)]
-        inc_out = torch.cat(inc_outs, dim=1)
+    prev_tf32_mm = torch.backends.cuda.matmul.allow_tf32
+    prev_tf32_cd = torch.backends.cudnn.allow_tf32
+    if device.type == "cuda":
+        torch.backends.cuda.matmul.allow_tf32 = False
+        torch.backends.cudnn.allow_tf32 = False
+    try:
+        with torch.no_grad():
+            par_out = win_mod(s_in, m_in)
+            rc = win_mod.init_ring_cache(B_t, device)
+            inc_outs = [win_mod.step_ring_token(s_in[:, t : t + 1], m_in[:, t : t + 1], rc) for t in range(T_t)]
+            inc_out = torch.cat(inc_outs, dim=1)
+    finally:
+        if device.type == "cuda":
+            torch.backends.cuda.matmul.allow_tf32 = prev_tf32_mm
+            torch.backends.cudnn.allow_tf32 = prev_tf32_cd
     ring_err = float((par_out - inc_out).abs().max().item())
     assert ring_err < 1e-5, f"Ring wrap-around parity failed: {ring_err}"
 
@@ -2008,64 +2041,177 @@ def run_one_cell_seed(
     return rec
 
 
+def _is_finite_num(v: Any) -> bool:
+    if v is None or isinstance(v, bool):
+        return False
+    try:
+        return math.isfinite(float(v))
+    except (TypeError, ValueError):
+        return False
+
+
+def _safe_mean(vals: List[Any], ndigits: int = 4) -> Optional[float]:
+    if not vals or any(not _is_finite_num(v) for v in vals):
+        return None
+    return round(float(np.mean([float(v) for v in vals])), ndigits)
+
+
+def _safe_max(vals: List[Any], ndigits: int = 3) -> Optional[float]:
+    fin = [float(v) for v in vals if _is_finite_num(v)]
+    if not fin:
+        return None
+    return round(max(fin), ndigits)
+
+
 def analyze_factorial(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
     by_cell: Dict[str, List[Dict[str, Any]]] = {}
     for r in runs:
         by_cell.setdefault(r["cell_id"], []).append(r)
 
     cells: Dict[str, Dict[str, Any]] = {}
+    diverged_cells: List[str] = []
     for cid, rs in sorted(by_cell.items()):
-        s3s = [x["s3_4x_pct"] for x in rs]
+        s3s = [float(x["s3_4x_pct"]) for x in rs if _is_finite_num(x.get("s3_4x_pct"))]
+        bf16_m = _safe_mean([x.get("bf16_bpb") for x in rs], 4)
+        q0_m = _safe_mean([x.get("d4_pc_0qat_bpb") for x in rs], 4)
+        q10_m = _safe_mean([x.get("d4_pc_10qat_bpb") for x in rs], 4)
+        diverged = (bf16_m is None) or (q0_m is None) or (q10_m is None)
+        if diverged:
+            diverged_cells.append(cid)
+        chi_m = _safe_mean([x["probes"].get("chi_per_tick") for x in rs], 4)
+        gain_m = _safe_mean([x["probes"].get("jvp_total_gain") for x in rs], 4)
         cells[cid] = {
             "depth": rs[0]["depth"], "ffn": rs[0]["ffn"], "window": rs[0]["window"],
             "n_seeds": len(rs),
+            "diverged": bool(diverged),
             "params_non_embed": rs[0]["params_non_embed"],
-            "bf16_bpb_mean": round(float(np.mean([x["bf16_bpb"] for x in rs])), 4),
-            "d4_0qat_mean": round(float(np.mean([x["d4_pc_0qat_bpb"] for x in rs])), 4),
-            "d4_10qat_mean": round(float(np.mean([x["d4_pc_10qat_bpb"] for x in rs])), 4),
-            "train_tok_s_mean": round(float(np.mean([x["train_tok_s"] for x in rs])), 1),
-            "s3_4x_mean": round(float(np.mean(s3s)), 2),
-            "s3_4x_median": round(float(np.median(s3s)), 2),
-            "s3_4x_range": [round(min(s3s), 2), round(max(s3s), 2)],
-            "s3_pct_seeds_ge_90": round(100.0 * sum(1 for v in s3s if v >= 90.0) / max(1, len(s3s)), 1),
-            "kv_4x_mean": round(float(np.mean([x["kv_4x_pct"] for x in rs])), 2),
-            "copy_256_mean": round(float(np.mean([x["copy_256_pct"] for x in rs])), 2),
-            "chi_per_tick_mean": round(float(np.mean([x["probes"]["chi_per_tick"] for x in rs])), 4),
-            "const_heads_gt_070_mean": round(float(np.mean([x["probes"]["const_heads_gt_070"] for x in rs])), 1),
-            "ffn_sat_gt2_pct_max": round(max(x["probes"]["ffn_sat_gt2_pct"] for x in rs), 3),
-            "wdown_dead_10pct_max": round(max(x["probes"]["wdown_dead_10pct"] for x in rs), 3),
+            "bf16_bpb_mean": bf16_m,
+            "d4_0qat_mean": q0_m,
+            "d4_10qat_mean": q10_m,
+            "train_tok_s_mean": _safe_mean([x.get("train_tok_s") for x in rs], 1),
+            "s3_4x_mean": round(float(np.mean(s3s)), 2) if s3s else None,
+            "s3_4x_median": round(float(np.median(s3s)), 2) if s3s else None,
+            "s3_4x_range": [round(min(s3s), 2), round(max(s3s), 2)] if s3s else None,
+            "s3_pct_seeds_ge_90": round(100.0 * sum(1 for v in s3s if v >= 90.0) / max(1, len(s3s)), 1) if s3s else None,
+            "kv_4x_mean": _safe_mean([x.get("kv_4x_pct") for x in rs], 2),
+            "copy_256_mean": _safe_mean([x.get("copy_256_pct") for x in rs], 2),
+            "chi_per_tick_mean": chi_m,
+            "jvp_total_gain_mean": gain_m,
+            "const_heads_gt_070_mean": _safe_mean([x["probes"].get("const_heads_gt_070") for x in rs], 1),
+            "ffn_sat_gt2_pct_max": _safe_max([x["probes"].get("ffn_sat_gt2_pct") for x in rs], 3),
+            "wdown_dead_10pct_max": _safe_max([x["probes"].get("wdown_dead_10pct") for x in rs], 3),
         }
 
-    # Exact Yates/contrast main effects & interactions on d4_10qat_mean (negative = better BPB)
-    def _val(d, f, w):
-        return cells[f"{d}_{f}_{w}"]["d4_10qat_mean"]
+    def _get(d: str, f: str, w: str, key: str = "d4_10qat_mean") -> Optional[float]:
+        cid = f"{d}_{f}_{w}"
+        return cells[cid][key] if cid in cells else None
 
-    eff_A = float(np.mean([_val("L12", f, w) - _val("L4", f, w) for f in ("bglu", "cbglu") for w in ("win0", "win1")]))
-    eff_B = float(np.mean([_val(d, "cbglu", w) - _val(d, "bglu", w) for d in ("L4", "L12") for w in ("win0", "win1")]))
-    eff_C = float(np.mean([_val(d, f, "win1") - _val(d, f, "win0") for d in ("L4", "L12") for f in ("bglu", "cbglu")]))
-    int_AB = 0.5 * float(np.mean([(_val("L12", "cbglu", w) - _val("L12", "bglu", w)) - (_val("L4", "cbglu", w) - _val("L4", "bglu", w)) for w in ("win0", "win1")]))
-    int_AC = 0.5 * float(np.mean([(_val("L12", f, "win1") - _val("L12", f, "win0")) - (_val("L4", f, "win1") - _val("L4", f, "win0")) for f in ("bglu", "cbglu")]))
-    int_BC = 0.5 * float(np.mean([(_val(d, "cbglu", "win1") - _val(d, "cbglu", "win0")) - (_val(d, "bglu", "win1") - _val(d, "bglu", "win0")) for d in ("L4", "L12")]))
+    def _diff(a: Optional[float], b: Optional[float]) -> Optional[float]:
+        return (a - b) if (a is not None and b is not None) else None
 
-    l12_max_abs_chi = max(abs(c["chi_per_tick_mean"]) for c in cells.values() if c["depth"] == "L12")
-    winner_id = min(cells.keys(), key=lambda k: cells[k]["d4_10qat_mean"])
-    runner_id = sorted(cells.keys(), key=lambda k: cells[k]["d4_10qat_mean"])[1]
+    def _mean_finite(vals: List[Optional[float]], ndigits: int = 4) -> Optional[float]:
+        fin = [v for v in vals if _is_finite_num(v)]
+        return round(float(np.mean(fin)), ndigits) if fin else None
+
+    # Full 2^3 Yates contrasts when all 8 cells finite; finite-strata contrasts otherwise
+    all_8_finite = (len(diverged_cells) == 0) and (len(cells) == 8)
+    eff_A = _mean_finite([_diff(_get("L12", f, w), _get("L4", f, w)) for f in ("bglu", "cbglu") for w in ("win0", "win1")])
+    eff_B = _mean_finite([_diff(_get(d, "cbglu", w), _get(d, "bglu", w)) for d in ("L4", "L12") for w in ("win0", "win1")])
+    eff_C = _mean_finite([_diff(_get(d, f, "win1"), _get(d, f, "win0")) for d in ("L4", "L12") for f in ("bglu", "cbglu")])
+    ab_terms = [_diff(_diff(_get("L12", "cbglu", w), _get("L12", "bglu", w)), _diff(_get("L4", "cbglu", w), _get("L4", "bglu", w))) for w in ("win0", "win1")]
+    ac_terms = [_diff(_diff(_get("L12", f, "win1"), _get("L12", f, "win0")), _diff(_get("L4", f, "win1"), _get("L4", f, "win0"))) for f in ("bglu", "cbglu")]
+    bc_terms = [_diff(_diff(_get(d, "cbglu", "win1"), _get(d, "cbglu", "win0")), _diff(_get(d, "bglu", "win1"), _get(d, "bglu", "win0"))) for d in ("L4", "L12")]
+    int_AB_m = _mean_finite(ab_terms, 6)
+    int_AC_m = _mean_finite(ac_terms, 6)
+    int_BC_m = _mean_finite(bc_terms, 6)
+    int_AB = round(0.5 * int_AB_m, 4) if int_AB_m is not None else None
+    int_AC = round(0.5 * int_AC_m, 4) if int_AC_m is not None else None
+    int_BC = round(0.5 * int_BC_m, 4) if int_BC_m is not None else None
+
+    # Exact L4 2^2 sub-factorial across all 3 BPB metrics
+    l4_exact_2pow2: Dict[str, Dict[str, Optional[float]]] = {}
+    for mk in ("bf16_bpb_mean", "d4_0qat_mean", "d4_10qat_mean"):
+        b_w0 = _diff(_get("L4", "cbglu", "win0", mk), _get("L4", "bglu", "win0", mk))
+        b_w1 = _diff(_get("L4", "cbglu", "win1", mk), _get("L4", "bglu", "win1", mk))
+        c_b0 = _diff(_get("L4", "bglu", "win1", mk), _get("L4", "bglu", "win0", mk))
+        c_b1 = _diff(_get("L4", "cbglu", "win1", mk), _get("L4", "cbglu", "win0", mk))
+        l4_exact_2pow2[mk] = {
+            "eff_B_cbglu_minus_bglu": _mean_finite([b_w0, b_w1]),
+            "eff_C_win1_minus_win0": _mean_finite([c_b0, c_b1]),
+            "int_BC_cbglu_x_win": round(0.5 * (c_b1 - c_b0), 4) if (c_b1 is not None and c_b0 is not None) else None,
+            "simple_win1_at_bglu": round(c_b0, 4) if c_b0 is not None else None,
+            "simple_cbglu_at_win0": round(b_w0, 4) if b_w0 is not None else None,
+        }
+
+    # Paired finite L12 - L4 contrasts across all 3 BPB metrics
+    paired_l12_l4: Dict[str, Dict[str, Any]] = {}
+    for mk in ("bf16_bpb_mean", "d4_0qat_mean", "d4_10qat_mean"):
+        per_pair = {}
+        for f in ("bglu", "cbglu"):
+            for w in ("win0", "win1"):
+                dv = _diff(_get("L12", f, w, mk), _get("L4", f, w, mk))
+                if dv is not None:
+                    per_pair[f"{f}_{w}"] = round(dv, 4)
+        paired_l12_l4[mk] = {
+            "mean": round(float(np.mean(list(per_pair.values()))), 4) if per_pair else None,
+            "n_pairs": len(per_pair),
+            "per_pair": per_pair,
+        }
+
+    l12_chis = [abs(c["chi_per_tick_mean"]) for c in cells.values() if c["depth"] == "L12" and c["chi_per_tick_mean"] is not None]
+    l12_max_abs_chi = round(max(l12_chis), 4) if l12_chis else None
+    l4_gains = [c["jvp_total_gain_mean"] for c in cells.values() if c["depth"] == "L4" and c["jvp_total_gain_mean"] is not None]
+    l12_gains = [c["jvp_total_gain_mean"] for c in cells.values() if c["depth"] == "L12" and c["jvp_total_gain_mean"] is not None]
+    chi_inc = (
+        round(math.log10(float(np.mean(l12_gains)) / max(float(np.mean(l4_gains)), 1e-12)) / (2.0 * (12 - 4)), 4)
+        if (l4_gains and l12_gains) else None
+    )
+
+    if l12_max_abs_chi is None:
+        q2_status = "ALL_L12_DIVERGED"
+    elif l12_max_abs_chi > 0.10:
+        q2_status = "CONFOUNDED_FIX_PROPAGATION"
+    elif l12_max_abs_chi <= 0.05:
+        q2_status = "GENUINE_DEPTH_VERDICT"
+    else:
+        q2_status = "BORDERLINE_INSPECT"
+
+    dead_vals = [c["wdown_dead_10pct_max"] for c in cells.values() if c["wdown_dead_10pct_max"] is not None]
+    sat_vals = [c["ffn_sat_gt2_pct_max"] for c in cells.values() if c["ffn_sat_gt2_pct_max"] is not None]
+    sat_l4_vals = [c["ffn_sat_gt2_pct_max"] for c in cells.values() if c["depth"] == "L4" and c["ffn_sat_gt2_pct_max"] is not None]
+    sat_bglu_vals = [c["ffn_sat_gt2_pct_max"] for c in cells.values() if c["ffn"] == "bglu" and not c["diverged"] and c["ffn_sat_gt2_pct_max"] is not None]
+
+    ranked = sorted(
+        cells.keys(),
+        key=lambda k: (cells[k]["diverged"], cells[k]["d4_10qat_mean"] if cells[k]["d4_10qat_mean"] is not None else float("inf")),
+    )
+    finite_ranked = [k for k in ranked if not cells[k]["diverged"]]
+    winner_id = finite_ranked[0] if len(finite_ranked) >= 1 else ranked[0]
+    runner_id = finite_ranked[1] if len(finite_ranked) >= 2 else winner_id
+
     return {
         "cells": cells,
+        "diverged_cells": diverged_cells,
+        "effects_estimation_mode": "full_2pow3" if all_8_finite else "partial_finite_strata",
         "effects_d4_10qat_bpb": {
-            "main_A_L12_minus_L4": round(eff_A, 4),
-            "main_B_cbglu_minus_bglu": round(eff_B, 4),
-            "main_C_win1_minus_win0": round(eff_C, 4),
-            "int_AB_depth_x_cbglu": round(int_AB, 4),
-            "int_AC_depth_x_win": round(int_AC, 4),
-            "int_BC_cbglu_x_win": round(int_BC, 4),
+            "main_A_L12_minus_L4": eff_A,
+            "main_B_cbglu_minus_bglu": eff_B,
+            "main_C_win1_minus_win0": eff_C,
+            "int_AB_depth_x_cbglu": int_AB,
+            "int_AC_depth_x_win": int_AC,
+            "int_BC_cbglu_x_win": int_BC,
         },
+        "l4_exact_2pow2": l4_exact_2pow2,
+        "paired_finite_L12_minus_L4": paired_l12_l4,
         "opus_r17_verdicts": {
-            "q1_keep_cbglu": bool(eff_B <= -0.012 or abs(int_AB) >= 0.012),
-            "q2_l12_max_abs_chi": round(l12_max_abs_chi, 4),
-            "q2_depth_signal_status": ("CONFOUNDED_FIX_PROPAGATION" if l12_max_abs_chi > 0.10 else ("GENUINE_DEPTH_VERDICT" if l12_max_abs_chi <= 0.05 else "BORDERLINE_INSPECT")),
-            "q3_need_wdown_floor": bool(max(c["wdown_dead_10pct_max"] for c in cells.values()) > 5.0),
-            "q1_trigger_f_eo_later": bool(max(c["ffn_sat_gt2_pct_max"] for c in cells.values()) > 10.0),
+            "q1_keep_cbglu": bool((eff_B is not None and eff_B <= -0.012) or (int_AB is not None and abs(int_AB) >= 0.012)),
+            "q2_l12_max_abs_chi": l12_max_abs_chi,
+            "chi_incremental_L4_to_L12": chi_inc,
+            "q2_depth_signal_status": q2_status,
+            "q3_need_wdown_floor": bool(max(dead_vals) > 5.0) if dead_vals else False,
+            "q1_trigger_f_eo_later": bool(max(sat_vals) > 10.0) if sat_vals else False,
+            "f_eo_trigger_l4_max_sat_pct": round(max(sat_l4_vals), 3) if sat_l4_vals else None,
+            "f_eo_trigger_bglu_max_sat_pct": round(max(sat_bglu_vals), 3) if sat_bglu_vals else None,
         },
         "winning_cell": winner_id,
         "runner_up_cell": runner_id,
@@ -2073,98 +2219,120 @@ def analyze_factorial(runs: List[Dict[str, Any]]) -> Dict[str, Any]:
 
 
 def render_factorial_summary_plot(analysis: Dict[str, Any], out_png: str, hw_info: Dict[str, Any]) -> bool:
-    """Generate a clean 4-panel Step 1.5b summary figure with zero overlapping labels."""
+    """Generate a clean NaN-safe 4-panel Step 1.5b summary figure with zero overlapping labels."""
     try:
         import matplotlib
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
+        from matplotlib.patches import Patch
     except Exception as exc:
         print(f"[Plot] matplotlib unavailable ({exc}); skipping PNG.", flush=True)
         return False
 
     cells = analysis["cells"]
-    ordered = sorted(cells.keys(), key=lambda k: cells[k]["d4_10qat_mean"])
+    ordered = sorted(
+        cells.keys(),
+        key=lambda k: (cells[k]["diverged"], cells[k]["d4_10qat_mean"] if cells[k]["d4_10qat_mean"] is not None else float("inf")),
+    )
     winner = analysis["winning_cell"]
     effects = analysis["effects_d4_10qat_bpb"]
     verdicts = analysis["opus_r17_verdicts"]
+    est_mode = analysis.get("effects_estimation_mode", "full_2pow3")
 
-    fig, axes = plt.subplots(2, 2, figsize=(15.5, 10.2), dpi=150)
+    fig, axes = plt.subplots(2, 2, figsize=(15.5, 10.4), dpi=150)
     fig.patch.set_facecolor("#ffffff")
     short_labels = [cid.replace("_", "\n") for cid in ordered]
     xs = np.arange(len(ordered))
 
-    # Panel A: 8-Cell 10%-QAT Dual-D4 PC vs BF16 BPB
+    # Panel A: 8-Cell 10%-QAT Dual-D4 PC vs BF16 BPB (finite cells ranked left-to-right, diverged right)
     ax = axes[0, 0]
-    bf16_v = [cells[c]["bf16_bpb_mean"] for c in ordered]
-    qat_v = [cells[c]["d4_10qat_mean"] for c in ordered]
+    bf16_fin = [cells[c]["bf16_bpb_mean"] for c in ordered if not cells[c]["diverged"] and cells[c]["bf16_bpb_mean"] is not None]
+    qat_fin = [cells[c]["d4_10qat_mean"] for c in ordered if not cells[c]["diverged"] and cells[c]["d4_10qat_mean"] is not None]
+    all_fin = bf16_fin + qat_fin
+    y_lo = max(0.0, min(all_fin) - 0.05) if all_fin else 1.4
+    y_hi = (max(all_fin) + 0.08) if all_fin else 1.8
     w = 0.37
-    ax.bar(xs - w / 2, bf16_v, width=w, color="#4e79a7", label="BF16 (90% SWA)")
-    q_colors = ["#2ca02c" if c == winner else "#f28e2b" for c in ordered]
-    bars_q = ax.bar(xs + w / 2, qat_v, width=w, color=q_colors, label="10%-QAT Dual-D4 PC")
-    y_lo = max(0.0, min(bf16_v + qat_v) - 0.08)
-    y_hi = max(bf16_v + qat_v) + 0.10
+    for idx_c, cid in enumerate(ordered):
+        c = cells[cid]
+        if c["diverged"]:
+            ax.axvspan(idx_c - 0.44, idx_c + 0.44, color="#fdecea", zorder=0)
+            ax.text(
+                idx_c, 0.5 * (y_lo + y_hi), "DIVERGED\n(NaN)",
+                ha="center", va="center", fontsize=8.0, fontweight="bold", color="#b71c1c",
+            )
+            continue
+        ax.bar(idx_c - w / 2, c["bf16_bpb_mean"], width=w, color="#4e79a7", zorder=2)
+        q_col = "#2ca02c" if cid == winner else "#f28e2b"
+        ax.bar(idx_c + w / 2, c["d4_10qat_mean"], width=w, color=q_col, zorder=2)
+        ax.text(
+            idx_c + w / 2, c["d4_10qat_mean"] + (y_hi - y_lo) * 0.015,
+            f"{c['d4_10qat_mean']:.3f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold",
+        )
     ax.set_ylim(y_lo, y_hi)
-    for b, val in zip(bars_q, qat_v):
-        ax.text(b.get_x() + b.get_width() / 2, val + (y_hi - y_lo) * 0.015, f"{val:.3f}", ha="center", va="bottom", fontsize=7.5, fontweight="bold")
     ax.set_xticks(xs)
     ax.set_xticklabels(short_labels, fontsize=7.5)
     ax.set_ylabel("3-Domain Mean BPB (lower is better)")
-    ax.set_title("A. 8-Cell BPB Ranking (Winner Highlighted in Green)", fontweight="bold", fontsize=11)
-    ax.grid(axis="y", linestyle="--", alpha=0.35)
-    from matplotlib.patches import Patch
+    ax.set_title("A. 8-Cell BPB Ranking (Winner in Green, Diverged Marked)", fontweight="bold", fontsize=11)
+    ax.grid(axis="y", linestyle="--", alpha=0.35, zorder=1)
     ax.legend(
         handles=[
             Patch(facecolor="#4e79a7", label="BF16 (90% SWA)"),
             Patch(facecolor="#2ca02c", label="10%-QAT Dual-D4 (Winner)"),
             Patch(facecolor="#f28e2b", label="10%-QAT Dual-D4 (Others)"),
+            Patch(facecolor="#fdecea", edgecolor="#b71c1c", label="Diverged (NaN)"),
         ],
-        loc="upper left", fontsize=7.8, frameon=True,
+        loc="upper left", fontsize=7.6, frameon=True,
     )
 
-    # Panel B: Yates Main Effects & 2-Way Interactions vs ±0.012 Opus Q1 Gate
+    # Panel B: Yates Main Effects & 2-Way Interactions (finite strata when a cell diverged)
     ax = axes[0, 1]
     eff_items = [
-        ("Main A: L12 − L4", effects["main_A_L12_minus_L4"]),
-        ("Main B: cbglu − bglu", effects["main_B_cbglu_minus_bglu"]),
-        ("Main C: win1 − win0", effects["main_C_win1_minus_win0"]),
-        ("Int A×B (Depth×cbglu)", effects["int_AB_depth_x_cbglu"]),
-        ("Int A×C (Depth×Win)", effects["int_AC_depth_x_win"]),
-        ("Int B×C (cbglu×Win)", effects["int_BC_cbglu_x_win"]),
+        ("Main A: L12 − L4", effects.get("main_A_L12_minus_L4")),
+        ("Main B: cbglu − bglu", effects.get("main_B_cbglu_minus_bglu")),
+        ("Main C: win1 − win0", effects.get("main_C_win1_minus_win0")),
+        ("Int A×B (Depth×cbglu)", effects.get("int_AB_depth_x_cbglu")),
+        ("Int A×C (Depth×Win)", effects.get("int_AC_depth_x_win")),
+        ("Int B×C (cbglu×Win)", effects.get("int_BC_cbglu_x_win")),
     ]
     elabs = [k for k, _ in eff_items][::-1]
     evals = [v for _, v in eff_items][::-1]
-    ecols = ["#2ca02c" if v < 0 else "#d62728" for v in evals]
+    fin_abs = [abs(v) for v in evals if _is_finite_num(v)]
+    xlim = max(0.030, (max(fin_abs) * 1.32) if fin_abs else 0.030)
     ys = np.arange(len(elabs))
-    ax.barh(ys, evals, color=ecols, height=0.58)
-    ax.axvline(0.0, color="#333333", linewidth=1.0)
-    ax.axvline(-0.012, color="#1f77b4", linestyle="--", linewidth=1.2, label="Opus Q1 Gate (±0.012)")
-    ax.axvline(0.012, color="#1f77b4", linestyle="--", linewidth=1.2)
-    xlim = max(0.025, max(abs(v) for v in evals) * 1.28)
-    ax.set_xlim(-xlim, xlim)
     for y_i, v in zip(ys, evals):
+        if not _is_finite_num(v):
+            ax.text(0.0, y_i, "N/A", va="center", ha="center", fontsize=8, color="#888888")
+            continue
+        col = "#2ca02c" if v < 0 else "#d62728"
+        ax.barh(y_i, v, color=col, height=0.58)
         off = xlim * 0.025
         ha = "left" if v >= 0 else "right"
         ax.text(v + (off if v >= 0 else -off), y_i, f"{v:+.4f}", va="center", ha=ha, fontsize=8, fontweight="bold")
+    ax.axvline(0.0, color="#333333", linewidth=1.0)
+    ax.axvline(-0.012, color="#1f77b4", linestyle="--", linewidth=1.2, label="Opus Q1 Gate (±0.012)")
+    ax.axvline(0.012, color="#1f77b4", linestyle="--", linewidth=1.2)
+    ax.set_xlim(-xlim, xlim)
     ax.set_yticks(ys)
     ax.set_yticklabels(elabs, fontsize=8.5)
     ax.set_xlabel("ΔBPB on 10%-QAT Dual-D4 PC (negative = better)")
-    ax.set_title("B. Yates Main Effects & 2-Way Interactions", fontweight="bold", fontsize=11)
+    b_tag = "Full 2³" if est_mode == "full_2pow3" else "Finite-Strata Estimates"
+    ax.set_title(f"B. Main Effects & 2-Way Interactions ({b_tag})", fontweight="bold", fontsize=11)
     ax.grid(axis="x", linestyle="--", alpha=0.35)
     ax.legend(loc="lower right", fontsize=8, frameon=True)
 
     # Panel C: Algorithmic & In-Window Copy Benchmarks
     ax = axes[1, 0]
     bw = 0.26
-    s3_m = [cells[c]["s3_4x_mean"] for c in ordered]
-    kv_m = [cells[c]["kv_4x_mean"] for c in ordered]
-    cp_m = [cells[c]["copy_256_mean"] for c in ordered]
+    s3_m = [cells[c]["s3_4x_mean"] or 0.0 for c in ordered]
+    kv_m = [cells[c]["kv_4x_mean"] or 0.0 for c in ordered]
+    cp_m = [cells[c]["copy_256_mean"] or 0.0 for c in ordered]
     ax.bar(xs - bw, s3_m, width=bw, color="#59a14f", label="4× OOD S₃")
     ax.bar(xs, kv_m, width=bw, color="#4e79a7", label="4× OOD KV")
     ax.bar(xs + bw, cp_m, width=bw, color="#9c755f", label="256-tok Copy")
     for idx_c, c in enumerate(ordered):
-        lo_r, hi_r = cells[c]["s3_4x_range"]
-        if hi_r > lo_r:
-            ax.plot([idx_c - bw, idx_c - bw], [lo_r, hi_r], color="#111111", linewidth=1.2)
+        rng_s3 = cells[c]["s3_4x_range"]
+        if rng_s3 and rng_s3[1] > rng_s3[0]:
+            ax.plot([idx_c - bw, idx_c - bw], [rng_s3[0], rng_s3[1]], color="#111111", linewidth=1.2)
     ax.set_ylim(0, 114)
     ax.set_xticks(xs)
     ax.set_xticklabels(short_labels, fontsize=7.5)
@@ -2173,34 +2341,40 @@ def render_factorial_summary_plot(analysis: Dict[str, Any], out_png: str, hw_inf
     ax.grid(axis="y", linestyle="--", alpha=0.35)
     ax.legend(loc="upper center", ncol=3, fontsize=8, frameon=True)
 
-    # Panel D: Opus R17 Diagnostic Probes (chi/tick bars + clean probe table box)
+    # Panel D: Opus R17 Diagnostic Probes
     ax = axes[1, 1]
-    chis = [cells[c]["chi_per_tick_mean"] for c in ordered]
-    ccols = ["#2ca02c" if abs(v) <= 0.05 else ("#ff7f0e" if abs(v) <= 0.10 else "#d62728") for v in chis]
-    ax.bar(xs, chis, color=ccols, width=0.55)
+    chis_fin = [abs(cells[c]["chi_per_tick_mean"]) for c in ordered if cells[c]["chi_per_tick_mean"] is not None]
+    c_span = max(0.13, (max(chis_fin) * 1.48) if chis_fin else 0.18)
+    for idx_c, cid in enumerate(ordered):
+        cv = cells[cid]["chi_per_tick_mean"]
+        if not _is_finite_num(cv):
+            ax.axvspan(idx_c - 0.44, idx_c + 0.44, color="#fdecea", zorder=0)
+            ax.text(idx_c, 0.0, "NaN", ha="center", va="center", fontsize=8, fontweight="bold", color="#b71c1c")
+            continue
+        col = "#2ca02c" if abs(cv) <= 0.05 else ("#ff7f0e" if abs(cv) <= 0.10 else "#d62728")
+        ax.bar(idx_c, cv, color=col, width=0.55, zorder=2)
+        y_txt = cv + c_span * 0.04 if cv >= 0 else cv - c_span * 0.04
+        va = "bottom" if cv >= 0 else "top"
+        ax.text(idx_c, y_txt, f"{cv:+.3f}", ha="center", va=va, fontsize=7.5, fontweight="bold")
     ax.axhline(0.0, color="#333333", linewidth=0.9)
     ax.axhline(-0.05, color="#2ca02c", linestyle="--", linewidth=1.0, label="|χ| ≤ 0.05 genuine")
     ax.axhline(0.05, color="#2ca02c", linestyle="--", linewidth=1.0)
     ax.axhline(-0.10, color="#d62728", linestyle=":", linewidth=1.0, label="|χ| > 0.10 confounded")
     ax.axhline(0.10, color="#d62728", linestyle=":", linewidth=1.0)
-    c_span = max(0.13, max(abs(v) for v in chis) * 1.45)
-    ax.set_ylim(-c_span, c_span * 1.25)
-    for idx_c, v in enumerate(chis):
-        y_txt = v + c_span * 0.06 if v >= 0 else v - c_span * 0.06
-        va = "bottom" if v >= 0 else "top"
-        ax.text(idx_c, y_txt, f"{v:+.3f}", ha="center", va=va, fontsize=7.5, fontweight="bold")
+    ax.set_ylim(-c_span * 0.72, c_span * 1.32)
+    chi_inc_txt = f"{verdicts['chi_incremental_L4_to_L12']:+.4f}" if _is_finite_num(verdicts.get("chi_incremental_L4_to_L12")) else "N/A"
     summary_txt = (
         f"Winner: {winner}  |  Runner-up: {analysis['runner_up_cell']}\n"
-        f"Q1 keep cbglu: {verdicts['q1_keep_cbglu']}  |  Q2: {verdicts['q2_depth_signal_status']}\n"
-        f"Q3 W_down floor: {verdicts['q3_need_wdown_floor']}  |  Trigger f_eo: {verdicts['q1_trigger_f_eo_later']}"
+        f"Q1 keep cbglu: {verdicts['q1_keep_cbglu']}  |  Q2: {verdicts['q2_depth_signal_status']} (inc χ={chi_inc_txt})\n"
+        f"Q3 W_down floor: {verdicts['q3_need_wdown_floor']}  |  Trigger f_eo (all/bglu): {verdicts['q1_trigger_f_eo_later']} / {bool((verdicts.get('f_eo_trigger_bglu_max_sat_pct') or 0) > 10)}"
     )
-    ax.text(0.5, 0.96, summary_txt, transform=ax.transAxes, ha="center", va="top", fontsize=7.8,
-            bbox=dict(boxstyle="round,pad=0.35", facecolor="#f5f7fa", edgecolor="#c5ced8"))
+    ax.text(0.5, 0.97, summary_txt, transform=ax.transAxes, ha="center", va="top", fontsize=7.4,
+            bbox=dict(boxstyle="round,pad=0.32", facecolor="#f5f7fa", edgecolor="#c5ced8"))
     ax.set_xticks(xs)
     ax.set_xticklabels(short_labels, fontsize=7.5)
-    ax.set_ylabel("8-Tick JVP χ / tick")
+    ax.set_ylabel("End-to-End JVP χ / tick  (log₁₀ gain / 2L)")
     ax.set_title("D. Opus R17 Depth Contraction & Trigger Gates", fontweight="bold", fontsize=11)
-    ax.grid(axis="y", linestyle="--", alpha=0.35)
+    ax.grid(axis="y", linestyle="--", alpha=0.35, zorder=1)
     ax.legend(loc="lower right", fontsize=7.5, frameon=True)
 
     fig.suptitle(

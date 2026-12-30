@@ -1,0 +1,52 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5b_8m_factorial_audit",
+  "experiment": "step1_5b_colab_l4_pure_cpu_audit",
+  "env": "CPU_audit_of_NVIDIA_L4_16runs",
+  "model": "L4_bglu_win1",
+  "seed": 42,
+  "params_neural": 8025856,
+  "params_q15_kb": 15675.5,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 256,
+  "K_train": 1,
+  "steps": 19200,
+  "wall_clock_s": 5549.5,
+  "tokens_per_sec_train": 49499.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "winner_d4_10qat_bpb",
+    "val_1x": 1.5798,
+    "win_bf16_bpb": 1.5692,
+    "win_d4_0qat_bpb": 1.5682,
+    "win_s3_4x_mean": 72.38,
+    "win_kv_4x_mean": 91.6,
+    "paired_L12_minus_L4_bf16": 0.063,
+    "paired_L12_minus_L4_0qat": 0.0619,
+    "paired_L12_minus_L4_10qat": 0.0582,
+    "l4_eff_B_cbglu_10qat": 0.0181,
+    "l4_int_BC_10qat": 0.0244,
+    "mean_0qat_minus_bf16": 0.0009,
+    "mean_10qat_minus_0qat": 0.0063,
+    "split_ind_tok_acc_pct": 99.48,
+    "unshifted_tok_acc_pct": 99.48,
+    "sparse_1query_unshifted_tok_acc_pct": 1.76
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "l12_max_abs_chi": 0.0427,
+    "chi_incremental_L4_to_L12": -0.0183,
+    "q2_depth_signal_status": "GENUINE_DEPTH_VERDICT",
+    "q1_keep_cbglu": false,
+    "q3_need_wdown_floor": false,
+    "split_ind_ring_wrap_err": 2.98e-08,
+    "diverged_cells": [
+      "L12_bglu_win0"
+    ]
+  },
+  "checkpoint_path": null
+}
