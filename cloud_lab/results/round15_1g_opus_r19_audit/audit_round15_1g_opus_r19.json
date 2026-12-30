@@ -1,0 +1,157 @@
+{
+  "audit": "round15_1g_opus_r19_prelaunch_crucible_audit",
+  "wall_clock_s": 134.89,
+  "check_1_depth_mup": {
+    "L4_ref": {
+      "median_purity": 0.7006,
+      "median_angle_from_s0_deg": 3.23,
+      "median_rapidity": 0.424,
+      "s0_grad_rms": 0.5821
+    },
+    "L8_d4881dd_double": {
+      "median_purity": 0.6756,
+      "median_angle_from_s0_deg": 2.71,
+      "median_rapidity": 0.302,
+      "s0_grad_rms": 0.557
+    },
+    "L8_field_only": {
+      "median_purity": 0.6755,
+      "median_angle_from_s0_deg": 3.2,
+      "median_rapidity": 0.427,
+      "s0_grad_rms": 0.5576
+    },
+    "L8_rate_scaled": {
+      "median_purity": 0.6769,
+      "median_angle_from_s0_deg": 2.98,
+      "median_rapidity": 0.3019,
+      "s0_grad_rms": 0.5585
+    }
+  },
+  "check_2_optimizer_and_flat_mup": {
+    "shape_rule_flips_H32_vs_H128": [
+      {
+        "param": "blocks.0.glial.ewald_emit_gate.weight",
+        "H32_shape": [
+          8,
+          96
+        ],
+        "H32_opt": "AdamW",
+        "H128_opt": "Muon"
+      },
+      {
+        "param": "blocks.1.glial.ewald_emit_gate.weight",
+        "H32_shape": [
+          8,
+          96
+        ],
+        "H32_opt": "AdamW",
+        "H128_opt": "Muon"
+      },
+      {
+        "param": "blocks.2.glial.ewald_emit_gate.weight",
+        "H32_shape": [
+          8,
+          96
+        ],
+        "H32_opt": "AdamW",
+        "H128_opt": "Muon"
+      },
+      {
+        "param": "blocks.3.glial.ewald_emit_gate.weight",
+        "H32_shape": [
+          8,
+          96
+        ],
+        "H32_opt": "AdamW",
+        "H128_opt": "Muon"
+      }
+    ],
+    "name_routed_flips_H32_vs_H128": 0,
+    "flat_multistep_dlogit": {
+      "old_bugB_unscaled_ro": {
+        "d72": {
+          "lg0_rms": 0.1772,
+          "step_1": 0.1283,
+          "step_2": 0.1759,
+          "step_4": 0.3325
+        },
+        "d144": {
+          "lg0_rms": 0.2532,
+          "step_1": 0.1851,
+          "step_2": 0.2316,
+          "step_4": 0.35
+        },
+        "d288": {
+          "lg0_rms": 0.3648,
+          "step_1": 0.271,
+          "step_2": 0.322,
+          "step_4": 0.4629
+        }
+      },
+      "crucible_v2_tied_mup": {
+        "d72": {
+          "lg0_rms": 0.1768,
+          "step_1": 0.1268,
+          "step_2": 0.1773,
+          "step_4": 0.3395
+        },
+        "d144": {
+          "lg0_rms": 0.181,
+          "step_1": 0.1295,
+          "step_2": 0.1648,
+          "step_4": 0.2678
+        },
+        "d288": {
+          "lg0_rms": 0.1809,
+          "step_1": 0.1348,
+          "step_2": 0.1612,
+          "step_4": 0.2386
+        }
+      }
+    }
+  },
+  "check_3_copy_beta_and_decoys": {
+    "old_beta_init": 3.0486,
+    "old_max_attn_mass_delta1_pct": 3.96,
+    "old_max_attn_mass_delta07_pct": 1.62,
+    "new_sharp_beta_init": 14.0,
+    "new_max_attn_mass_delta1_pct": 99.96,
+    "new_max_attn_mass_delta07_pct": 97.24,
+    "d4881dd_causal_decoys_before_q0_out_of_3": {
+      "w_320_l256": 0.0,
+      "w_480_l384": 0.0,
+      "b_640_l256": 0.62,
+      "b_1400_l384": 1.44
+    },
+    "crucible_v2_causal_decoys_out_of_3": {
+      "w_320_l256": 3.0,
+      "w_480_l384": 3.0,
+      "b_640_l256": 3.0,
+      "b_1400_l384": 3.0
+    }
+  },
+  "check_4_roleb_dropout_and_master_parity": {
+    "eval_to_train_scale_uninverted": 1.43,
+    "eval_to_train_scale_inverted": 0.9999,
+    "master_episode_tf_vs_padded_inc_err": 1.79e-07,
+    "batched_vs_unbatched_ep_err": 2.38e-07,
+    "prose_bypass_vs_active_scan_err": 0.0
+  },
+  "check_5_scaling_gate": {
+    "exp150": 1.5412,
+    "d4881dd_hole_d24_minus042_d8_minus090": "RED_ALERT_FLAT_CAUGHT_UP",
+    "d4881dd_worse_d24_minus038_d8_minus090": "RUN_48M_TIEBREAKER_FIRST",
+    "new_gate_on_hole_case": {
+      "d24": -0.042,
+      "ret": 0.467,
+      "d150_pred": -0.013,
+      "verdict": "RUN_48M_TIEBREAKER_FIRST"
+    },
+    "new_gate_on_strong_case": {
+      "d24": -0.06,
+      "ret": 0.682,
+      "d150_pred": -0.0333,
+      "verdict": "GREEN_LIGHT_150M"
+    }
+  }
+}
