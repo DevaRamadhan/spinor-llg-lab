@@ -1,0 +1,156 @@
+{
+  "experiment": "round15_1h_opus_r22_cross_audit",
+  "wall_s": 58.77,
+  "audit_1_window_and_ffn": {
+    "window_audit": {
+      "spinor_class": "BandedSinkSharedKVWindow",
+      "flat_class": "BandedSinkSharedKVWindow",
+      "a_star_class": "ProtectedIdentitySinkWindow",
+      "spinor_n_qh_n_kvh_d_hd": [
+        8,
+        4,
+        32
+      ],
+      "flat_n_qh_n_kvh_d_hd": [
+        8,
+        4,
+        32
+      ],
+      "a_star_n_qh_n_kvh_d_hd_copy": [
+        8,
+        4,
+        32,
+        32
+      ],
+      "spinor_raw_beta_init_range": [
+        6.0,
+        14.0
+      ],
+      "three_d_key_bug_ruled_out": true
+    },
+    "ffn_parity_audit": {
+      "legacy_bounded_glu_max_f_minus_fneg": 0.0,
+      "legacy_bounded_glu_max_f_plus_fneg": 0.5199,
+      "a_star_cbglu_step0_shock_err": 0.0,
+      "a_star_cbglu_trained_bias_odd_mag": 0.4095,
+      "a_star_cbglu_trained_bias_odd_share": 0.4476
+    }
+  },
+  "audit_2_embed_turn_and_d4_flips": {
+    "Legacy_Spinor_lr0.020": {
+      "med_turn_deg": 26.3,
+      "p95_turn_deg": 65.37,
+      "dx_rms": 0.33908,
+      "rel_weight_step": 0.49895,
+      "d4_lattice_flip_pct": 81.5
+    },
+    "Legacy_Spinor_lr0.010": {
+      "med_turn_deg": 13.511,
+      "p95_turn_deg": 36.959,
+      "dx_rms": 0.19036,
+      "rel_weight_step": 0.24948,
+      "d4_lattice_flip_pct": 53.19
+    },
+    "FlatGDN_C_lr0.00566": {
+      "med_turn_deg": 15.807,
+      "p95_turn_deg": 17.843,
+      "dx_rms": 0.00566,
+      "rel_weight_step": 0.28225,
+      "d4_lattice_flip_pct": 55.21
+    },
+    "A_star_UnitS2_lm0.50": {
+      "med_turn_deg": 0.731,
+      "p95_turn_deg": 0.988,
+      "dx_rms": 0.00731,
+      "rel_weight_step": 0.01266,
+      "d4_lattice_flip_pct": 4.94
+    },
+    "A_star_UnitS2_lm0.25": {
+      "med_turn_deg": 0.363,
+      "p95_turn_deg": 0.493,
+      "dx_rms": 0.00364,
+      "rel_weight_step": 0.00631,
+      "d4_lattice_flip_pct": 2.54
+    }
+  },
+  "audit_3_width_mup_and_cap_drift": {
+    "legacy_spinor": {
+      "H32": {
+        "init_logit_std": 0.3982,
+        "step1_mean_abs_dlogit": 0.1219,
+        "step16_mean_abs_dlogit": 0.3547,
+        "mean_a_sp": 0.5149,
+        "cap_active_pct": 0.0
+      },
+      "H64": {
+        "init_logit_std": 0.3373,
+        "step1_mean_abs_dlogit": 0.0963,
+        "step16_mean_abs_dlogit": 0.2963,
+        "mean_a_sp": 0.5165,
+        "cap_active_pct": 0.0
+      },
+      "H128": {
+        "init_logit_std": 0.2955,
+        "step1_mean_abs_dlogit": 0.0842,
+        "step16_mean_abs_dlogit": 0.2552,
+        "mean_a_sp": 0.5167,
+        "cap_active_pct": 0.0
+      },
+      "width_4x_dlogit16_ratio": 0.719
+    },
+    "a_star_rescued": {
+      "H32": {
+        "init_logit_std": 1.0791,
+        "step1_mean_abs_dlogit": 0.0225,
+        "step16_mean_abs_dlogit": 0.1733,
+        "mean_a_sp": 0.5172,
+        "cap_active_pct": 0.0
+      },
+      "H64": {
+        "init_logit_std": 0.9063,
+        "step1_mean_abs_dlogit": 0.0175,
+        "step16_mean_abs_dlogit": 0.1345,
+        "mean_a_sp": 0.517,
+        "cap_active_pct": 0.0
+      },
+      "H128": {
+        "init_logit_std": 0.8079,
+        "step1_mean_abs_dlogit": 0.014,
+        "step16_mean_abs_dlogit": 0.1066,
+        "mean_a_sp": 0.5175,
+        "cap_active_pct": 0.0
+      },
+      "width_4x_dlogit16_ratio": 0.615
+    },
+    "raw_a_40step_creep": {
+      "legacy_lr0.020": {
+        "a_sp_init": 0.513,
+        "a_sp_step40": 0.5734,
+        "delta_a_sp": 0.0604,
+        "max_head_a_sp": 0.748
+      },
+      "a_star_rate_lr0.002": {
+        "a_sp_init": 0.513,
+        "a_sp_step40": 0.5286,
+        "delta_a_sp": 0.0156,
+        "max_head_a_sp": 0.5436
+      }
+    }
+  },
+  "invariants_r22": {
+    "non_embed_8m": {
+      "Legacy_Spinor_8M": 4880136,
+      "C_FlatGDN_8M": 4879320,
+      "A_star_RescuedSpinor_8M": 4881087,
+      "B_HybridFlatSpinor_8M": 4878183
+    },
+    "non_embed_spread_pct": 0.06,
+    "stream_o1_errs": {
+      "A_star_RescuedSpinor_8M": 1.43e-06,
+      "B_HybridFlatSpinor_8M": 2.38e-07
+    },
+    "a_star_unit_s2_err": 1.19e-07,
+    "a_star_ffn_odd_norm": 0.2645,
+    "gate_unit_tests_passed": 4
+  }
+}
