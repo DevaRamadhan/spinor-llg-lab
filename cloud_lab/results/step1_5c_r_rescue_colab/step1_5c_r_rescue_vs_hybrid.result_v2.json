@@ -1,0 +1,55 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5c_r_opus_r23_decision",
+  "experiment": "step1_5c_r_stages_0_1_2",
+  "env": "NVIDIA L4_smoke0",
+  "model": "PIVOT_TO_FLAT_C_PLUS_BRAIN_OS",
+  "seed": 43,
+  "params_neural": 4881055,
+  "params_q15_kb": 9533.31,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 2500,
+  "wall_clock_s": 820.99,
+  "tokens_per_sec_train": 51737.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "a_star_mean_d4_bpb",
+    "val_1x": 1.3633,
+    "c_fresh_d4_bpb": 1.2908
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "non_embed_8m": {
+      "Legacy_Spinor_8M": 4880136,
+      "C_FlatGDN_8M": 4879320,
+      "A_star_RescuedSpinor_8M": 4881055,
+      "B_HybridFlatSpinor_8M": 4878183
+    },
+    "non_embed_spread_pct": 0.059,
+    "s3_non_embed": {
+      "FlatGDN_DP2": 353040,
+      "B_Hybrid_S3": 352676,
+      "B_Hybrid50_S3_diag": 353892
+    },
+    "s3_b_spread_pct": 0.241,
+    "stream_o1_errs": {
+      "A_star_RescuedSpinor_8M": 1.91e-06,
+      "B_HybridFlatSpinor_8M": 2.38e-07
+    },
+    "a_star_unit_s2_err": 1.19e-07,
+    "a_star_ffn_odd_norm": 0.2103,
+    "f1_small_v_gain": 0.27,
+    "f1_antipodal_grad_max": 23.31,
+    "f1_block3_e2e_antipodal_grad_max": 6.8931,
+    "f4_sp_init_wd_zero": true,
+    "f5_partial_ste_mask_preserved": true,
+    "gate_unit_tests_passed": 5
+  },
+  "checkpoint_path": null
+}
