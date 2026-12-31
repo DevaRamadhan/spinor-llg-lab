@@ -11,7 +11,7 @@
   "train_seq_len": 64,
   "K_train": 1,
   "steps": 40,
-  "wall_clock_s": 61.45,
+  "wall_clock_s": 60.74,
   "tokens_per_sec_train": 0.0,
   "tokens_per_sec_eval": 0.0,
   "peak_vram_mb": 0.0,
@@ -35,15 +35,23 @@
       "B_HybridFlatSpinor_8M": 4878183
     },
     "non_embed_spread_pct": 0.059,
+    "s3_non_embed": {
+      "FlatGDN_DP2": 353040,
+      "B_Hybrid_S3": 352676,
+      "B_Hybrid50_S3_diag": 353892
+    },
+    "s3_b_spread_pct": 0.241,
     "stream_o1_errs": {
       "A_star_RescuedSpinor_8M": 1.43e-06,
-      "B_HybridFlatSpinor_8M": 2.38e-07
+      "B_HybridFlatSpinor_8M": 2.68e-07
     },
     "a_star_unit_s2_err": 1.19e-07,
     "a_star_ffn_odd_norm": 0.2979,
     "f1_small_v_gain": 0.27,
-    "f1_antipodal_grad_max": 22.82,
+    "f1_antipodal_grad_max": 23.32,
+    "f1_block3_e2e_antipodal_grad_max": 1.842,
     "f4_sp_init_wd_zero": true,
+    "f5_partial_ste_mask_preserved": true,
     "gate_unit_tests_passed": 5
   },
   "checkpoint_path": null

@@ -1,6 +1,6 @@
 {
   "experiment": "round15_1h_opus_r22_r23_preflight_audit",
-  "wall_s": 61.45,
+  "wall_s": 60.74,
   "audit_1_window_and_ffn": {
     "window_audit": {
       "spinor_class": "BandedSinkSharedKVWindow",
@@ -30,10 +30,10 @@
     },
     "ffn_parity_audit": {
       "legacy_bounded_glu_max_f_minus_fneg": 0.0,
-      "legacy_bounded_glu_max_f_plus_fneg": 0.4692,
+      "legacy_bounded_glu_max_f_plus_fneg": 0.4428,
       "a_star_cbglu_step0_shock_err": 0.0,
-      "a_star_cbglu_trained_bias_odd_mag": 0.4115,
-      "a_star_cbglu_trained_bias_odd_share": 0.4973
+      "a_star_cbglu_trained_bias_odd_mag": 0.4272,
+      "a_star_cbglu_trained_bias_odd_share": 0.5076
     }
   },
   "audit_2_embed_turn_and_d4_flips": {
@@ -191,7 +191,7 @@
         0.0
       ],
       "muon_step1_rel_dW_pct": 1.796,
-      "muon_step1_s0_sp_med_turn_deg": 1.579,
+      "muon_step1_s0_sp_med_turn_deg": 1.578,
       "muon_step1_s0_sp_p95_turn_deg": 10.618,
       "under_3pct_bar": true
     }
@@ -204,15 +204,23 @@
       "B_HybridFlatSpinor_8M": 4878183
     },
     "non_embed_spread_pct": 0.059,
+    "s3_non_embed": {
+      "FlatGDN_DP2": 353040,
+      "B_Hybrid_S3": 352676,
+      "B_Hybrid50_S3_diag": 353892
+    },
+    "s3_b_spread_pct": 0.241,
     "stream_o1_errs": {
       "A_star_RescuedSpinor_8M": 1.43e-06,
-      "B_HybridFlatSpinor_8M": 2.38e-07
+      "B_HybridFlatSpinor_8M": 2.68e-07
     },
     "a_star_unit_s2_err": 1.19e-07,
     "a_star_ffn_odd_norm": 0.2979,
     "f1_small_v_gain": 0.27,
-    "f1_antipodal_grad_max": 22.82,
+    "f1_antipodal_grad_max": 23.32,
+    "f1_block3_e2e_antipodal_grad_max": 1.842,
     "f4_sp_init_wd_zero": true,
+    "f5_partial_ste_mask_preserved": true,
     "gate_unit_tests_passed": 5
   }
 }

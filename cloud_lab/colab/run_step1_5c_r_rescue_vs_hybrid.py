@@ -110,24 +110,104 @@ C_STEP1_5C_FRESH_RUNS: List[Dict[str, Any]] = [
         "arm_id": "FlatGDN_8M_DP2_win1_sink", "arch": "flat", "seed": 43, "lr_mult": 1.0,
         "tail_mode": "ste_everywhere", "source": "step1_5c_crucible_reused_after_f3",
         "params_non_embed": 4879320, "any_nan": False, "train_tok_s": 52738.0,
-        "slope_30_to_75": -0.2021, "final_bf16": 1.2303, "final_d4": 1.2327,
+        "slope_30_to_75": -0.2021, "swa90_bf16": 1.2604, "swa90_d4": 1.2629,
+        "final_bf16": 1.2303, "final_d4": 1.2327,
         "final_by_dom": {"wiki": 1.3527, "code": 1.3496, "math": 0.9959},
+        "curve": {"90%": {"bf16_bpb": 1.2604, "d4_pc_bpb": 1.2629, "d4_by_dom": {"wiki": 1.3776, "code": 1.3864, "math": 1.0248}}},
         "rep_within_dbpb": -0.6126,
     },
     {
         "arm_id": "FlatGDN_8M_DP2_win1_sink", "arch": "flat", "seed": 44, "lr_mult": 1.0,
         "tail_mode": "ste_everywhere", "source": "step1_5c_crucible_reused_after_f3",
         "params_non_embed": 4879320, "any_nan": False, "train_tok_s": 52748.8,
-        "slope_30_to_75": -0.1986, "final_bf16": 1.2837, "final_d4": 1.2800,
+        "slope_30_to_75": -0.1986, "swa90_bf16": 1.3153, "swa90_d4": 1.3100,
+        "final_bf16": 1.2837, "final_d4": 1.2800,
         "final_by_dom": {"wiki": 1.3404, "code": 1.3308, "math": 1.1687},
+        "curve": {"90%": {"bf16_bpb": 1.3153, "d4_pc_bpb": 1.3100, "d4_by_dom": {"wiki": 1.3709, "code": 1.3654, "math": 1.1938}}},
         "rep_within_dbpb": -0.5977,
     },
 ]
 
 
+def normalize_s2_floor(v: torch.Tensor, floor: float = 0.02) -> torch.Tensor:
+    """Opus R22c Fix F1 (line 88): Project 3-vectors onto S^2 with safe floor 0.02 (exact unit norm for ||v|| >= 0.02;
+    bounded Jacobian <= 1/floor = 50 inside ||v|| < 0.02, eliminating 1e-8 / 1e-12 singularities)."""
+    return v / (v.norm(dim=-1, keepdim=True).clamp_min(floor))
+
+
+class RescuedDP2EwaldGlialField(DP2EwaldGlialField):
+    """Exact `DP2EwaldGlialField` for Arms `A*` & `B` preserving Opus R22c Fix F1's `0.02` floor downstream:
+      1. Does NOT call `normalize_s2(..., eps=1e-8)` on `s_dir` (normal heads already satisfy `||s|| == 1` from the
+         SL(2,C) tick, while `A*` read-only copy heads carry `s_cp = m_cp / sqrt(||m_cp||^2 + 0.02^2)` — re-normalizing
+         `s_cp` with `1e-8` previously erased the `0.02` floor and caused a `3.54e7` antipodal gradient blowup!).
+      2. Uses `normalize_s2_floor(..., floor=0.02)` on `v1, v2` so DP2 value vectors have max gain `<= 50` everywhere.
+    (`Legacy_Spinor_8M` keeps unmodified `DP2EwaldGlialField` so Stage 0 reproduces Step 1.5c bit-for-bit.)"""
+
+    def forward(self, s_dir: torch.Tensor, m_obs: torch.Tensor, wy_mode: str = "wy_train") -> torch.Tensor:
+        B, T, H, _ = s_dir.shape
+        m_flat = m_obs.reshape(B, T, 3 * H)
+        short = self.short_conv(F.pad(m_flat.transpose(1, 2), (2, 0))).transpose(1, 2).reshape(B, T, H, 3)
+
+        j_gate = torch.sigmoid(self.ewald_emit_gate(m_flat)).unsqueeze(-1)
+        j_e = self.ewald_j_proj(m_flat).reshape(B, T, self.n_ewald, 3) * j_gate
+        lam = F.softplus(self.raw_lambda_fwd.float()).clamp(self.lam_min, 5.0)
+        _s15b = _c2._s15b
+        with torch.amp.autocast(device_type=s_dir.device.type, enabled=False):
+            if s_dir.is_cuda and _s15b._gpu_ewald_scan is not None:
+                ew = _s15b._gpu_ewald_scan(j_e.float(), lam, reverse=False)
+            else:
+                ew = _s15b._eager_ewald_scan(j_e.float(), lam)
+        ew_part = (self.alpha_ewald.float() * ew).to(short.dtype)
+
+        Nc, dk, dv = self.n_clusters, self.d_k, self.d_v
+        qkv_c = self.qkv_conv(F.pad(self.qkv_proj(m_flat).transpose(1, 2), (3, 0))).transpose(1, 2)
+        og = torch.sigmoid(self.o_gate(m_flat).float())
+        gates = self.gate_proj(m_flat).float()
+        s_delta = s_dir[:, :, self.n_ewald :, :].float()
+
+        with torch.amp.autocast(device_type=s_dir.device.type, enabled=False):
+            q_r, k1_r, k2_r, v1_r, v2_r = torch.split(qkv_c, [Nc * dk, Nc * dk, Nc * dk, Nc * dv, Nc * dv], dim=-1)
+            q = F.normalize(F.silu(q_r.float()).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)
+            k1 = F.normalize(F.silu(k1_r.float()).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)
+            k2 = F.normalize(F.silu(k2_r.float()).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)
+            v1 = normalize_s2_floor(v1_r.float().reshape(B, T, self.n_delta_spinors, 3) + self.v_id_skip.float() * s_delta, 0.02).reshape(B, T, Nc, dv)
+            v2 = normalize_s2_floor(v2_r.float().reshape(B, T, self.n_delta_spinors, 3) + self.v_id_skip.float() * s_delta, 0.02).reshape(B, T, Nc, dv)
+            b1 = 2.0 * torch.sigmoid(gates[..., :Nc])
+            b2 = 2.0 * torch.sigmoid(gates[..., Nc : 2 * Nc])
+            gam = torch.sigmoid(gates[..., 2 * Nc :])
+            if s_dir.is_cuda and _s15b._gpu_wy_cluster_delta_train is not None and wy_mode in ("wy_train", "wy_ieee") and (2 * T) >= 64 and ((2 * T) % 32 == 0) and dk <= 64 and dv <= 64:
+                T2 = 2 * T
+                q_2 = torch.stack([q, q], dim=2).reshape(B, T2, Nc, dk)
+                k_2 = torch.stack([k1, k2], dim=2).reshape(B, T2, Nc, dk)
+                v_2 = torch.stack([v1, v2], dim=2).reshape(B, T2, Nc, dv)
+                b_2 = torch.stack([b1, b2], dim=2).reshape(B, T2, Nc)
+                g_2 = torch.stack([gam, torch.ones_like(gam)], dim=2).reshape(B, T2, Nc)
+                dot_prec = "tf32" if (wy_mode == "wy_train" and _s15b._CUDA_MAJOR >= 8) else "ieee"
+                mem = _s15b._gpu_wy_cluster_delta_train(q_2, k_2, v_2, b_2, g_2, chunk_size=32, input_precision=dot_prec)[:, 1::2].contiguous()
+            elif s_dir.is_cuda and _s15b._gpu_cluster_delta_scan is not None:
+                T2 = 2 * T
+                q_2 = torch.stack([q, q], dim=2).reshape(B, T2, Nc, dk)
+                k_2 = torch.stack([k1, k2], dim=2).reshape(B, T2, Nc, dk)
+                v_2 = torch.stack([v1, v2], dim=2).reshape(B, T2, Nc, dv)
+                b_2 = torch.stack([b1, b2], dim=2).reshape(B, T2, Nc)
+                g_2 = torch.stack([gam, torch.ones_like(gam)], dim=2).reshape(B, T2, Nc)
+                mem = _s15b._gpu_cluster_delta_scan(q_2, k_2, v_2, b_2, g_2)[:, 1::2].contiguous()
+            elif s_dir.is_cuda and _s15b._gpu_dp2_wy_scan is not None:
+                use_wy = bool(wy_mode in ("wy_train", "wy_ieee") and (2 * T) >= 64 and ((2 * T) % 32 == 0))
+                mem = _s15b._gpu_dp2_wy_scan(q, k1, v1, b1, k2, v2, b2, gam, use_wy=use_wy)
+            else:
+                mem = _s15b._eager_dp2_scan(q, k1, v1, b1, k2, v2, b2, gam)
+        dp_part = (self.alpha_delta.float() * (mem.reshape(B, T, self.n_delta_spinors * 3) * og).reshape(B, T, self.n_delta_spinors, 3)).to(short.dtype)
+        a_h3 = self.alpha_short.to(short.dtype) * short + torch.cat([ew_part, dp_part], dim=2)
+        with torch.amp.autocast(device_type=s_dir.device.type, enabled=False):
+            a_bnd = bound_field_so3(a_h3.float(), self.spatial_bound).to(short.dtype)
+        af = a_bnd.reshape(B, T, 3 * H)
+        return (self.spatial_out(af) + self.alpha_sp_res.to(af.dtype) * af).reshape(B, T, H, 3)
+
+
 @torch.no_grad()
 def _stream_dp2_glial(g: DP2EwaldGlialField, s: torch.Tensor, m: torch.Tensor, st: Dict[str, torch.Tensor]) -> Tuple[torch.Tensor, float]:
-    """Exact chunk-streaming forward for `DP2EwaldGlialField` matching `CrucibleSpinorBlock`."""
+    """Exact chunk-streaming forward for `RescuedDP2EwaldGlialField` / `DP2EwaldGlialField`."""
     B, T, H, _ = s.shape
     mf = m.reshape(B, T, 3 * H).float()
     sh_in = torch.cat([st["short_tail"], mf.transpose(1, 2)], dim=-1)
@@ -148,13 +228,15 @@ def _stream_dp2_glial(g: DP2EwaldGlialField, s: torch.Tensor, m: torch.Tensor, s
     qkv_c = F.conv1d(qv_in, g.qkv_conv.weight.float(), groups=Nc * (3 * dk + 2 * dv)).transpose(1, 2)
     og = torch.sigmoid(g.o_gate(mf.to(g.o_gate.weight.dtype)).float())
     gates = g.gate_proj(mf.to(g.gate_proj.weight.dtype)).float()
-    sd = normalize_s2(s[:, :, g.n_ewald :, :].float())
+    is_rescued = isinstance(g, RescuedDP2EwaldGlialField)
+    sd = s[:, :, g.n_ewald :, :].float() if is_rescued else normalize_s2(s[:, :, g.n_ewald :, :].float())
     q_r, k1_r, k2_r, v1_r, v2_r = torch.split(qkv_c, [Nc * dk, Nc * dk, Nc * dk, Nc * dv, Nc * dv], dim=-1)
     q = F.normalize(F.silu(q_r).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)
     k1 = F.normalize(F.silu(k1_r).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)
     k2 = F.normalize(F.silu(k2_r).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)
-    v1 = normalize_s2(v1_r.reshape(B, T, g.n_delta_spinors, 3) + g.v_id_skip.float() * sd).reshape(B, T, Nc, dv)
-    v2 = normalize_s2(v2_r.reshape(B, T, g.n_delta_spinors, 3) + g.v_id_skip.float() * sd).reshape(B, T, Nc, dv)
+    norm_fn = (lambda x: normalize_s2_floor(x, 0.02)) if is_rescued else normalize_s2
+    v1 = norm_fn(v1_r.reshape(B, T, g.n_delta_spinors, 3) + g.v_id_skip.float() * sd).reshape(B, T, Nc, dv)
+    v2 = norm_fn(v2_r.reshape(B, T, g.n_delta_spinors, 3) + g.v_id_skip.float() * sd).reshape(B, T, Nc, dv)
     b1 = 2.0 * torch.sigmoid(gates[..., :Nc])
     b2 = 2.0 * torch.sigmoid(gates[..., Nc : 2 * Nc])
     gam = torch.sigmoid(gates[..., 2 * Nc :])
@@ -294,7 +376,7 @@ class RescuedSpinorBlock(nn.Module):
         self.depth_scale = float(depth_scale)
 
         if self.glial_type == "dp2":
-            self.glial: Optional[nn.Module] = DP2EwaldGlialField(
+            self.glial: Optional[nn.Module] = RescuedDP2EwaldGlialField(
                 n_heads=n_heads, n_ewald=n_ewald, n_delta=n_delta,
                 cluster_g=cluster_g, d_k=d_k, width_mult=width_mult,
             )
@@ -592,7 +674,7 @@ class HybridFlatSpinorBlock(nn.Module):
             )
             # True Spinor S^2 state-tracking branch (carries s_sp across layers + DP2/Ewald glial field!)
             self.sp_in_field = nn.Linear(d_model, 3 * self.spinor_heads, bias=False)
-            self.sp_glial = DP2EwaldGlialField(
+            self.sp_glial = RescuedDP2EwaldGlialField(
                 n_heads=self.spinor_heads, n_ewald=spinor_ewald, n_delta=spinor_delta,
                 cluster_g=spinor_g, d_k=d_k, width_mult=1.0,
             )
@@ -990,6 +1072,76 @@ def make_r22_optimizer(model: nn.Module, cfg: Dict[str, Any], lr_mult: float = 1
 # 4. Stage 0 Diagnostics: Token Identity Probe (t & t-1) + 4 QAT Tail Branches
 # =============================================================================
 
+def _snapshot_ste_state(model: nn.Module) -> Tuple[bool, Dict[int, bool]]:
+    return (
+        bool(getattr(model, "qat_ste_active", False)),
+        {id(m): bool(m.ste_active) for m in model.modules() if isinstance(m, _STELinearKeepParam)},
+    )
+
+
+def _restore_ste_state(model: nn.Module, snap: Tuple[bool, Dict[int, bool]]) -> None:
+    qat_flag, mod_map = snap
+    model.qat_ste_active = bool(qat_flag)
+    for m in model.modules():
+        if isinstance(m, _STELinearKeepParam) and id(m) in mod_map:
+            m.ste_active = bool(mod_map[id(m)])
+
+
+@torch.no_grad()
+def eval_r22_per_domain_and_ptq(
+    model: nn.Module, val_sets: Dict[str, Tuple[torch.Tensor, torch.Tensor, float]],
+    amp_ctx: Callable[[], Any], do_ptq: bool = True, tail_mode: str = "ste_everywhere",
+) -> Dict[str, Any]:
+    """Per-domain BF16 & Dual-D4 PC evaluation that:
+      1. Preserves exact per-module partial-STE masks (`ste_body_bf16_embed`, `ste_flat_only_bf16_spinor`),
+      2. Under `ste_flat_only_bf16_spinor` (Opus R22c F5/Q4), keeps B's `sp_*` Spinor side-channel in BF16 for
+         shipped `d4_pc_bpb` while also logging `all_d4_pc_bpb` (100% 4-bit including `sp_*`) for full transparency."""
+    model.eval()
+    ste_snap = _snapshot_ste_state(model)
+    set_inplace_ste_active(model, False)
+    dom_fp: Dict[str, float] = {}
+    with amp_ctx():
+        for d, (xv, yv, bpt) in val_sets.items():
+            lg = model(xv)["logits"].float()
+            dom_fp[d] = round(float(F.cross_entropy(lg.reshape(-1, lg.shape[-1]), yv.reshape(-1)).item()) / (math.log(2.0) * bpt), 4)
+    out: Dict[str, Any] = {"bf16_bpb": round(float(np.mean(list(dom_fp.values()))), 4), "bf16_by_dom": dom_fp}
+    if not do_ptq:
+        _restore_ste_state(model, ste_snap)
+        return out
+
+    sd_orig = {k: v.detach().clone() for k, v in model.state_dict().items()}
+    keep_sp_bf16 = (tail_mode == "ste_flat_only_bf16_spinor")
+    for nm, mod in model.named_modules():
+        if isinstance(mod, (nn.Linear, _STELinearKeepParam)) and nm != "readout":
+            if keep_sp_bf16 and ("sp_" in nm):
+                continue
+            mod.weight.data.copy_(fast_quantize_dual_shell_d4_pc(mod.weight.data, qmax=7.0).to(mod.weight.dtype))
+    model.embed.weight.data.copy_(fast_quantize_dual_shell_d4_pc(model.embed.weight.data, qmax=7.0).to(model.embed.weight.dtype))
+    dom_d4: Dict[str, float] = {}
+    with amp_ctx():
+        for d, (xv, yv, bpt) in val_sets.items():
+            lg = model(xv)["logits"].float()
+            dom_d4[d] = round(float(F.cross_entropy(lg.reshape(-1, lg.shape[-1]), yv.reshape(-1)).item()) / (math.log(2.0) * bpt), 4)
+    out["d4_pc_bpb"] = round(float(np.mean(list(dom_d4.values()))), 4)
+    out["d4_by_dom"] = dom_d4
+
+    if keep_sp_bf16:
+        for nm, mod in model.named_modules():
+            if isinstance(mod, (nn.Linear, _STELinearKeepParam)) and nm != "readout" and ("sp_" in nm):
+                mod.weight.data.copy_(fast_quantize_dual_shell_d4_pc(mod.weight.data, qmax=7.0).to(mod.weight.dtype))
+        dom_all_d4: Dict[str, float] = {}
+        with amp_ctx():
+            for d, (xv, yv, bpt) in val_sets.items():
+                lg = model(xv)["logits"].float()
+                dom_all_d4[d] = round(float(F.cross_entropy(lg.reshape(-1, lg.shape[-1]), yv.reshape(-1)).item()) / (math.log(2.0) * bpt), 4)
+        out["all_d4_pc_bpb"] = round(float(np.mean(list(dom_all_d4.values()))), 4)
+
+    model.load_state_dict(sd_orig, strict=True)
+    model.readout.weight = model.embed.weight
+    _restore_ste_state(model, ste_snap)
+    return out
+
+
 @torch.no_grad()
 def probe_block2_token_identity(
     model: nn.Module, val_wiki_x: torch.Tensor, device: torch.device, amp_ctx, max_positions: int = 10000,
@@ -997,7 +1149,7 @@ def probe_block2_token_identity(
     """Opus R22 Stage 0 Probe: Decode current token `t` and previous token `t-1` at Block 2's
     window input by nearest tied embedding over up to 10,000 held-out positions."""
     model.eval()
-    prev_ste = bool(getattr(model, "qat_ste_active", False))
+    ste_snap = _snapshot_ste_state(model)
     set_inplace_ste_active(model, False)
     B_v, T_v = val_wiki_x.shape
     is_sp = isinstance(model, (CrucibleSpinorLM, RescuedSpinorLM))
@@ -1039,7 +1191,7 @@ def probe_block2_token_identity(
         tot_cur += T_v
         hit_prev += int((preds[1:] == gt[:-1]).sum().item())
         tot_prev += (T_v - 1)
-    set_inplace_ste_active(model, prev_ste)
+    _restore_ste_state(model, ste_snap)
     return {
         "n_positions": int(tot_cur),
         "cur_tok_top1_pct": round(100.0 * hit_cur / max(1, tot_cur), 2),
@@ -1112,12 +1264,12 @@ def run_four_qat_tail_branches(
     mdl0.load_state_dict(base_sd, strict=True)
     mdl0.readout.weight = mdl0.embed.weight
     mdl0.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-    ev_raw90 = eval_per_domain_and_ptq(mdl0, val_sets, amp_ctx, do_ptq=True)
+    ev_raw90 = eval_r22_per_domain_and_ptq(mdl0, val_sets, amp_ctx, do_ptq=True)
     mdl0.load_state_dict(swa_sd if swa_sd is not None else base_sd, strict=True)
     mdl0.readout.weight = mdl0.embed.weight
     if getattr(mdl0, "unit_s2_embed", False):
         mdl0.retract_embed_s2()
-    ev_swa90 = eval_per_domain_and_ptq(mdl0, val_sets, amp_ctx, do_ptq=True)
+    ev_swa90 = eval_r22_per_domain_and_ptq(mdl0, val_sets, amp_ctx, do_ptq=True)
     results["branch4_swa_only_90pct"] = {
         "raw90_bf16": ev_raw90["bf16_bpb"], "raw90_d4": ev_raw90["d4_pc_bpb"],
         "bf16": ev_swa90["bf16_bpb"], "d4": ev_swa90["d4_pc_bpb"], "d4_by_dom": ev_swa90["d4_by_dom"],
@@ -1155,9 +1307,9 @@ def run_four_qat_tail_branches(
             if (step - qat_start) % max(1, (total_steps - qat_start) // 6) == 0 or step == total_steps - 1:
                 swa_t.update(mdl)
         mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-        ev_fin = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
+        ev_fin = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True, tail_mode=t_mode)
         _apply_swa_and_retract(swa_t, mdl)
-        ev_swa = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
+        ev_swa = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True, tail_mode=t_mode)
         results[b_name] = {
             "final_d4": ev_fin["d4_pc_bpb"],
             "swa_bf16": ev_swa["bf16_bpb"],
@@ -1227,14 +1379,14 @@ def _measure_cap_active_pct(model: nn.Module, xv: torch.Tensor) -> float:
 def eval_r22_cap_and_repeat(model: nn.Module, val_wiki, amp_ctx, smoke_test: bool) -> Dict[str, float]:
     """Computes `cap_active_pct`, `sink_off_mass_pct`, and natural-language repeat induction."""
     model.eval()
-    prev_ste = bool(getattr(model, "qat_ste_active", False))
+    ste_snap = _snapshot_ste_state(model)
     set_inplace_ste_active(model, False)
     xv, _yv, bpt = val_wiki
     cap_pct = _measure_cap_active_pct(model, xv)
     out = {"cap_active_pct": cap_pct, "sink_off_mass_pct": round(100.0 * model.avg_sink_mass(), 2)}
     if smoke_test or xv.shape[1] < 1024:
         out["rep_within_dbpb"] = 0.0; out["rep_beyond_dbpb"] = 0.0
-        set_inplace_ste_active(model, prev_ste)
+        _restore_ste_state(model, ste_snap)
         return out
     nw = min(8, xv.shape[0]); Lp = 192
     for lbl, dist in (("rep_within_dbpb", 320), ("rep_beyond_dbpb", 640)):
@@ -1245,7 +1397,7 @@ def eval_r22_cap_and_repeat(model: nn.Module, val_wiki, amp_ctx, smoke_test: boo
         n1 = float(F.cross_entropy(lg[:, 64 : 64 + Lp - 1].reshape(-1, lg.shape[-1]), xs[:, 65 : 64 + Lp].reshape(-1)).item())
         n2 = float(F.cross_entropy(lg[:, 64 + dist : 64 + dist + Lp - 1].reshape(-1, lg.shape[-1]), xs[:, 65 + dist : 64 + dist + Lp].reshape(-1)).item())
         out[lbl] = round((n2 - n1) / (math.log(2.0) * bpt), 4)
-    set_inplace_ste_active(model, prev_ste)
+    _restore_ste_state(model, ste_snap)
     return out
 
 
@@ -1255,6 +1407,7 @@ def train_r22_arm(
     out_dir: str, mirror_dir: str, ckpt_every: int, smoke_test: bool,
     lr_mult: float = 1.0, tail_mode: str = "bf16_tail_ptq", stop_at_90_for_4branch: bool = False,
     run_id_probe: bool = False, run_tag_extra: str = "", save_90_state_to: str = "",
+    save_final_90_ckpt_to: str = "",
 ) -> Dict[str, Any]:
     run_key = f"{stage_tag}:{cfg['arm_id']}{run_tag_extra}:s{seed}:st{steps}:lrm{lr_mult:.4f}:tm{tail_mode}"
     ck_path = os.path.join(out_dir, "active_r22_ckpt.pt")
@@ -1303,25 +1456,41 @@ def train_r22_arm(
     for step in range(start_step, end_loop):
         if step == qat_start:
             cur_sd = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
+            mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
+            ev_raw90 = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True, tail_mode=tail_mode)
+            swa_cpu = None
+            if swa.n > 0:
+                _apply_swa_and_retract(swa, mdl)
+                swa_cpu = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
+            ev90 = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True, tail_mode=tail_mode)
+            ev90["raw90_bf16"] = ev_raw90["bf16_bpb"]
+            ev90["raw90_d4"] = ev_raw90["d4_pc_bpb"]
+            ev90["cap_active_pct"] = _measure_cap_active_pct(mdl, val_sets["wiki"][0])
+            curve["90%"] = ev90
             if save_90_state_to:
                 adam_cpu = {
                     "param_groups": [dict(pg) for pg in opt.adam.state_dict()["param_groups"]],
                     "state": {pk: {sk: (sv.detach().cpu().clone() if isinstance(sv, torch.Tensor) else sv) for sk, sv in pv.items()} for pk, pv in opt.adam.state_dict()["state"].items()},
                 }
-                swa_cpu = None
-                if swa.n > 0:
-                    _apply_swa_and_retract(swa, mdl)
-                    swa_cpu = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-                    mdl.load_state_dict(cur_sd, strict=True); mdl.readout.weight = mdl.embed.weight
+                tmp_s90 = save_90_state_to + ".tmp"
                 torch.save({
                     "base_sd": cur_sd, "adam_sd": adam_cpu, "swa_sd": swa_cpu,
                     "muon_bufs": [b.detach().cpu().clone() for b in opt.muon_bufs],
-                }, save_90_state_to)
-            _apply_swa_and_retract(swa, mdl)
-            mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-            ev90 = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
-            ev90["cap_active_pct"] = _measure_cap_active_pct(mdl, val_sets["wiki"][0])
-            curve["90%"] = ev90
+                }, tmp_s90)
+                os.replace(tmp_s90, save_90_state_to)
+                if mirror_dir:
+                    _mirror_file(save_90_state_to, mirror_dir)
+            if save_final_90_ckpt_to:
+                os.makedirs(os.path.dirname(save_final_90_ckpt_to), exist_ok=True)
+                tmp_c4 = save_final_90_ckpt_to + ".tmp"
+                torch.save({
+                    "arm_id": cfg["arm_id"], "seed": int(seed), "step_90pct": int(qat_start),
+                    "raw90_bf16": ev_raw90["bf16_bpb"], "raw90_d4": ev_raw90["d4_pc_bpb"],
+                    "swa90_bf16": ev90["bf16_bpb"], "swa90_d4": ev90["d4_pc_bpb"],
+                    "raw90_sd": {k: (v.to(torch.bfloat16) if v.is_floating_point() else v) for k, v in cur_sd.items()},
+                    "swa90_sd": (None if swa_cpu is None else {k: (v.to(torch.bfloat16) if v.is_floating_point() else v) for k, v in swa_cpu.items()}),
+                }, tmp_c4)
+                os.replace(tmp_c4, save_final_90_ckpt_to)
             mdl.load_state_dict(cur_sd, strict=True)
             mdl.readout.weight = mdl.embed.weight
             mdl.wy_mode = "wy_train" if device.type == "cuda" else "seq"
@@ -1347,7 +1516,7 @@ def train_r22_arm(
 
         if step in eval_pts:
             mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-            ev_pt = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=False)
+            ev_pt = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=False, tail_mode=tail_mode)
             ev_pt["cap_active_pct"] = _measure_cap_active_pct(mdl, val_sets["wiki"][0])
             curve[eval_pts[step]] = ev_pt
             mdl.wy_mode = "wy_train" if device.type == "cuda" else "seq"
@@ -1357,7 +1526,11 @@ def train_r22_arm(
         if step >= qat_start and ((step - qat_start) % max(1, (steps - qat_start) // 6) == 0 or step == steps - 1):
             swa_tail.update(mdl)
         step_done = step + 1
-        if (not smoke_test) and (step_done < end_loop) and ckpt_every > 0 and (step_done % ckpt_every == 0):
+        should_ckpt = (not smoke_test) and (step_done < end_loop) and (
+            (ckpt_every > 0 and (step_done % ckpt_every == 0))
+            or (bool(save_90_state_to or save_final_90_ckpt_to) and step_done == qat_start)
+        )
+        if should_ckpt:
             _c2.save_rolling_ckpt(ck_path, mirror_dir, run_key, step_done, mdl, opt, swa, swa_tail, curve, elapsed_prev + (time.perf_counter() - t0))
 
     if device.type == "cuda":
@@ -1396,33 +1569,38 @@ def train_r22_arm(
             "arm_id": cfg["arm_id"], "arch": cfg["arch"], "seed": seed, "lr_mult": round(float(lr_mult), 4),
             "tail_mode": tail_mode, "params_non_embed": ps["non_embed"], "params_total": ps["total"], "any_nan": True,
             "train_wall_s": wall_s, "train_tok_s": tok_s, "curve": curve,
-            "slope_30_to_75": None, "final_bf16": None, "final_d4": None, "final_by_dom": {},
+            "slope_30_to_75": None, "raw90_bf16": None, "raw90_d4": None, "swa90_bf16": None, "swa90_d4": None,
+            "final_bf16": None, "final_d4": None, "final_by_dom": {},
             "cap_active_pct": None, "sink_off_mass_pct": None, "rep_within_dbpb": None, "rep_beyond_dbpb": None,
         }
 
     mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-    ev_fin = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
+    ev_fin = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True, tail_mode=tail_mode)
     _apply_swa_and_retract(swa_tail, mdl)
-    ev_swa = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
+    ev_swa = eval_r22_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True, tail_mode=tail_mode)
     extra = eval_r22_cap_and_repeat(mdl, val_sets["wiki"], amp_ctx, smoke_test=smoke_test)
     id_probe = probe_block2_token_identity(mdl, val_sets["wiki"][0], device, amp_ctx, max_positions=(256 if smoke_test else 10000)) if run_id_probe else None
     del mdl, opt, swa, swa_tail
 
     b30 = curve.get("30%", {}).get("bf16_bpb", ev_fin["bf16_bpb"])
     b75 = curve.get("75%", curve.get("50%", {})).get("bf16_bpb", ev_fin["bf16_bpb"])
+    c90 = curve.get("90%", {})
     rec = {
         "arm_id": cfg["arm_id"], "arch": cfg["arch"], "seed": int(seed), "lr_mult": round(float(lr_mult), 4),
         "tail_mode": tail_mode, "params_non_embed": ps["non_embed"], "params_total": ps["total"],
         "any_nan": False, "train_wall_s": wall_s, "train_tok_s": tok_s, "curve": curve,
         "slope_30_to_75": round(b75 - b30, 4),
+        "raw90_bf16": c90.get("raw90_bf16"), "raw90_d4": c90.get("raw90_d4"),
+        "swa90_bf16": c90.get("bf16_bpb"), "swa90_d4": c90.get("d4_pc_bpb"),
         "final_no_swa_d4": ev_fin["d4_pc_bpb"],
         "final_bf16": ev_swa["bf16_bpb"], "final_d4": ev_swa["d4_pc_bpb"], "final_by_dom": ev_swa["d4_by_dom"],
+        **({"final_all_d4": ev_swa["all_d4_pc_bpb"]} if "all_d4_pc_bpb" in ev_swa else {}),
         **extra, "block2_token_identity_probe": id_probe,
     }
     print(
         f"  [{stage_tag} {cfg['arm_id']:26s} s{seed} lrm={lr_mult:.4f} tm={tail_mode}] {tok_s:6.0f} tok/s | 75%={b75:.4f} | "
-        f"final_D4={ev_swa['d4_pc_bpb']:.4f} (BF16={ev_swa['bf16_bpb']:.4f}) | slope={rec['slope_30_to_75']:+.4f} | "
-        f"cap={extra['cap_active_pct']:.1f}% | rep_in={extra['rep_within_dbpb']:+.4f}",
+        f"90%_D4={str(rec['swa90_d4']):>6s} | final_D4={ev_swa['d4_pc_bpb']:.4f} (BF16={ev_swa['bf16_bpb']:.4f}) | "
+        f"slope={rec['slope_30_to_75']:+.4f} | cap={extra['cap_active_pct']:.1f}% | rep_in={extra['rep_within_dbpb']:+.4f}",
         flush=True,
     )
     return rec
@@ -1627,9 +1805,9 @@ def evaluate_opus_r22_decision_gate(
 
 
 def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, Any]:
-    """Verify exact 8M parameter matching (< 0.5%), O(1) streaming parity (< 1e-5), unit-S^2 embed norm,
-    Opus R23 C1 (H*scale_h==12.0), F1 Bloch-mix bounded Jacobian & antipodal safety, F4 wd=0 on sp_init_proj,
-    and all 5 F6 decision-gate paths before spending GPU hours."""
+    """Verify exact 8M & S_3 parameter matching (< 0.5%), O(1) streaming parity (< 1e-5), unit-S^2 embed norm,
+    Opus R23 C1 (H*scale_h==12.0), F1 Bloch-mix bounded Jacobian & FULL Block-3 end-to-end antipodal safety,
+    F4 wd=0 on sp_init_proj, F5 partial-STE mask preservation across evals, and all 5 F6 decision-gate paths."""
     specs = build_r22_specs(smoke_test=False)
     ne = {}
     for k, cfg in specs.items():
@@ -1649,10 +1827,32 @@ def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, A
     spread_pct = round(100.0 * (max(ne.values()) - min(ne.values())) / float(ne["C_FlatGDN_8M"]), 3)
     assert spread_pct < 0.50, f"8M non-embed spread {spread_pct}% >= 0.50%: {ne}"
 
+    # Verify S_3 iso-param matching (< 0.50% vs Suite 4B FlatGDN_DP2 = 353,040 non-embed!)
+    s3_flat_ref = _count_params_split(build_r22_model(
+        dict(arch="flat", arm_id="FlatGDN_DP2", n_layers=4, d_model=96, base_d_model=96, n_heads=4,
+             d_k=16, d_v=24, dp_steps=2, d_ff=104, d_ff_special=104, depth_scale=1.0, special_idx=2, special_type="dp2"),
+        vocab_size=16,
+    ))["non_embed"]
+    s3_b25_ne = _count_params_split(build_r22_model(
+        dict(arch="hybrid_b", arm_id="B_Hybrid_S3", n_layers=4, d_model=96, base_d_model=96, flat_heads=3,
+             d_k=16, d_v=24, spinor_heads=16, spinor_ewald=8, spinor_delta=8, spinor_g=8,
+             d_ff=82, d_ff_special=82, depth_scale=1.0, special_idx=2, special_type="hybrid_dp2"),
+        vocab_size=16,
+    ))["non_embed"]
+    s3_b50_ne = _count_params_split(build_r22_model(
+        dict(arch="hybrid_b", arm_id="B_Hybrid50_S3_diag", n_layers=4, d_model=96, base_d_model=96, flat_heads=2,
+             d_k=16, d_v=24, spinor_heads=24, spinor_ewald=8, spinor_delta=16, spinor_g=8,
+             d_ff=60, d_ff_special=60, depth_scale=1.0, special_idx=2, special_type="hybrid_dp2"),
+        vocab_size=16,
+    ))["non_embed"]
+    s3_b_spread_pct = round(100.0 * max(abs(s3_b25_ne - s3_flat_ref), abs(s3_b50_ne - s3_flat_ref)) / float(s3_flat_ref), 3)
+    assert s3_b_spread_pct < 0.50, f"S_3 B iso-param spread {s3_b_spread_pct}% >= 0.50% vs FlatGDN_DP2 ({s3_flat_ref}): b25={s3_b25_ne}, b50={s3_b50_ne}"
+
     sm = build_r22_specs(smoke_test=True)
     stream_errs = {}
     f1_small_v_gain = 0.0
     f1_antipodal_grad_max = 0.0
+    f1_block3_e2e_antipodal_grad_max = 0.0
     for k in ("A_star_RescuedSpinor_8M", "B_HybridFlatSpinor_8M"):
         torch.manual_seed(2201)
         mdl = build_r22_model(sm[k], 128).to(device).eval()
@@ -1666,6 +1866,19 @@ def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, A
             err = float((ref - got).abs().max().item())
         assert err < 1e-5, f"{k} O(1) stream parity failed: {err}"
         stream_errs[k] = float(f"{err:.2e}")
+
+        # Verify partial-STE mask preservation across all eval functions
+        attach_inplace_ste(mdl)
+        t_chk = "ste_body_bf16_embed" if k == "A_star_RescuedSpinor_8M" else "ste_flat_only_bf16_spinor"
+        _set_tail_ste_mode(mdl, t_chk)
+        snap_before = _snapshot_ste_state(mdl)
+        dummy_vs = {"wiki": (xt[:, :32], xt[:, 1:33], 4.0)}
+        _ = eval_r22_per_domain_and_ptq(mdl, dummy_vs, torch.no_grad, do_ptq=True, tail_mode=t_chk)
+        _ = eval_r22_cap_and_repeat(mdl, dummy_vs["wiki"], torch.no_grad, smoke_test=True)
+        _ = probe_block2_token_identity(mdl, xt[:, :32], device, torch.no_grad, max_positions=64)
+        assert _snapshot_ste_state(mdl) == snap_before, f"{k} partial-STE mask corrupted during eval!"
+        set_inplace_ste_active(mdl, False)
+
         if k == "A_star_RescuedSpinor_8M":
             w_n = mdl.embed.weight.detach().float().reshape(128, mdl.n_heads, 3).norm(dim=-1)
             emb_err = float((w_n - 1.0).abs().max().item())
@@ -1677,26 +1890,41 @@ def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, A
             fn = mdl.blocks[0]._apply_ffn(-m_r, torch.float32)
             odd_norm = float((fp - fn).abs().max().item())
             assert odd_norm > 1e-3, f"A* FFN failed to break parity: {odd_norm}"
-            # Verify Opus R23 Fix F1: bounded gradient at tiny |v|=1e-4 AND at exact antipodal cancellation c=0.5!
-            blk2 = mdl.blocks[2]
+            # Verify Opus R23 Fix F1: bounded gradient at tiny |v|=1e-4, isolated antipodal c=0.5, AND FULL Block-3 end-to-end!
+            blk2, blk3 = mdl.blocks[2], mdl.blocks[3]
             H_s, nc = mdl.n_heads, mdl.n_copy_heads
-            s_t = normalize_s2(torch.randn(1, 2, H_s, 3, device=device))
-            p_t = torch.full((1, 2, H_s, 1), 0.7, device=device)
+            s_t = normalize_s2(torch.randn(1, 4, H_s, 3, device=device))
+            p_t = torch.full((1, 4, H_s, 1), 0.7, device=device)
             m_t = p_t * s_t
+            s0_t = normalize_s2(torch.randn(1, 4, H_s, 3, device=device))
             # (a) Small |v| = 1e-4
-            v_tiny = torch.full((1, 2, H_s, 3), 1e-4 / math.sqrt(3.0), device=device, requires_grad=True)
-            cg_t = torch.full((1, 2, nc, 1), 0.27, device=device)
+            v_tiny = torch.full((1, 4, H_s, 3), 1e-4 / math.sqrt(3.0), device=device, requires_grad=True)
+            cg_t = torch.full((1, 4, nc, 1), 0.27, device=device)
             _, _, m_o = blk2._bloch_mix_assign_copy(s_t, p_t, m_t, v_tiny, cg_t)
             m_o[:, :, -nc:, :].sum().backward()
             f1_small_v_gain = float(v_tiny.grad[:, :, -nc:, :].abs().max().item())
             assert f1_small_v_gain <= 0.30, f"F1 small-|v| gain unbounded: {f1_small_v_gain}"
-            # (b) Exact antipodal cancellation at c_gate = 0.5 (m_tgt = -m_half -> m_cp == 0!)
+            # (b) Isolated antipodal cancellation at c_gate = 0.5 (m_tgt = -m_half -> m_cp == 0!)
             v_anti = (-torch.atanh(torch.tensor(0.7, device=device)) * s_t).detach().requires_grad_(True)
-            cg_half = torch.full((1, 2, nc, 1), 0.5, device=device)
+            cg_half = torch.full((1, 4, nc, 1), 0.5, device=device)
             s_o, p_o, m_o2 = blk2._bloch_mix_assign_copy(s_t, p_t, m_t, v_anti, cg_half)
             (s_o[:, :, -nc:, :].sum() + m_o2[:, :, -nc:, :].sum()).backward()
             f1_antipodal_grad_max = float(v_anti.grad[:, :, -nc:, :].abs().max().item())
             assert math.isfinite(f1_antipodal_grad_max) and f1_antipodal_grad_max <= 55.0, f"F1 antipodal grad blew up: {f1_antipodal_grad_max}"
+            # (c) FULL END-TO-END Block 2 (loc tick) -> Block 3 (RescuedDP2EwaldGlialField + ticks) at |m_cp| == 0 AND 1e-7!
+            g_up = torch.randn(1, 4, H_s, 3, device=device)
+            for eps_a in (0.0, 1e-7):
+                pt_a = torch.zeros_like(s_t); pt_a[..., 0] = eps_a
+                v_e2e = (torch.atanh(torch.tensor(0.7, device=device)) * normalize_s2(-s_t + pt_a)).detach().requires_grad_(True)
+                s2, p2, m2 = blk2._bloch_mix_assign_copy(s_t, p_t, m_t, v_e2e, cg_half)
+                h_nl2 = blk2._apply_ffn(m2, torch.float32)
+                s2o, p2o, m2o = blk2._tick(s2, p2, h_nl2, s2, s0_t, "loc")
+                s2o, p2o, m2o = blk2._preserve_tail(s2o, p2o, m2o, s2, p2, m2, nc)
+                _s3, _p3, m3o = blk3(s2o, p2o, m2o, s2o, s0_t, wy_mode="seq")
+                (m3o * g_up).sum().backward()
+                ge = float(v_e2e.grad[:, :, -nc:, :].abs().max().item())
+                assert math.isfinite(ge) and ge <= 55.0, f"F1 Block-3 E2E antipodal grad blew up (eps={eps_a}): {ge}"
+                f1_block3_e2e_antipodal_grad_max = max(f1_block3_e2e_antipodal_grad_max, ge)
         del mdl
 
     # Unit-test all 5 Opus R23 (F6) decision-gate paths before burning GPU hours
@@ -1721,12 +1949,16 @@ def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, A
     return {
         "non_embed_8m": ne,
         "non_embed_spread_pct": spread_pct,
+        "s3_non_embed": {"FlatGDN_DP2": s3_flat_ref, "B_Hybrid_S3": s3_b25_ne, "B_Hybrid50_S3_diag": s3_b50_ne},
+        "s3_b_spread_pct": s3_b_spread_pct,
         "stream_o1_errs": stream_errs,
         "a_star_unit_s2_err": float(f"{emb_err:.2e}"),
         "a_star_ffn_odd_norm": round(odd_norm, 4),
         "f1_small_v_gain": round(f1_small_v_gain, 4),
         "f1_antipodal_grad_max": round(f1_antipodal_grad_max, 2),
+        "f1_block3_e2e_antipodal_grad_max": round(f1_block3_e2e_antipodal_grad_max, 4),
         "f4_sp_init_wd_zero": True,
+        "f5_partial_ste_mask_preserved": True,
         "gate_unit_tests_passed": 5,
     }
 
@@ -1891,6 +2123,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Step 1.5c-R (Opus R23 F1-F6 Audited) — Rescued Spinor (A*) vs Hybrid (B) vs FlatGDN (C)")
     ap.add_argument("--out-dir", type=str, default="results/colab/step1_5c_r_rescue")
     ap.add_argument("--mirror-dir", type=str, default="")
+    ap.add_argument("--save-final-90-dir", type=str, default="", help="Optional separate dir (e.g. on Drive) to retain final Stage-2 90% BF16 ckpts (Opus C4)")
     ap.add_argument("--data-dir", type=str, default="/content/spinor_step1_5c_crucible_data")
     ap.add_argument("--corpus-mirror-dir", type=str, default="", help="Optional Drive dir containing corpus_cache_130m from Step 1.5c")
     ap.add_argument("--stages", type=str, default="0,1,2", help="Comma-separated stages from {0,1,2}")
@@ -1903,6 +2136,8 @@ def main() -> None:
     os.makedirs(args.out_dir, exist_ok=True)
     if args.mirror_dir:
         os.makedirs(args.mirror_dir, exist_ok=True)
+    if args.save_final_90_dir:
+        os.makedirs(args.save_final_90_dir, exist_ok=True)
     stages = {int(s.strip()) for s in args.stages.split(",") if s.strip()}
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -1951,6 +2186,22 @@ def main() -> None:
                 return json.load(open(p, "r", encoding="utf-8"))
         return None
 
+    def _find_tmp_file(fn: str) -> str:
+        for d_c in [args.out_dir] + ([args.mirror_dir] if args.mirror_dir else []):
+            p = os.path.join(d_c, fn)
+            if os.path.exists(p):
+                return p
+        return ""
+
+    def _remove_tmp_everywhere(fn: str) -> None:
+        for d_c in [args.out_dir] + ([args.mirror_dir] if args.mirror_dir else []):
+            p = os.path.join(d_c, fn)
+            if os.path.exists(p):
+                try:
+                    os.remove(p)
+                except OSError:
+                    pass
+
     specs = build_r22_specs(smoke_test=args.smoke_test)
     payload: Dict[str, Any] = {
         "experiment": "step1_5c_r_opus_r23_f1_f6_rescue_vs_hybrid",
@@ -1990,23 +2241,31 @@ def main() -> None:
     if s0_res is not None:
         payload["stage_0"] = s0_res
 
-    # --- STAGE 1: Shifted Full-Horizon LR Sweep on A* s42 ({0.3536, 0.50, 0.7071, 1.0} + <=2 sqrt(2) edge extensions) + F5 Tail Selection ---
+    # --- STAGE 1: Crash-Safe Shifted LR Sweep on A* s42 ({0.3536..1.0} + <=2 sqrt(2) edge extensions) + F5 Tail Selection ---
     s1_res = _load_prog("stage1_a_star_cal.json")
     if 1 in stages and s1_res is None:
         print("\n=== STAGE 1: A* s42 LR Calibration ({0.3536..1.0} + <=2 edge extensions) & F5 Tail Selection ===", flush=True)
         grid = [0.50, 0.7071] if args.smoke_test else [0.3536, 0.50, 0.7071, 1.0]
-        cal_runs: Dict[float, Dict[str, Any]] = {}
-        tmp_90_paths: Dict[float, str] = {}
+        s1_prog_raw = _load_prog("stage1_progress.json") or {}
+        cal_runs: Dict[float, Dict[str, Any]] = {round(float(k), 4): v for k, v in s1_prog_raw.items()}
+        tmp_90_fns: Dict[float, str] = {lm_k: f"_tmp_a_star_s42_90_lm{lm_k:.4f}.pt" for lm_k in cal_runs}
 
         def _run_s1_pt(lm_val: float, tag: str) -> None:
-            p90 = os.path.join(args.out_dir, f"_tmp_a_star_s42_90_lm{lm_val:.4f}.pt")
-            tmp_90_paths[lm_val] = p90
-            cal_runs[lm_val] = train_r22_arm(
+            lm_k = round(float(lm_val), 4)
+            fn90 = f"_tmp_a_star_s42_90_lm{lm_k:.4f}.pt"
+            tmp_90_fns[lm_k] = fn90
+            if lm_k in cal_runs and (cal_runs[lm_k].get("any_nan") or _find_tmp_file(fn90) != ""):
+                return
+            p90 = os.path.join(args.out_dir, fn90)
+            cal_runs[lm_k] = train_r22_arm(
                 tag, specs["A_star_RescuedSpinor_8M"], 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
                 steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
-                args.smoke_test, lr_mult=lm_val, tail_mode="bf16_tail_ptq", run_id_probe=True,
-                run_tag_extra=f"_lm{lm_val:.4f}", save_90_state_to=p90,
+                args.smoke_test, lr_mult=lm_k, tail_mode="bf16_tail_ptq", run_id_probe=True,
+                run_tag_extra=f"_lm{lm_k:.4f}", save_90_state_to=p90,
             )
+            prog_out = {f"{k:.4f}": v for k, v in sorted(cal_runs.items())}
+            _atomic_write_json(os.path.join(args.out_dir, "stage1_progress.json"), prog_out)
+            _mirror_file(os.path.join(args.out_dir, "stage1_progress.json"), args.mirror_dir)
 
         for lm in grid:
             _run_s1_pt(lm, "Stage1Cal")
@@ -2030,13 +2289,14 @@ def main() -> None:
             _run_s1_pt(nxt, f"Stage1Ext{ext_i+1}")
 
         finite_lms = [k for k, v in cal_runs.items() if (not v["any_nan"]) and v["final_d4"] is not None]
-        best_lm = min(finite_lms, key=lambda k: cal_runs[k]["final_d4"]) if finite_lms else grid[0]
+        best_lm = min(finite_lms, key=lambda k: cal_runs[k]["final_d4"]) if finite_lms else round(float(grid[0]), 4)
 
         # Opus R23 F5: run the 4 exact tail branches on the winning A* s42 90% checkpoint!
         a_star_tail_4br = None
         a_star_tail_mode = "bf16_tail_ptq"
-        win_p90 = tmp_90_paths.get(best_lm, "")
-        if win_p90 and os.path.exists(win_p90):
+        win_p90 = _find_tmp_file(tmp_90_fns.get(best_lm, ""))
+        assert (not finite_lms) or (win_p90 != ""), f"Missing Stage-1 winning 90% state for lr_mult={best_lm}"
+        if win_p90:
             st90 = torch.load(win_p90, map_location="cpu", weights_only=False)
             rng_w = np.random.default_rng(42 + 15300)
             all_st_w = rng_w.integers(0, int(tr_gpu_i16.numel()) - T_seq - 1, size=(steps_lm, eff_B))
@@ -2050,13 +2310,10 @@ def main() -> None:
             )
             a_star_tail_mode = _pick_best_tail_mode(a_star_tail_4br)
             del st90
-        # Clean up ALL temporary 90% checkpoints immediately (zero leftover .pt!)
-        for p_del in tmp_90_paths.values():
-            if os.path.exists(p_del):
-                try:
-                    os.remove(p_del)
-                except OSError:
-                    pass
+        # Clean up ALL temporary 90% checkpoints in out_dir AND mirror_dir immediately (zero leftover .pt!)
+        for fn_del in set(tmp_90_fns.values()):
+            _remove_tmp_everywhere(fn_del)
+        _remove_tmp_everywhere("stage1_progress.json")
 
         scores = {str(k): v["final_d4"] for k, v in sorted(cal_runs.items())}
         s1_res = {
@@ -2082,7 +2339,14 @@ def main() -> None:
         f3_ok = bool(s0_res.get("f3_c_s42_reproduced", False)) if s0_res is not None else False
         fresh_sds = [43] if args.smoke_test else [43, 44, 45]
 
+        def _c4_path(arm_tag: str, sd_val: int) -> str:
+            if not args.save_final_90_dir:
+                return ""
+            return os.path.join(args.save_final_90_dir, f"{arm_tag}_s{sd_val}_90pct_bf16.pt")
+
         # 2A. Exact Suite 4B S_3 for A*, B (25% Spinor), and B50 (50% Spinor diagnostic) FIRST!
+        # Opus R23 Q5.4: exact Suite 4B LR rule (lr_mult=1.0 for Spinor A*, matching Legacy's 83.66%;
+        # calibrated_lr_mult=1.4142 for B, matching C's 51.97%) AND exact iso-param d_ff=82/60 vs FlatGDN_DP2 (353,040)!
         s3_prog = _load_prog("stage2_s3_results.json") or {}
         if "A_star_S3" not in s3_prog:
             cfg_a_s3 = dict(
@@ -2093,17 +2357,17 @@ def main() -> None:
                 base_n_heads=(16 if args.smoke_test else 32), depth_scale=1.0,
                 special_idx=2, special_type="dp2", copy_head_frac=0.25,
             )
-            s3_prog["A_star_S3"] = run_s3_8seed_test("A_star_S3", cfg_a_s3, device, amp_ctx, scaler, args.smoke_test, lr_mult=a_lm)
+            s3_prog["A_star_S3"] = run_s3_8seed_test("A_star_S3", cfg_a_s3, device, amp_ctx, scaler, args.smoke_test, lr_mult=1.0)
             _atomic_write_json(os.path.join(args.out_dir, "stage2_s3_results.json"), s3_prog)
             _mirror_file(os.path.join(args.out_dir, "stage2_s3_results.json"), args.mirror_dir)
         if "B_Hybrid_S3" not in s3_prog:
-            # Exact iso-state match to Step 1.5c FlatGDN_DP2 (51.97%): 3 flat DP2 + 1 Spinor DP2 cluster (g=8 -> d_v=24) = 4!
+            # Exact iso-state & iso-param (-0.10%) match to Step 1.5c FlatGDN_DP2 (353,040 non-embed, 51.97%): d_ff=82!
             cfg_b_s3 = dict(
                 arch="hybrid_b", arm_id="B_Hybrid_S3", n_layers=4, d_model=(48 if args.smoke_test else 96),
                 base_d_model=(48 if args.smoke_test else 96), flat_heads=(1 if args.smoke_test else 3),
                 d_k=16, d_v=24, spinor_heads=(8 if args.smoke_test else 16), spinor_ewald=(4 if args.smoke_test else 8),
                 spinor_delta=(4 if args.smoke_test else 8), spinor_g=(4 if args.smoke_test else 8),
-                d_ff=(48 if args.smoke_test else 104), d_ff_special=(48 if args.smoke_test else 104),
+                d_ff=(40 if args.smoke_test else 82), d_ff_special=(40 if args.smoke_test else 82),
                 depth_scale=1.0, special_idx=2, special_type="hybrid_dp2",
                 calibrated_lr_mult=(1.0 if args.smoke_test else 1.4142),
             )
@@ -2111,13 +2375,13 @@ def main() -> None:
             _atomic_write_json(os.path.join(args.out_dir, "stage2_s3_results.json"), s3_prog)
             _mirror_file(os.path.join(args.out_dir, "stage2_s3_results.json"), args.mirror_dir)
         if "B_Hybrid50_S3_diag" not in s3_prog:
-            # Opus R23 Q3 diagnostic (50%-Spinor B: 2 flat + 2 Spinor DP2 clusters = 4; does NOT count toward gate!)
+            # Opus R23 Q3 iso-param (+0.24%) diagnostic (50%-Spinor B: 2 flat + 2 Spinor DP2 clusters = 4, d_ff=60; not in gate!)
             cfg_b50_s3 = dict(
                 arch="hybrid_b", arm_id="B_Hybrid50_S3_diag", n_layers=4, d_model=(48 if args.smoke_test else 96),
                 base_d_model=(48 if args.smoke_test else 96), flat_heads=(1 if args.smoke_test else 2),
                 d_k=16, d_v=24, spinor_heads=(12 if args.smoke_test else 24), spinor_ewald=(4 if args.smoke_test else 8),
                 spinor_delta=(8 if args.smoke_test else 16), spinor_g=(4 if args.smoke_test else 8),
-                d_ff=(48 if args.smoke_test else 104), d_ff_special=(48 if args.smoke_test else 104),
+                d_ff=(32 if args.smoke_test else 60), d_ff_special=(32 if args.smoke_test else 60),
                 depth_scale=1.0, special_idx=2, special_type="hybrid_dp2",
                 calibrated_lr_mult=(1.0 if args.smoke_test else 1.4142),
             )
@@ -2135,6 +2399,7 @@ def main() -> None:
                 "Stage2A", specs["A_star_RescuedSpinor_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
                 steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
                 args.smoke_test, lr_mult=a_lm, tail_mode=a_tail, run_id_probe=(sd == fresh_sds[0]),
+                save_final_90_ckpt_to=_c4_path("A_star_8M", sd),
             )
             a_runs.append(r); done_a.add(sd)
             _atomic_write_json(os.path.join(args.out_dir, "stage2_a_star_runs.json"), a_runs)
@@ -2156,6 +2421,7 @@ def main() -> None:
                 "Stage2C", specs["C_FlatGDN_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
                 steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
                 args.smoke_test, lr_mult=1.0, tail_mode=c_tail, run_id_probe=False,
+                save_final_90_ckpt_to=_c4_path("C_FlatGDN_8M", sd),
             )
             c_runs.append(r); done_c.add(sd)
             _atomic_write_json(os.path.join(args.out_dir, "stage2_c_flat_runs.json"), c_runs)
@@ -2173,6 +2439,7 @@ def main() -> None:
                     "Stage2B", specs["B_HybridFlatSpinor_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
                     steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
                     args.smoke_test, lr_mult=1.0, tail_mode=b_tail, run_id_probe=(sd == fresh_sds[0]),
+                    save_final_90_ckpt_to=_c4_path("B_Hybrid_8M", sd),
                 )
                 b_runs.append(r); done_b.add(sd)
                 _atomic_write_json(os.path.join(args.out_dir, "stage2_b_hybrid_runs.json"), b_runs)
