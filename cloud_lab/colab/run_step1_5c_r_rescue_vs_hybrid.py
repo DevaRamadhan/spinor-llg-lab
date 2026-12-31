@@ -1,25 +1,28 @@
-"""Step 1.5c-R — Opus Round 22 Decision Crucible: Rescued Spinor (A*) vs Pre-Norm Hybrid (B) vs FlatGDN-DP2 (C).
+"""Step 1.5c-R — Opus Round 22/23 Decision Crucible (F1-F6 Audited): Rescued Spinor (A*) vs Pre-Norm Hybrid (B) vs FlatGDN-DP2 (C).
 
-Self-contained turnkey runner (~2.7–3.1 h on NVIDIA L4; reuses `corpus_cache_130m` from Drive when present)
-implementing ALL three stages and pre-registered sunk-cost-proof pass/kill gates from Opus Round 22:
+Self-contained turnkey runner (~3.8–4.2 h on NVIDIA L4; ~1.3 h on A100; reuses `corpus_cache_130m` from Drive when present)
+implementing ALL three stages and pre-registered sunk-cost-proof pass/kill gates from Opus Round 22 + Round 23 Pre-Flight (F1–F6):
 
-  Stage 0 (~25 min L4):
-    - Trains 1 seed (s42) each of Legacy Spinor v4 & FlatGDN-DP2 (C) to 90% (2,250 steps),
-    - Runs 10,000-position Block-2 Token Identity Probe (current token t AND previous token t-1),
-    - Runs all 4 exact 250-step QAT tail branches from the 90% checkpoint on BOTH models:
-      (1) BF16 tail + PTQ D4, (2) STE everywhere, (3) STE with embed/readout BF16, (4) SWA only.
+  Stage 0 (~28 min L4):
+    - Trains seed 42 each of Legacy Spinor v4 & FlatGDN-DP2 (C) to 90% (2,250 steps),
+    - Runs 10,000-position parameter-free Block-2 Token Identity Probe (current token t AND previous token t-1),
+    - Runs all 4 exact 250-step QAT tail branches from the 90% checkpoint on BOTH models (+ un-averaged raw90 check):
+      (1) BF16 tail + PTQ D4, (2) STE everywhere, (3) STE with embed/readout BF16, (4) SWA only,
+    - Verifies F3 (`C s42 STE` reproduces Step 1.5c `1.2542 ± 0.010`) and selects F5 unified tail modes for C & B.
 
-  Stage 1 (~55 min L4):
-    - Full-horizon (2,500 steps, T=1024, eff_B=16) LR calibration of Rescued Spinor (A*) across
-      {0.25x, 0.3536x, 0.50x, 0.7071x} (+ 1 outer sqrt(2) edge check if needed),
-    - Runs Block-2 Token Identity Probe on winning A* s42 checkpoint.
+  Stage 1 (~65 min L4):
+    - Full-horizon (2,500 steps, T=1024, eff_B=16) LR calibration of Rescued Spinor (A*, F1 Bloch-mix read-only copy heads,
+      `copy_head_frac=0.25`, `tau0=12.0`, unit-S^2 embed retraction) on shifted grid {0.3536x, 0.50x, 0.7071x, 1.0x}
+      (+ up to 2 sqrt(2) edge extensions if a boundary wins),
+    - Runs F5 4-branch tail selection on the winning A* s42 90% checkpoint (temp .pt auto-deleted immediately).
 
-  Stage 2 (~75 min L4):
-    - Runs A* seeds s43 & s44 (3 seeds total) + 8-seed 50%-distractor S_3 (L=128..2048).
-    - Runs B (Pre-Norm Hybrid FlatGDN-DP2 + 25% Spinor-S^2) 8-seed 50%-distractor S_3 FIRST (~3 min);
-      only runs B's 3 LM seeds (2,500 steps) if B clears the S_3 >= 62.0% kill bar!
-    - Evaluates hard-coded Opus Round 22 PASS / KILL / IN_BETWEEN decision gate against pre-registered
-      Step 1.5c C reference (3-seed mean 1.2556 D4 BPB, 52,739.3 tok/s, S_3 L=128 = 51.97%).
+  Stage 2 (~120–145 min L4):
+    - Runs bit-exact Crucible v2 Suite 4B 8-seed 50%-distractor S_3 (L=128..2048, no window) for A*, B (25% Spinor),
+      and B50 (50% Spinor diagnostic) FIRST (~6 min).
+    - Runs FRESH seeds {43, 44, 45} (F2: seed 42 excluded from all final gates!) for A*, C (reusing verified Step 1.5c
+      s43/s44 + running fresh s45 iff F3 reproduces & C picks `ste_everywhere`, else running all 3 fresh C seeds), and
+      B (only if B's S_3 L=128 >= 62.0% kill bar; F4 `wd=0` on `sp_init_proj`, F5 tail mode).
+    - Evaluates hard-coded Opus Round 23 F6 final gate (IN_BETWEEN is final: A* scales ONLY on PASS, else pivots to B or C).
 
 Strict hygiene:
   - Strictly inside `cloud_lab/`; read-only imports from `cloud_lab/colab/run_step1_5c_crucible.py`.
@@ -82,10 +85,14 @@ maybe_enable_triton_smooth_sl2c = _c2.maybe_enable_triton_smooth_sl2c
 _atomic_write_json = _c2._atomic_write_json
 _mirror_file = _c2._mirror_file
 
-# Pre-registered Step 1.5c Reference for C (FlatGDN_8M_DP2_win1_sink, 3 seeds, 2,500 st, calibrated 1.4142x)
+# Pre-registered Step 1.5c Reference for C (FlatGDN_8M_DP2_win1_sink, calibrated 1.4142x)
+# F2/F3: s42 (1.2542) is ONLY for Stage 0 reproduction check (1.2542 +/- 0.010);
+# fresh seeds s43 & s44 are reused + fresh s45 run live ONLY when F3 reproduces!
 C_REF_8M: Dict[str, Any] = {
     "arm_id": "FlatGDN_8M_DP2_win1_sink",
     "params_non_embed": 4879320,
+    "s42_repro_target_d4": 1.2542,
+    "s42_repro_tol": 0.010,
     "seeds_d4": [1.2542, 1.2327, 1.2800],
     "mean_d4": 1.2556,
     "sd_d4": 0.0237,
@@ -97,6 +104,25 @@ C_REF_8M: Dict[str, Any] = {
     "s3_l128_mean": 51.97,
     "s3_l2048_mean": 22.44,
 }
+
+C_STEP1_5C_FRESH_RUNS: List[Dict[str, Any]] = [
+    {
+        "arm_id": "FlatGDN_8M_DP2_win1_sink", "arch": "flat", "seed": 43, "lr_mult": 1.0,
+        "tail_mode": "ste_everywhere", "source": "step1_5c_crucible_reused_after_f3",
+        "params_non_embed": 4879320, "any_nan": False, "train_tok_s": 52738.0,
+        "slope_30_to_75": -0.2021, "final_bf16": 1.2303, "final_d4": 1.2327,
+        "final_by_dom": {"wiki": 1.3527, "code": 1.3496, "math": 0.9959},
+        "rep_within_dbpb": -0.6126,
+    },
+    {
+        "arm_id": "FlatGDN_8M_DP2_win1_sink", "arch": "flat", "seed": 44, "lr_mult": 1.0,
+        "tail_mode": "ste_everywhere", "source": "step1_5c_crucible_reused_after_f3",
+        "params_non_embed": 4879320, "any_nan": False, "train_tok_s": 52748.8,
+        "slope_30_to_75": -0.1986, "final_bf16": 1.2837, "final_d4": 1.2800,
+        "final_by_dom": {"wiki": 1.3404, "code": 1.3308, "math": 1.1687},
+        "rep_within_dbpb": -0.5977,
+    },
+]
 
 
 @torch.no_grad()
@@ -248,18 +274,21 @@ class ProtectedIdentitySinkWindow(BandedSinkSharedKVWindow):
 
 class RescuedSpinorBlock(nn.Module):
     """Arm A* block: exact Smooth-SL(2,C) Gibbs tick + Centred-Bias parity-breaking `cbglu` FFN +
-    (on the window block) protected `s0` identity input and slerp-assign `S^2` copy heads."""
+    (on the window block) protected `s0` identity input and Opus R23 F1 Bloch-ball convex copy mixture.
+    After Block-2 assignment, copy heads are strictly read-only (read as field inputs, never overwritten)."""
 
     def __init__(
         self, n_heads: int, n_ewald: int, n_delta: int, cluster_g: int, d_k: int, d_ff: int,
         glial_type: str = "dp2", window_size: int = 512, win_qh: int = 8, win_kvh: int = 4, win_d_hd: int = 32,
-        n_copy_heads: int = 32, width_mult: float = 1.0, depth_scale: float = 1.0, a_max: float = 1.2,
+        n_copy_heads: int = 32, readonly_tail_heads: int = 0, width_mult: float = 1.0,
+        depth_scale: float = 1.0, a_max: float = 1.2,
     ):
         super().__init__()
         self.n_heads = int(n_heads)
         self.d_model = 3 * self.n_heads
         self.glial_type = str(glial_type)
         self.n_copy_heads = int(n_copy_heads) if glial_type == "win_sink_id" else 0
+        self.readonly_tail_heads = int(readonly_tail_heads)
         self.h_max = 4.0
         self.a_max = float(a_max)
         self.depth_scale = float(depth_scale)
@@ -277,7 +306,7 @@ class RescuedSpinorBlock(nn.Module):
         else:
             raise ValueError(glial_type)
 
-        # Centred-bias bounded_glu (Opus R17 Q1 & R22 Stage 0: breaks f(-m)=f(m) parity with 0 step-0 shock!)
+        # Centred-bias bounded_glu (Opus R17 Q1 & R23 Q1: breaks f(-m)=f(m) parity with 0 step-0 shock; biases on base_lr!)
         self.in_fuse = nn.Linear(self.d_model, 2 * d_ff, bias=False)
         self.ffn_b_g = nn.Parameter(torch.zeros(d_ff))
         self.ffn_b_u = nn.Parameter(torch.zeros(d_ff))
@@ -317,39 +346,61 @@ class RescuedSpinorBlock(nn.Module):
                 rate_scale=self.depth_scale, h_max=self.h_max, a_max=self.a_max,
             )
 
-    def _slerp_assign_copy(
-        self, s_in: torch.Tensor, p_in: torch.Tensor, out_w: torch.Tensor, c_gate: torch.Tensor,
-    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
-        """Exact bounded S^2 assignment on the last `n_copy_heads` heads (reaches cos=1.0 when c_gate -> 1!)."""
+    @staticmethod
+    def _preserve_tail(
+        s_new: torch.Tensor, p_new: torch.Tensor, m_new: torch.Tensor,
+        s_old: torch.Tensor, p_old: torch.Tensor, m_old: torch.Tensor, n_ro: int,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        if n_ro <= 0:
+            return s_new, p_new, m_new
+        return (
+            torch.cat([s_new[:, :, :-n_ro, :], s_old[:, :, -n_ro:, :]], dim=2),
+            torch.cat([p_new[:, :, :-n_ro, :], p_old[:, :, -n_ro:, :]], dim=2),
+            torch.cat([m_new[:, :, :-n_ro, :], m_old[:, :, -n_ro:, :]], dim=2),
+        )
+
+    def _bloch_mix_assign_copy(
+        self, s_in: torch.Tensor, p_in: torch.Tensor, m_in: torch.Tensor,
+        out_w: torch.Tensor, c_gate: torch.Tensor,
+    ) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+        """Opus R23 Fix F1: Exact qubit Bloch-ball convex mixture on the last `n_copy_heads` heads:
+          `m_cp = (1 - c) * m_half + c * (tanh(|v|) / |v|) * v`
+        Uses `1 - |v|^2/3` for `|v|^2 < 1e-4` (zero small-|v| amplification; Jacobian <= c everywhere; no dead clamp),
+        and extracts `(s_cp, p_cp)` with safe floor `0.02` (max downstream gradient gain <= 50 even at ball center)."""
         nc = self.n_copy_heads
-        w_cp = out_w[:, :, -nc:, :]
-        w_norm = w_cp.norm(dim=-1, keepdim=True).clamp_min(1e-6)
-        w_dir = w_cp / w_norm
-        p_tgt = torch.tanh(w_norm).clamp(0.05, 0.999)
-        s_cp = normalize_s2((1.0 - c_gate) * s_in[:, :, -nc:, :] + c_gate * w_dir)
-        p_cp = ((1.0 - c_gate) * p_in[:, :, -nc:, :] + c_gate * p_tgt).clamp(0.05, 0.999)
-        m_cp = p_cp * s_cp
+        v = out_w[:, :, -nc:, :].float()
+        v2 = (v * v).sum(dim=-1, keepdim=True)
+        vn = torch.sqrt(v2 + 1e-12)
+        ratio = torch.where(v2 < 1e-4, 1.0 - v2 * (1.0 / 3.0), torch.tanh(vn) / vn)
+        m_tgt = ratio * v
+        m_cp = (1.0 - c_gate) * m_in[:, :, -nc:, :] + c_gate * m_tgt
+        p_cp_safe = torch.sqrt((m_cp * m_cp).sum(dim=-1, keepdim=True) + (0.02 * 0.02))
+        s_cp = m_cp / p_cp_safe
+        p_cp = p_cp_safe.clamp(0.02, 1.0)
         s_out = torch.cat([s_in[:, :, :-nc, :], s_cp], dim=2)
         p_out = torch.cat([p_in[:, :, :-nc, :], p_cp], dim=2)
-        m_out = p_out * s_out
-        return s_out, p_out, m_out, m_cp
+        m_out = torch.cat([m_in[:, :, :-nc, :], m_cp], dim=2)
+        return s_out, p_out, m_out
 
     def forward(self, s, p, m, h_anc, s0_bnd, wy_mode: str = "wy_train"):
-        m_copy_bypass: Optional[torch.Tensor] = None
         if self.glial_type == "win_sink_id":
             assert isinstance(self.glial, ProtectedIdentitySinkWindow)
             a_sp, out_w, c_gate = self.glial.forward_with_id(s, m, s0_bnd, wy_mode=wy_mode)
             s_half, p_half, m_half = self._tick(s, p, a_sp, h_anc, s0_bnd, "sp")
             with torch.amp.autocast(device_type=s.device.type, enabled=False):
-                s_half, p_half, m_half, m_copy_bypass = self._slerp_assign_copy(s_half, p_half, out_w, c_gate)
+                s_half, p_half, m_half = self._bloch_mix_assign_copy(s_half, p_half, m_half, out_w, c_gate)
             ref_dt = a_sp.dtype
+            loc_ro = self.n_copy_heads  # Copy heads are strictly read-only after assignment!
         else:
             a_sp = self.glial(s, m, wy_mode=wy_mode)
             ref_dt = a_sp.dtype
             s_half, p_half, m_half = self._tick(s, p, a_sp, h_anc, s0_bnd, "sp")
+            s_half, p_half, m_half = self._preserve_tail(s_half, p_half, m_half, s, p, m, self.readonly_tail_heads)
+            loc_ro = self.readonly_tail_heads
         h_nl = self._apply_ffn(m_half, ref_dt)
         s_out, p_out, m_out = self._tick(s_half, p_half, h_nl, s_half, s0_bnd, "loc")
-        return s_out, p_out, m_out, m_copy_bypass
+        s_out, p_out, m_out = self._preserve_tail(s_out, p_out, m_out, s_half, p_half, m_half, loc_ro)
+        return s_out, p_out, m_out
 
     @torch.no_grad()
     def init_stream_state(self, B: int, device: torch.device) -> Dict[str, torch.Tensor]:
@@ -374,27 +425,30 @@ class RescuedSpinorBlock(nn.Module):
 
     @torch.no_grad()
     def forward_stream_chunk(self, s, p, m, h_anc, s0_bnd, st: Dict[str, torch.Tensor]):
-        m_copy_bypass: Optional[torch.Tensor] = None
         if self.glial_type == "win_sink_id":
             assert isinstance(self.glial, ProtectedIdentitySinkWindow)
             a_sp, out_w, c_gate = self.glial.forward_stream_chunk_with_id(s, m, s0_bnd, st)
             rms_i = 0.0
             s_half, p_half, m_half = self._tick(s, p, a_sp, h_anc, s0_bnd, "sp")
-            s_half, p_half, m_half, m_copy_bypass = self._slerp_assign_copy(s_half, p_half, out_w, c_gate)
+            s_half, p_half, m_half = self._bloch_mix_assign_copy(s_half, p_half, m_half, out_w, c_gate)
+            loc_ro = self.n_copy_heads
         else:
             a_sp, rms_i = _stream_dp2_glial(self.glial, s, m, st)
             s_half, p_half, m_half = self._tick(s, p, a_sp, h_anc, s0_bnd, "sp")
+            s_half, p_half, m_half = self._preserve_tail(s_half, p_half, m_half, s, p, m, self.readonly_tail_heads)
+            loc_ro = self.readonly_tail_heads
         h_nl = self._apply_ffn(m_half, self.in_fuse.weight.dtype).float()
         s_out, p_out, m_out = self._tick(s_half, p_half, h_nl, s_half, s0_bnd, "loc")
-        return s_out, p_out, m_out, m_copy_bypass, rms_i
+        s_out, p_out, m_out = self._preserve_tail(s_out, p_out, m_out, s_half, p_half, m_half, loc_ro)
+        return s_out, p_out, m_out, rms_i
 
 
 class RescuedSpinorLM(nn.Module):
     """Arm A*: Unit-norm S^2 retracted tied embeddings (||e_h||=1, <=1 deg turn/step),
-    protected s0 identity window input, bounded S^2 slerp copy heads with protected readout blend,
-    centred-bias parity-breaking FFN, and strict O(1) streaming."""
+    protected s0 identity window input, Opus R23 F1 Bloch-ball convex copy heads (read-only after Block 2,
+    fixed fraction of H for 150M scaling), centred-bias parity-breaking FFN, and strict O(1) streaming."""
 
-    _UNIT_RO_TAU0 = 12.0  # Exact 1/H unit-sphere temperature: logit margin >= 12 (> log(8192)=9.01) & width-μP invariant!
+    _UNIT_RO_TAU0 = 12.0  # Locked by Opus R23 C2: step0_CE = 9.3669 <= 9.511 on real val_wiki (V=8192, H=128)!
 
     def __init__(self, cfg: Dict[str, Any], vocab_size: int = 8192, a_max: float = 1.2):
         super().__init__()
@@ -405,7 +459,11 @@ class RescuedSpinorLM(nn.Module):
         self.n_layers = int(cfg["n_layers"])
         self.width_mult = float(self.n_heads) / float(cfg["base_n_heads"])
         self.depth_scale = float(cfg.get("depth_scale", 1.0))
-        self.n_copy_heads = int(cfg.get("n_copy_heads", 32))
+        # Opus R23 Q1 scale fix: keep n_copy_heads as a fixed fraction of H (0.25 -> 32@128, 60@240, 182@730)
+        if "copy_head_frac" in cfg:
+            self.n_copy_heads = max(1, int(round(float(cfg["copy_head_frac"]) * self.n_heads)))
+        else:
+            self.n_copy_heads = int(cfg.get("n_copy_heads", max(1, self.n_heads // 4)))
         self.wy_mode = "wy_train"
         self.a_max = float(a_max)
         self.qat_ste_active = False
@@ -418,10 +476,8 @@ class RescuedSpinorLM(nn.Module):
             )
         self.readout = nn.Linear(self.d_model, self.vocab_size, bias=False)
         self.readout.weight = self.embed.weight
-        # Per-head unit-sphere temperature (1D -> adam_root1d, 0 WD): lets copy heads sharpen independently!
+        # Per-head unit-sphere temperature (1D -> adam_root1d, 0 WD): exact 1/H width-μP!
         self.log_tau_h = nn.Parameter(torch.zeros(self.n_heads))
-        # Bounded convex blend protecting window copy heads straight to readout (||m_h|| <= 1 preserved!)
-        self.copy_ro_logit = nn.Parameter(torch.full((1, 1, self.n_copy_heads, 1), 0.0))
 
         sp_idx = int(cfg.get("special_idx", self.n_layers // 2))
         sp_type = str(cfg.get("special_type", "win_sink_id"))
@@ -434,6 +490,7 @@ class RescuedSpinorLM(nn.Module):
                 window_size=cfg.get("window_size", 512), win_qh=cfg.get("win_qh", 8),
                 win_kvh=cfg.get("win_kvh", 4), win_d_hd=cfg.get("win_d_hd", 32),
                 n_copy_heads=self.n_copy_heads,
+                readonly_tail_heads=(self.n_copy_heads if (sp_type == "win_sink_id" and i > sp_idx) else 0),
                 width_mult=self.width_mult, depth_scale=self.depth_scale, a_max=self.a_max,
             )
             for i in range(self.n_layers)
@@ -448,14 +505,6 @@ class RescuedSpinorLM(nn.Module):
         w_emb = _ExactSTED4PCFn.apply(self.embed.weight) if self.qat_ste_active else self.embed.weight
         return w_emb, F.embedding(tokens, w_emb)
 
-    def _blend_copy_readout(self, m: torch.Tensor, m_copy: Optional[torch.Tensor]) -> torch.Tensor:
-        if m_copy is None or self.n_copy_heads <= 0:
-            return m
-        nc = self.n_copy_heads
-        g = torch.sigmoid(self.copy_ro_logit.float())
-        m_cp = (1.0 - g) * m[:, :, -nc:, :] + g * m_copy
-        return torch.cat([m[:, :, :-nc, :], m_cp], dim=2)
-
     def _readout_logits(self, m_ro: torch.Tensor, w_emb: torch.Tensor) -> torch.Tensor:
         B, T, H, _ = m_ro.shape
         scale_h = (self._UNIT_RO_TAU0 / float(H)) * torch.exp(self.log_tau_h.float().clamp(-2.0, 2.5)).view(1, 1, H, 1)
@@ -469,17 +518,13 @@ class RescuedSpinorLM(nn.Module):
         s = s0
         p = torch.ones((B, T, self.n_heads, 1), device=tokens.device, dtype=torch.float32)
         m = s0
-        m_copy_saved: Optional[torch.Tensor] = None
         b2_in: Optional[torch.Tensor] = None
         sp_idx = int(self.cfg.get("special_idx", self.n_layers // 2))
         for idx, blk in enumerate(self.blocks):
             if return_block2_in and idx == sp_idx:
                 b2_in = m.detach().clone()
-            s, p, m, m_cp = blk(s, p, m, (s0 if idx == 0 else s), s0, wy_mode=self.wy_mode)
-            if m_cp is not None:
-                m_copy_saved = m_cp
-        m_ro = self._blend_copy_readout(m, m_copy_saved)
-        logits = self._readout_logits(m_ro, w_emb)
+            s, p, m = blk(s, p, m, (s0 if idx == 0 else s), s0, wy_mode=self.wy_mode)
+        logits = self._readout_logits(m, w_emb)
         out: Dict[str, Any] = {"logits": logits}
         if return_block2_in:
             out["block2_in"] = b2_in
@@ -495,20 +540,21 @@ class RescuedSpinorLM(nn.Module):
         w_emb, h_emb_raw = self._embed_and_readout(tokens)
         s0 = normalize_s2(h_emb_raw.reshape(B, T, self.n_heads, 3).float())
         s, p, m = s0, torch.ones((B, T, self.n_heads, 1), device=tokens.device, dtype=torch.float32), s0
-        m_copy_saved: Optional[torch.Tensor] = None
         max_nrm_err = 0.0
         max_rms = 0.0
+        sp_idx = int(self.cfg.get("special_idx", self.n_layers // 2))
+        has_win_copy = (self.n_copy_heads > 0 and self.blocks[sp_idx].glial_type == "win_sink_id")
         for idx, blk in enumerate(self.blocks):
-            s, p, m, m_cp, rms_i = blk.forward_stream_chunk(s, p, m, (s0 if idx == 0 else s), s0, state[idx])
-            if m_cp is not None:
-                m_copy_saved = m_cp
-            ne = float((s.norm(dim=-1) - 1.0).abs().max().item())
+            s, p, m, rms_i = blk.forward_stream_chunk(s, p, m, (s0 if idx == 0 else s), s0, state[idx])
+            s_chk = s[:, :, :-self.n_copy_heads, :] if (has_win_copy and idx >= sp_idx) else s
+            ne_s = float((s_chk.norm(dim=-1) - 1.0).abs().max().item())
+            ne_m = float((m.norm(dim=-1) - 1.0).clamp(min=0.0).max().item())
+            ne = max(ne_s, ne_m)
             if ne > max_nrm_err:
                 max_nrm_err = ne
             if rms_i > max_rms:
                 max_rms = rms_i
-        m_ro = self._blend_copy_readout(m, m_copy_saved)
-        logits = self._readout_logits(m_ro, w_emb)
+        logits = self._readout_logits(m, w_emb)
         return {"logits": logits, "max_spinor_norm_err": max_nrm_err, "max_state_rms": max_rms}
 
     def avg_sink_mass(self) -> float:
@@ -750,13 +796,15 @@ class HybridFlatSpinorLM(nn.Module):
 # 3. Dedicated Rescue Optimizer (Unit-S^2 Retraction + Conservative Physics-Rate LR)
 # =============================================================================
 
-_RATE_1D_PATTERNS = ("raw_a", "raw_b", "raw_lam", "raw_zeta", "ext_sp", "ext_loc", "sp_ext", "ffn_b_", "copy_ro_logit")
+_RATE_1D_PATTERNS = ("raw_a", "raw_b", "raw_lam", "raw_zeta", "ext_sp", "ext_loc", "sp_ext")
+_MUON_NO_WD_PATTERNS = ("sp_init_proj",)
 
 
 class RescueHybridMuonAdamW:
     """Clean extension of `NameRoutedMuPHybridMuonAdamW` adding:
-      - Separate `embed_lr` (`0.008 * mult` on unit-S^2 embed -> <= 0.7 deg turn/step, 0 WD + S^2 retraction!)
-      - Separate `rate_lr` (`0.003 * mult` on `raw_a/b/lam/zeta/ext/ffn_b` so rapidity never creeps to 55% cap!)
+      - Separate `embed_lr` (on unit-S^2 embed -> <= 1.0 deg turn/step, 0 WD + S^2 retraction!)
+      - Separate `rate_lr` (on `raw_a/b/lam/zeta/ext` so rapidity never creeps to 55% cap; `ffn_b_g/u` stay on `base_lr`!)
+      - Opus R23 Fix F4: `weight_decay = 0.0` on any Muon matrix feeding `normalize_s2` (`sp_init_proj`).
     """
 
     def __init__(
@@ -765,7 +813,7 @@ class RescueHybridMuonAdamW:
     ):
         self.model = model
         self.retract_s2 = bool(getattr(model, "unit_s2_embed", False))
-        self.muon_params: List[Tuple[str, nn.Parameter, float]] = []
+        self.muon_params: List[Tuple[str, nn.Parameter, float, float]] = []
         self.muon_bufs: List[torch.Tensor] = []
         self.base_lr = float(base_lr)
         self.muon_lr_raw = float(muon_lr)
@@ -785,7 +833,8 @@ class RescueHybridMuonAdamW:
             route = _c2.classify_param_route(name, p)
             if route == "muon_2d":
                 d_out, d_in = p.shape
-                self.muon_params.append((name, p, math.sqrt(float(d_out) / float(d_in))))
+                wd_sc = 0.0 if any(tok in name for tok in _MUON_NO_WD_PATTERNS) else 1.0
+                self.muon_params.append((name, p, math.sqrt(float(d_out) / float(d_in)), wd_sc))
                 self.muon_bufs.append(torch.zeros_like(p.data, dtype=torch.float32))
             elif route == "adam_embed":
                 adam_embed.append(p)
@@ -824,7 +873,7 @@ class RescueHybridMuonAdamW:
 
     def zero_grad(self, set_to_none: bool = True):
         self.adam.zero_grad(set_to_none=set_to_none)
-        for _, p, _ in self.muon_params:
+        for _, p, _, _ in self.muon_params:
             if set_to_none:
                 p.grad = None
             elif p.grad is not None:
@@ -840,11 +889,11 @@ class RescueHybridMuonAdamW:
         if scaler is not None and scaler.is_enabled():
             scaler.unscale_(self.adam)
             inv_s = 1.0 / max(float(scaler.get_scale()), 1e-12)
-            for _n, p, _s in self.muon_params:
+            for _n, p, _s, _w in self.muon_params:
                 if p.grad is not None:
                     p.grad.mul_(inv_s)
             scaler.step(self.adam)
-            if all(p.grad is None or bool(torch.isfinite(p.grad).all().item()) for _n, p, _s in self.muon_params):
+            if all(p.grad is None or bool(torch.isfinite(p.grad).all().item()) for _n, p, _s, _w in self.muon_params):
                 self._muon_step()
             scaler.update()
         else:
@@ -858,15 +907,15 @@ class RescueHybridMuonAdamW:
         lr_m = self.muon_lr_base * self.cur_lr_scale
         wd_step = self.muon_lr_raw * self.cur_lr_scale * self.wd
         mu = self.muon_momentum
-        for idx, (_nm, p, spec_sc) in enumerate(self.muon_params):
+        for idx, (_nm, p, spec_sc, wd_sc) in enumerate(self.muon_params):
             if p.grad is None:
                 continue
             g = p.grad.detach().float()
             buf = self.muon_bufs[idx]
             buf.mul_(mu).add_(g)
             orth = _fast_newton_schulz5(g.add(buf, alpha=mu), steps=5)
-            if self.wd > 0.0:
-                p.data.mul_(1.0 - wd_step)
+            if self.wd > 0.0 and wd_sc > 0.0:
+                p.data.mul_(1.0 - wd_step * wd_sc)
             p.data.add_(orth.to(p.dtype), alpha=-(lr_m * spec_sc))
 
 
@@ -876,7 +925,7 @@ def build_r22_specs(smoke_test: bool = False) -> Dict[str, Dict[str, Any]]:
         a_star = dict(
             arch="spinor_a_star", arm_id="A_star_RescuedSpinor_8M", n_layers=4, n_heads=24, n_ewald=8, n_delta=16,
             cluster_g=8, d_k=16, d_ff=72, d_ff_special=80, base_n_heads=24, depth_scale=1.0,
-            special_idx=2, special_type="win_sink_id", n_copy_heads=8, window_size=64, win_qh=4, win_kvh=2, win_d_hd=16,
+            special_idx=2, special_type="win_sink_id", copy_head_frac=0.25, window_size=64, win_qh=4, win_kvh=2, win_d_hd=16,
         )
         b_hyb = dict(
             arch="hybrid_b", arm_id="B_HybridFlatSpinor_8M", n_layers=4, d_model=72, base_d_model=72,
@@ -894,7 +943,7 @@ def build_r22_specs(smoke_test: bool = False) -> Dict[str, Dict[str, Any]]:
     a_star = dict(
         arch="spinor_a_star", arm_id="A_star_RescuedSpinor_8M", n_layers=4, n_heads=128, n_ewald=48, n_delta=80,
         cluster_g=16, d_k=48, d_ff=372, d_ff_special=544, base_n_heads=48, depth_scale=1.0,
-        special_idx=2, special_type="win_sink_id", n_copy_heads=32, window_size=512, win_qh=8, win_kvh=4, win_d_hd=32,
+        special_idx=2, special_type="win_sink_id", copy_head_frac=0.25, window_size=512, win_qh=8, win_kvh=4, win_d_hd=32,
     )
     # B: 4 flat DP2 heads + 32 Spinor S^2 heads (16 Ewald + 16 DP2 = 1x 48x48 matrix -> 4+1 = 5 DP2 matrices!)
     b_hyb = dict(
@@ -924,11 +973,10 @@ def make_r22_optimizer(model: nn.Module, cfg: Dict[str, Any], lr_mult: float = 1
     arch = cfg["arch"]
     eff = float(lr_mult) * float(cfg.get("calibrated_lr_mult", 1.0))
     if arch == "spinor_a_star":
-        # Unit-S^2 embed_lr = 0.020 * eff -> 0.45..1.27 deg turn/step across [0.25x..0.71x] (~0.90 deg @ 0.50x)!
-        # Physics rates at 0.004 * eff so a_rate doesn't creep to 55% cap; Muon/base scaled from legacy 0.032/0.016.
+        # Cap embed_lr <= 0.014 (~1.0 deg turn/step) so testing matrix lr_mult=1.0..1.41x never destabilizes S^2 embed!
         return RescueHybridMuonAdamW(
             model, base_lr=0.016 * eff, muon_lr=0.032 * eff,
-            embed_lr=0.020 * eff, rate_lr=0.004 * eff, wd=0.05,
+            embed_lr=min(0.014, 0.020 * eff), rate_lr=0.004 * eff, wd=0.05,
         )
     if arch == "hybrid_b":
         return RescueHybridMuonAdamW(
@@ -999,10 +1047,46 @@ def probe_block2_token_identity(
     }
 
 
-def _set_ste_body_only(model: nn.Module) -> None:
-    """Enable STE on all Linear body weights while leaving tied embed/readout in BF16 (Opus R22 Q3 Branch 3)."""
-    set_inplace_ste_active(model, True)
-    model.qat_ste_active = False  # Leaves `_embed_and_readout` in BF16!
+def _apply_swa_and_retract(swa_acc: SWAAccumulator, mdl: nn.Module) -> None:
+    """Apply SWA weights and re-normalize any unit-S^2 embedding heads (Opus R23 Q4: avoids 0.3% SWA norm shrink)."""
+    if swa_acc.n > 0:
+        swa_acc.apply_to(mdl)
+        if getattr(mdl, "unit_s2_embed", False):
+            mdl.retract_embed_s2()
+
+
+def _set_tail_ste_mode(model: nn.Module, tail_mode: str) -> None:
+    """Configure exact QAT STE mode (Opus R23 F5):
+      - `bf16_tail_ptq`: STE OFF everywhere (BF16 training tail + PTQ Dual-D4 PC)
+      - `ste_everywhere`: STE ON for all Linear layers + tied embed/readout
+      - `ste_body_bf16_embed`: STE ON for all Linear body layers, tied embed/readout in BF16
+      - `ste_flat_only_bf16_spinor`: STE ON for flat Linear + tied flat embed, BF16 on B's `sp_*` Spinor side-channel
+    """
+    if tail_mode == "bf16_tail_ptq":
+        set_inplace_ste_active(model, False)
+    elif tail_mode == "ste_everywhere":
+        set_inplace_ste_active(model, True)
+    elif tail_mode == "ste_body_bf16_embed":
+        set_inplace_ste_active(model, True)
+        model.qat_ste_active = False
+    elif tail_mode == "ste_flat_only_bf16_spinor":
+        set_inplace_ste_active(model, False)
+        model.qat_ste_active = True
+        for name, mod in model.named_modules():
+            if isinstance(mod, _STELinearKeepParam):
+                mod.ste_active = ("sp_" not in name)
+    else:
+        raise ValueError(f"Unknown tail_mode: {tail_mode}")
+
+
+def _pick_best_tail_mode(tail_res: Dict[str, Any]) -> str:
+    """Pick the winning 250-step tail mode among the 3 trained branches on seed 42 (lowest swa_d4)."""
+    cands = [
+        ("bf16_tail_ptq", tail_res["branch1_bf16_tail_ptq"]["swa_d4"]),
+        ("ste_everywhere", tail_res["branch2_ste_everywhere"]["swa_d4"]),
+        ("ste_body_bf16_embed", tail_res["branch3_ste_body_bf16_embed"]["swa_d4"]),
+    ]
+    return min(cands, key=lambda kv: float(kv[1]))[0]
 
 
 def run_four_qat_tail_branches(
@@ -1012,30 +1096,38 @@ def run_four_qat_tail_branches(
     warmup_steps: int, quench_start: int, eff_B: int, micro_B: int, T_seq: int,
     device: torch.device, amp_ctx, scaler, lr_mult: float = 1.0,
 ) -> Dict[str, Any]:
-    """Opus R22 Stage 0 QAT Causal Test: From the EXACT SAME 90% checkpoint, run 4 branches:
+    """Opus R22/R23 Stage 0 & Stage 1 QAT Causal Test: From the EXACT SAME 90% checkpoint, run 4 branches:
       1. `bf16_tail_ptq`: BF16 training tail (STE OFF) + SWA + PTQ Dual-D4 PC
-      2. `ste_everywhere`: STE on body + tied embed/readout + SWA + PTQ Dual-D4 PC
-      3. `ste_body_only_bf16_embed`: STE on body Linear layers ONLY (embed/readout BF16) + SWA + PTQ D4
-      4. `swa_only_no_tail`: Evaluate 70%-90% SWA checkpoint immediately with ZERO extra steps
+      2. `ste_everywhere`: STE on body + tied embed/readout + SWA + PTQ Dual-D4 PC (exact C Step 1.5c recipe!)
+      3. `ste_body_bf16_embed`: STE on body Linear layers ONLY (embed/readout BF16) + SWA + PTQ D4
+      4. `swa_only_90pct`: Evaluate 70%-90% SWA checkpoint immediately with ZERO extra steps
     """
     offs = torch.arange(T_seq + 1, device=device).unsqueeze(0)
     grad_accum = max(1, eff_B // micro_B)
     results: Dict[str, Any] = {}
 
-    # Branch 4: SWA-only at 90%
+    # Branch 4: SWA-only at 90% (also log un-averaged 90% base_sd to detect Opus Q5.6 SWA embed shrink!)
     mdl0 = build_r22_model(cfg, 8192).to(device)
     attach_inplace_ste(mdl0); set_inplace_ste_active(mdl0, False)
-    mdl0.load_state_dict(swa_sd if swa_sd is not None else base_sd, strict=True)
+    mdl0.load_state_dict(base_sd, strict=True)
     mdl0.readout.weight = mdl0.embed.weight
     mdl0.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
+    ev_raw90 = eval_per_domain_and_ptq(mdl0, val_sets, amp_ctx, do_ptq=True)
+    mdl0.load_state_dict(swa_sd if swa_sd is not None else base_sd, strict=True)
+    mdl0.readout.weight = mdl0.embed.weight
+    if getattr(mdl0, "unit_s2_embed", False):
+        mdl0.retract_embed_s2()
     ev_swa90 = eval_per_domain_and_ptq(mdl0, val_sets, amp_ctx, do_ptq=True)
-    results["branch4_swa_only_90pct"] = {"bf16": ev_swa90["bf16_bpb"], "d4": ev_swa90["d4_pc_bpb"], "d4_by_dom": ev_swa90["d4_by_dom"]}
+    results["branch4_swa_only_90pct"] = {
+        "raw90_bf16": ev_raw90["bf16_bpb"], "raw90_d4": ev_raw90["d4_pc_bpb"],
+        "bf16": ev_swa90["bf16_bpb"], "d4": ev_swa90["d4_pc_bpb"], "d4_by_dom": ev_swa90["d4_by_dom"],
+    }
     del mdl0
 
-    for b_name, mode in (
-        ("branch1_bf16_tail_ptq", "bf16"),
-        ("branch2_ste_everywhere", "ste_all"),
-        ("branch3_ste_body_bf16_embed", "ste_body"),
+    for b_name, t_mode in (
+        ("branch1_bf16_tail_ptq", "bf16_tail_ptq"),
+        ("branch2_ste_everywhere", "ste_everywhere"),
+        ("branch3_ste_body_bf16_embed", "ste_body_bf16_embed"),
     ):
         mdl = build_r22_model(cfg, 8192).to(device)
         attach_inplace_ste(mdl); set_inplace_ste_active(mdl, False)
@@ -1046,10 +1138,7 @@ def run_four_qat_tail_branches(
         opt.adam.load_state_dict(copy.deepcopy(adam_sd))
         for i, bf in enumerate(muon_bufs):
             opt.muon_bufs[i].copy_(bf.to(device))
-        if mode == "ste_all":
-            set_inplace_ste_active(mdl, True)
-        elif mode == "ste_body":
-            _set_ste_body_only(mdl)
+        _set_tail_ste_mode(mdl, t_mode)
         swa_t = SWAAccumulator()
         mdl.train()
         for step in range(qat_start, total_steps):
@@ -1067,8 +1156,7 @@ def run_four_qat_tail_branches(
                 swa_t.update(mdl)
         mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
         ev_fin = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
-        if swa_t.n > 0:
-            swa_t.apply_to(mdl)
+        _apply_swa_and_retract(swa_t, mdl)
         ev_swa = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
         results[b_name] = {
             "final_d4": ev_fin["d4_pc_bpb"],
@@ -1082,30 +1170,24 @@ def run_four_qat_tail_branches(
 
 
 # =============================================================================
-# 5. Core Training Loop (Crash-Safe, Supports BF16-Tail + Optional STE Tail)
+# 5. Core Training Loop (Crash-Safe, Unified Tail Modes + Per-Eval Cap Tracking)
 # =============================================================================
 
 @torch.no_grad()
-def eval_r22_cap_and_repeat(model: nn.Module, val_wiki, amp_ctx, smoke_test: bool) -> Dict[str, float]:
-    """Computes `cap_active_pct` (supporting BOTH `CrucibleSpinorLM` and `RescuedSpinorLM`),
-    `sink_off_mass_pct`, and natural-language repeat induction (`rep_within_dbpb`, `rep_beyond_dbpb`)."""
-    if isinstance(model, CrucibleSpinorLM):
-        return eval_cap_and_repeat(model, val_wiki, amp_ctx, smoke_test)
-    model.eval()
-    prev_ste = bool(getattr(model, "qat_ste_active", False))
-    set_inplace_ste_active(model, False)
-    xv, _yv, bpt = val_wiki
-    cap_pct = 0.0
-    if isinstance(model, RescuedSpinorLM):
-        xp = xv[: min(4, xv.shape[0]), : min(128, xv.shape[1])]
-        B, T = xp.shape; H = model.n_heads
-        s0 = normalize_s2(model.embed(xp).reshape(B, T, H, 3).float())
-        s, p, m = s0, torch.ones((B, T, H, 1), device=xp.device), s0
-        n_gt = n_tot = 0
-        wy_eval = "wy_ieee" if xv.device.type == "cuda" else "seq"
-        for idx, blk in enumerate(model.blocks):
-            ha = s0 if idx == 0 else s
-            rs = float(blk.depth_scale)
+def _measure_cap_active_pct(model: nn.Module, xv: torch.Tensor) -> float:
+    """Fast cap-saturation fraction (`u > a_max`) for `CrucibleSpinorLM` & `RescuedSpinorLM` (Opus R23 Q5.8)."""
+    if not isinstance(model, (CrucibleSpinorLM, RescuedSpinorLM)):
+        return 0.0
+    xp = xv[: min(4, xv.shape[0]), : min(128, xv.shape[1])]
+    B, T = xp.shape; H = model.n_heads
+    s0 = normalize_s2(model.embed(xp).reshape(B, T, H, 3).float())
+    s, p, m = s0, torch.ones((B, T, H, 1), device=xp.device), s0
+    n_gt = n_tot = 0
+    wy_eval = "wy_ieee" if xv.device.type == "cuda" else "seq"
+    for idx, blk in enumerate(model.blocks):
+        ha = s0 if idx == 0 else s
+        rs = float(blk.depth_scale)
+        if isinstance(blk, RescuedSpinorBlock):
             if blk.glial_type == "win_sink_id":
                 asp, out_w, cg = blk.glial.forward_with_id(s, m, s0, wy_mode=wy_eval)
             else:
@@ -1116,14 +1198,40 @@ def eval_r22_cap_and_repeat(model: nn.Module, val_wiki, amp_ctx, smoke_test: boo
             n_gt += int((u > blk.a_max).sum().item()); n_tot += int(u.numel())
             sh, ph, mh = blk._tick(s, p, asp, ha, s0, "sp")
             if out_w is not None:
-                sh, ph, mh, _ = blk._slerp_assign_copy(sh, ph, out_w, cg)
+                sh, ph, mh = blk._bloch_mix_assign_copy(sh, ph, mh, out_w, cg)
+                loc_ro = blk.n_copy_heads
+            else:
+                sh, ph, mh = blk._preserve_tail(sh, ph, mh, s, p, m, blk.readonly_tail_heads)
+                loc_ro = blk.readonly_tail_heads
             hnl = blk._apply_ffn(mh, asp.dtype)
             he2 = bound_field_so3(hnl.float() + F.softplus(blk.raw_zeta_loc.float()).clamp(0, 1.5).view(1, 1, H, 1) * s0 + blk.ext_loc.float().view(1, 1, -1, 1) * sh, blk.h_max)
             u2 = (rs * F.softplus(blk.raw_a_loc.float())).view(1, 1, H, 1) * he2.norm(dim=-1, keepdim=True)
             n_gt += int((u2 > blk.a_max).sum().item()); n_tot += int(u2.numel())
             s, p, m = blk._tick(sh, ph, hnl, sh, s0, "loc")
-        cap_pct = 100.0 * n_gt / max(1, n_tot)
-    out = {"cap_active_pct": round(cap_pct, 2), "sink_off_mass_pct": round(100.0 * model.avg_sink_mass(), 2)}
+            s, p, m = blk._preserve_tail(s, p, m, sh, ph, mh, loc_ro)
+        else:
+            asp = blk.glial(s, m, wy_mode=wy_eval)
+            he = bound_field_so3(asp.float() + F.softplus(blk.raw_zeta_sp.float()).clamp(0, 1.5).view(1, 1, H, 1) * s0 + blk.ext_sp.float().view(1, 1, -1, 1) * ha, blk.h_max)
+            u = (rs * F.softplus(blk.raw_a_sp.float())).view(1, 1, H, 1) * he.norm(dim=-1, keepdim=True)
+            n_gt += int((u > blk.a_max).sum().item()); n_tot += int(u.numel())
+            sh, ph, mh = blk._tick(s, p, asp, ha, s0, "sp")
+            hnl = blk._apply_ffn(mh, asp.dtype)
+            he2 = bound_field_so3(hnl.float() + F.softplus(blk.raw_zeta_loc.float()).clamp(0, 1.5).view(1, 1, H, 1) * s0 + blk.ext_loc.float().view(1, 1, -1, 1) * sh, blk.h_max)
+            u2 = (rs * F.softplus(blk.raw_a_loc.float())).view(1, 1, H, 1) * he2.norm(dim=-1, keepdim=True)
+            n_gt += int((u2 > blk.a_max).sum().item()); n_tot += int(u2.numel())
+            s, p, m = blk._tick(sh, ph, hnl, sh, s0, "loc")
+    return round(100.0 * n_gt / max(1, n_tot), 2)
+
+
+@torch.no_grad()
+def eval_r22_cap_and_repeat(model: nn.Module, val_wiki, amp_ctx, smoke_test: bool) -> Dict[str, float]:
+    """Computes `cap_active_pct`, `sink_off_mass_pct`, and natural-language repeat induction."""
+    model.eval()
+    prev_ste = bool(getattr(model, "qat_ste_active", False))
+    set_inplace_ste_active(model, False)
+    xv, _yv, bpt = val_wiki
+    cap_pct = _measure_cap_active_pct(model, xv)
+    out = {"cap_active_pct": cap_pct, "sink_off_mass_pct": round(100.0 * model.avg_sink_mass(), 2)}
     if smoke_test or xv.shape[1] < 1024:
         out["rep_within_dbpb"] = 0.0; out["rep_beyond_dbpb"] = 0.0
         set_inplace_ste_active(model, prev_ste)
@@ -1145,10 +1253,10 @@ def train_r22_arm(
     stage_tag: str, cfg: Dict[str, Any], seed: int, tr_gpu_i16: torch.Tensor, val_sets,
     device: torch.device, amp_ctx, scaler, steps: int, eff_B: int, micro_B: int, T_seq: int,
     out_dir: str, mirror_dir: str, ckpt_every: int, smoke_test: bool,
-    lr_mult: float = 1.0, use_ste_tail: bool = False, stop_at_90_for_stage0: bool = False,
-    run_id_probe: bool = False, run_tag_extra: str = "",
+    lr_mult: float = 1.0, tail_mode: str = "bf16_tail_ptq", stop_at_90_for_4branch: bool = False,
+    run_id_probe: bool = False, run_tag_extra: str = "", save_90_state_to: str = "",
 ) -> Dict[str, Any]:
-    run_key = f"{stage_tag}:{cfg['arm_id']}{run_tag_extra}:s{seed}:st{steps}:lrm{lr_mult:.4f}:ste{int(use_ste_tail)}"
+    run_key = f"{stage_tag}:{cfg['arm_id']}{run_tag_extra}:s{seed}:st{steps}:lrm{lr_mult:.4f}:tm{tail_mode}"
     ck_path = os.path.join(out_dir, "active_r22_ckpt.pt")
     torch.manual_seed(seed); np.random.seed(seed)
     rng = np.random.default_rng(seed + 15300)  # Exact same data order as Step 1.5c!
@@ -1173,7 +1281,10 @@ def train_r22_arm(
     if ck is not None:
         mdl.load_state_dict(ck["model_sd"], strict=True)
         mdl.readout.weight = mdl.embed.weight
-        set_inplace_ste_active(mdl, bool(ck.get("ste_active", False)))
+        if ck.get("step_next", 0) >= qat_start:
+            _set_tail_ste_mode(mdl, tail_mode)
+        else:
+            set_inplace_ste_active(mdl, False)
         opt.adam.load_state_dict(ck["adam_sd"])
         for i, bf in enumerate(ck["muon_bufs"]):
             opt.muon_bufs[i].copy_(bf.to(device))
@@ -1185,22 +1296,36 @@ def train_r22_arm(
     max_ps = int(tr_gpu_i16.numel()) - T_seq - 1
     all_starts = rng.integers(0, max_ps, size=(steps, eff_B))
     offs = torch.arange(T_seq + 1, device=device).unsqueeze(0)
-    end_loop = qat_start if stop_at_90_for_stage0 else steps
+    end_loop = qat_start if stop_at_90_for_4branch else steps
     t0 = time.perf_counter()
     any_nan = False
     mdl.train()
     for step in range(start_step, end_loop):
         if step == qat_start:
             cur_sd = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
-            if swa.n > 0:
-                swa.apply_to(mdl)
+            if save_90_state_to:
+                adam_cpu = {
+                    "param_groups": [dict(pg) for pg in opt.adam.state_dict()["param_groups"]],
+                    "state": {pk: {sk: (sv.detach().cpu().clone() if isinstance(sv, torch.Tensor) else sv) for sk, sv in pv.items()} for pk, pv in opt.adam.state_dict()["state"].items()},
+                }
+                swa_cpu = None
+                if swa.n > 0:
+                    _apply_swa_and_retract(swa, mdl)
+                    swa_cpu = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
+                    mdl.load_state_dict(cur_sd, strict=True); mdl.readout.weight = mdl.embed.weight
+                torch.save({
+                    "base_sd": cur_sd, "adam_sd": adam_cpu, "swa_sd": swa_cpu,
+                    "muon_bufs": [b.detach().cpu().clone() for b in opt.muon_bufs],
+                }, save_90_state_to)
+            _apply_swa_and_retract(swa, mdl)
             mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-            curve["90%"] = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
+            ev90 = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
+            ev90["cap_active_pct"] = _measure_cap_active_pct(mdl, val_sets["wiki"][0])
+            curve["90%"] = ev90
             mdl.load_state_dict(cur_sd, strict=True)
             mdl.readout.weight = mdl.embed.weight
             mdl.wy_mode = "wy_train" if device.type == "cuda" else "seq"
-            if use_ste_tail:
-                set_inplace_ste_active(mdl, True)
+            _set_tail_ste_mode(mdl, tail_mode)
             mdl.train()
 
         opt.set_lr_factor(_trunk_wsd_lr_factor(step, steps, warmup_steps, quench_start, min_ratio=0.05))
@@ -1222,7 +1347,9 @@ def train_r22_arm(
 
         if step in eval_pts:
             mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
-            curve[eval_pts[step]] = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=False)
+            ev_pt = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=False)
+            ev_pt["cap_active_pct"] = _measure_cap_active_pct(mdl, val_sets["wiki"][0])
+            curve[eval_pts[step]] = ev_pt
             mdl.wy_mode = "wy_train" if device.type == "cuda" else "seq"
             mdl.train()
         if step < qat_start and step >= swa_start and (step % max(1, (qat_start - swa_start) // 10) == 0 or step == qat_start - 1):
@@ -1239,7 +1366,7 @@ def train_r22_arm(
     tok_s = round((max(1, end_loop) * eff_B * T_seq) / max(wall_s, 1e-6), 1)
     _c2.clear_rolling_ckpt(ck_path, mirror_dir)
 
-    if stop_at_90_for_stage0:
+    if stop_at_90_for_4branch:
         base_sd = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
         adam_sd = {
             "param_groups": [dict(pg) for pg in opt.adam.state_dict()["param_groups"]],
@@ -1248,7 +1375,7 @@ def train_r22_arm(
         muon_bufs = [b.detach().cpu().clone() for b in opt.muon_bufs]
         swa_sd = None
         if swa.n > 0:
-            swa.apply_to(mdl)
+            _apply_swa_and_retract(swa, mdl)
             swa_sd = {k: v.detach().cpu().clone() for k, v in mdl.state_dict().items()}
         mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
         id_probe = probe_block2_token_identity(mdl, val_sets["wiki"][0], device, amp_ctx, max_positions=(256 if smoke_test else 10000))
@@ -1259,14 +1386,15 @@ def train_r22_arm(
         del mdl, opt, swa, swa_tail, base_sd, adam_sd, muon_bufs, swa_sd
         return {
             "arm_id": cfg["arm_id"], "seed": seed, "any_nan": any_nan, "wall_s": wall_s, "tok_s": tok_s,
-            "block2_token_identity_probe": id_probe, "qat_4branch_audit": tail_res,
+            "curve": curve, "block2_token_identity_probe": id_probe, "qat_4branch_audit": tail_res,
+            "best_tail_mode": _pick_best_tail_mode(tail_res),
         }
 
     if any_nan:
         del mdl, opt, swa, swa_tail
         return {
             "arm_id": cfg["arm_id"], "arch": cfg["arch"], "seed": seed, "lr_mult": round(float(lr_mult), 4),
-            "params_non_embed": ps["non_embed"], "params_total": ps["total"], "any_nan": True,
+            "tail_mode": tail_mode, "params_non_embed": ps["non_embed"], "params_total": ps["total"], "any_nan": True,
             "train_wall_s": wall_s, "train_tok_s": tok_s, "curve": curve,
             "slope_30_to_75": None, "final_bf16": None, "final_d4": None, "final_by_dom": {},
             "cap_active_pct": None, "sink_off_mass_pct": None, "rep_within_dbpb": None, "rep_beyond_dbpb": None,
@@ -1274,8 +1402,7 @@ def train_r22_arm(
 
     mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
     ev_fin = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
-    if swa_tail.n > 0:
-        swa_tail.apply_to(mdl)
+    _apply_swa_and_retract(swa_tail, mdl)
     ev_swa = eval_per_domain_and_ptq(mdl, val_sets, amp_ctx, do_ptq=True)
     extra = eval_r22_cap_and_repeat(mdl, val_sets["wiki"], amp_ctx, smoke_test=smoke_test)
     id_probe = probe_block2_token_identity(mdl, val_sets["wiki"][0], device, amp_ctx, max_positions=(256 if smoke_test else 10000)) if run_id_probe else None
@@ -1285,7 +1412,7 @@ def train_r22_arm(
     b75 = curve.get("75%", curve.get("50%", {})).get("bf16_bpb", ev_fin["bf16_bpb"])
     rec = {
         "arm_id": cfg["arm_id"], "arch": cfg["arch"], "seed": int(seed), "lr_mult": round(float(lr_mult), 4),
-        "use_ste_tail": bool(use_ste_tail), "params_non_embed": ps["non_embed"], "params_total": ps["total"],
+        "tail_mode": tail_mode, "params_non_embed": ps["non_embed"], "params_total": ps["total"],
         "any_nan": False, "train_wall_s": wall_s, "train_tok_s": tok_s, "curve": curve,
         "slope_30_to_75": round(b75 - b30, 4),
         "final_no_swa_d4": ev_fin["d4_pc_bpb"],
@@ -1293,7 +1420,7 @@ def train_r22_arm(
         **extra, "block2_token_identity_probe": id_probe,
     }
     print(
-        f"  [{stage_tag} {cfg['arm_id']:26s} s{seed} lrm={lr_mult:.4f}] {tok_s:6.0f} tok/s | 75%={b75:.4f} | "
+        f"  [{stage_tag} {cfg['arm_id']:26s} s{seed} lrm={lr_mult:.4f} tm={tail_mode}] {tok_s:6.0f} tok/s | 75%={b75:.4f} | "
         f"final_D4={ev_swa['d4_pc_bpb']:.4f} (BF16={ev_swa['bf16_bpb']:.4f}) | slope={rec['slope_30_to_75']:+.4f} | "
         f"cap={extra['cap_active_pct']:.1f}% | rep_in={extra['rep_within_dbpb']:+.4f}",
         flush=True,
@@ -1304,33 +1431,43 @@ def train_r22_arm(
 def run_s3_8seed_test(
     arm_tag: str, cfg_s3: Dict[str, Any], device: torch.device, amp_ctx, scaler, smoke_test: bool, lr_mult: float = 1.0,
 ) -> Dict[str, Any]:
-    """Exact Crucible v2 Suite 4B 8-seed 50%-distractor S_3 test (L_train=32 -> L=128,256,512,1024,2048)."""
+    """BIT-EXACT Crucible v2 Suite 4B 8-seed 50%-distractor S_3 test (Opus R23 Q5.4):
+    Shared train/eval batches (`rng(78000)` / `rng(79000+L)`, `64` eval batch), `warmup_frac=0.06`, `800` steps,
+    reporting 8-seed mean, SE, median, and `>=90%` count across `L = 128..2048`."""
     s3_steps = 4 if smoke_test else 800
     s3_seeds = [42, 43] if smoke_test else list(range(42, 50))
     B_s3 = 16 if smoke_test else 32
     L_tr = 16 if smoke_test else 32
     eval_Ls = (32, 64, 128) if smoke_test else (128, 256, 512, 1024, 2048)
+
+    # Exact Suite 4B shared deterministic data stream (matches FlatGDN_DP2 = 51.97% & Spinor = 80.7-83.7%!)
+    rng_fx = np.random.default_rng(78000)
+    tr_x_all, tr_y_all = sample_distractor_s3_batch(s3_steps * B_s3, L_tr, rng_fx, 0.5)
+    tr_x_all = tr_x_all.view(s3_steps, B_s3, L_tr).to(device)
+    tr_y_all = tr_y_all.view(s3_steps, B_s3, L_tr).to(device)
+    ev_sets_s3 = {
+        L: tuple(t.to(device) for t in sample_distractor_s3_batch(16 if smoke_test else 64, L, np.random.default_rng(79000 + L), 0.5))
+        for L in eval_Ls
+    }
+
     runs = []
     for sd in s3_seeds:
-        torch.manual_seed(sd); rng_s = np.random.default_rng(sd + 4900)
+        torch.manual_seed(sd)
         mdl = build_r22_model(cfg_s3, vocab_size=16).to(device)
-        mdl.wy_mode = "wy_train" if device.type == "cuda" else "seq"
+        mdl.wy_mode = "wy_train" if (device.type == "cuda" and L_tr >= 32) else "seq"
         opt = make_r22_optimizer(mdl, cfg_s3, lr_mult=lr_mult)
         mdl.train()
         for step in range(s3_steps):
-            opt.set_lr_factor(wsd_lr_factor(step, s3_steps, warmup_frac=0.05, quench_start=0.75, min_ratio=0.05))
-            xs, ys = sample_distractor_s3_batch(B_s3, L_tr, rng_s, distractor_prob=0.5)
-            xs, ys = xs.to(device), ys.to(device)
+            opt.set_lr_factor(wsd_lr_factor(step, s3_steps, warmup_frac=0.06, quench_start=0.75, min_ratio=0.05))
             opt.zero_grad(set_to_none=True)
             with amp_ctx():
-                loss = F.cross_entropy(mdl(xs)["logits"][:, :, :6].float().reshape(-1, 6), ys.reshape(-1))
+                loss = F.cross_entropy(mdl(tr_x_all[step])["logits"][:, :, :6].float().reshape(-1, 6), tr_y_all[step].reshape(-1))
             scaler.scale(loss).backward(); _clip_grad_norm(mdl.parameters(), 1.0, device); opt.step(scaler)
         mdl.eval(); mdl.wy_mode = "wy_ieee" if device.type == "cuda" else "seq"
         row: Dict[str, Any] = {"arm_id": arm_tag, "seed": sd}
         with torch.no_grad():
             for L_ev in eval_Ls:
-                xe, ye = sample_distractor_s3_batch(16 if smoke_test else 32, L_ev, np.random.default_rng(88000 + L_ev + sd), distractor_prob=0.5)
-                xe, ye = xe.to(device), ye.to(device)
+                xe, ye = ev_sets_s3[L_ev]
                 with amp_ctx():
                     pr = mdl(xe)["logits"][:, :, :6].argmax(-1)
                 row[f"L{L_ev}"] = round(100.0 * float((pr == ye).float().mean().item()), 2)
@@ -1340,28 +1477,54 @@ def run_s3_8seed_test(
     keymax = f"L{eval_Ls[-1]}"
     v128 = [r[key128] for r in runs]
     vmax = [r[keymax] for r in runs]
+    se128 = float(np.std(v128, ddof=1) / math.sqrt(len(v128))) if len(v128) >= 2 else 0.0
+    semax = float(np.std(vmax, ddof=1) / math.sqrt(len(vmax))) if len(vmax) >= 2 else 0.0
     summary = {
         "arm_id": arm_tag, "eval_Ls": list(eval_Ls), "runs": runs,
-        "l128_mean": round(float(np.mean(v128)), 2), "l128_median": round(float(np.median(v128)), 2),
-        "l128_ge90": sum(1 for v in v128 if v >= 90.0),
-        "lmax_mean": round(float(np.mean(vmax)), 2), "lmax_median": round(float(np.median(vmax)), 2),
+        "l128_mean": round(float(np.mean(v128)), 2), "l128_se": round(se128, 2),
+        "l128_median": round(float(np.median(v128)), 2), "l128_ge90": sum(1 for v in v128 if v >= 90.0),
+        "lmax_mean": round(float(np.mean(vmax)), 2), "lmax_se": round(semax, 2),
+        "lmax_median": round(float(np.median(vmax)), 2),
     }
-    print(f"  [S3-Distr 8-Seed {arm_tag:22s}] {key128}: mean={summary['l128_mean']:.1f}% med={summary['l128_median']:.1f}% >=90:{summary['l128_ge90']}/{len(runs)} | {keymax}: mean={summary['lmax_mean']:.1f}%", flush=True)
+    print(
+        f"  [S3-Distr 8-Seed {arm_tag:22s}] {key128}: mean={summary['l128_mean']:.1f}±{summary['l128_se']:.1f}% "
+        f"med={summary['l128_median']:.1f}% >=90:{summary['l128_ge90']}/{len(runs)} | {keymax}: mean={summary['lmax_mean']:.1f}±{summary['lmax_se']:.1f}%",
+        flush=True,
+    )
     return summary
 
 
 # =============================================================================
-# 6. Pre-Registered Opus Round 22 Decision Gate (Zero Wiggle Room)
+# 6. Pre-Registered Opus Round 22/23 Decision Gate (F2 Fresh Seeds + F6 Final!)
 # =============================================================================
+
+def _summarize_c_runs(c_runs: List[Dict[str, Any]], fallback_ref: Dict[str, Any] = C_REF_8M) -> Dict[str, Any]:
+    valid = [r for r in c_runs if (not r.get("any_nan")) and r.get("final_d4") is not None]
+    if not valid:
+        return dict(fallback_ref)
+    d4s = [float(r["final_d4"]) for r in valid]
+    return {
+        "arm_id": valid[0].get("arm_id", "FlatGDN_8M_DP2_win1_sink"),
+        "seeds": [int(r["seed"]) for r in valid],
+        "mean_d4": round(float(np.mean(d4s)), 4),
+        "sd_d4": round(float(np.std(d4s, ddof=1)) if len(d4s) >= 2 else 0.0, 4),
+        "dom_d4": {dm: round(float(np.mean([float(r["final_by_dom"][dm]) for r in valid])), 4) for dm in ("wiki", "code", "math")},
+        "tok_s": round(float(np.mean([float(r["train_tok_s"]) for r in valid])), 1),
+        "by_seed_d4": {int(r["seed"]): float(r["final_d4"]) for r in valid},
+    }
+
 
 def evaluate_opus_r22_decision_gate(
     a_runs: List[Dict[str, Any]], b_runs: List[Dict[str, Any]], b_s3: Dict[str, Any],
-    c_ref: Dict[str, Any] = C_REF_8M,
+    c_runs: Optional[List[Dict[str, Any]]] = None, c_ref: Dict[str, Any] = C_REF_8M,
 ) -> Dict[str, Any]:
-    """Hard-coded Opus Round 22 PASS / KILL / IN_BETWEEN gate (zero sunk-cost wiggle room)."""
-    c_d4 = float(c_ref["mean_d4"])
-    c_tok = float(c_ref["tok_s"])
-    c_dom = c_ref["dom_d4"]
+    """Hard-coded Opus Round 22/23 Decision Gate (F2 fresh seeds 43-45 + F6 final IN_BETWEEN:
+    `A*` scales ONLY on PASS; IN_BETWEEN is final and pivots to `B` if adopted else `C`!)."""
+    c_sum = _summarize_c_runs(c_runs or [], fallback_ref=c_ref)
+    c_d4 = float(c_sum["mean_d4"])
+    c_tok = float(c_sum["tok_s"])
+    c_dom = c_sum["dom_d4"]
+    c_by_sd = c_sum.get("by_seed_d4", {})
 
     # --- A* vs C ---
     a_any_nan = (not a_runs) or any(bool(r.get("any_nan")) or (r.get("final_d4") is None) for r in a_runs)
@@ -1379,6 +1542,10 @@ def evaluate_opus_r22_decision_gate(
         a_dom_gaps = {
             dm: round(float(np.mean([float(r["final_by_dom"][dm]) for r in a_runs])) - float(c_dom[dm]), 4)
             for dm in ("wiki", "code", "math")
+        }
+        a_paired = {
+            str(r["seed"]): round(float(r["final_d4"]) - float(c_by_sd[int(r["seed"])]), 4)
+            for r in a_runs if int(r.get("seed", -1)) in c_by_sd
         }
         a_max_dom = max(a_dom_gaps.values())
         a_pass_checks = {
@@ -1403,9 +1570,10 @@ def evaluate_opus_r22_decision_gate(
             a_status = "IN_BETWEEN"
         a_metrics = {
             "any_nan": False, "mean_d4": round(a_mean, 4), "sd_d4": round(a_sd, 4),
-            "delta_vs_C": round(a_delta, 4), "slope_30_to_75": round(a_slope, 4),
-            "rep_within_dbpb": round(a_rep, 4), "dom_gaps_vs_C": a_dom_gaps,
-            "tok_s_mean": round(a_tok, 1), "tok_s_ratio_C": round(a_tok / c_tok, 3),
+            "delta_vs_C": round(a_delta, 4), "paired_deltas_by_seed": a_paired,
+            "slope_30_to_75": round(a_slope, 4), "rep_within_dbpb": round(a_rep, 4),
+            "dom_gaps_vs_C": a_dom_gaps, "tok_s_mean": round(a_tok, 1),
+            "tok_s_ratio_C": round(a_tok / c_tok, 3),
             "pass_checks": a_pass_checks, "kill_checks": a_kill_checks,
         }
 
@@ -1422,6 +1590,10 @@ def evaluate_opus_r22_decision_gate(
         b_mean = float(np.mean(b_d4s))
         b_sd = float(np.std(b_d4s, ddof=1)) if len(b_d4s) >= 2 else 0.0
         b_delta = b_mean - c_d4
+        b_paired = {
+            str(r["seed"]): round(float(r["final_d4"]) - float(c_by_sd[int(r["seed"])]), 4)
+            for r in b_runs if int(r.get("seed", -1)) in c_by_sd
+        }
         if b_delta >= 0.030:
             b_status = "KILL"
         elif b_s3_128 >= 67.0 and b_delta <= 0.010:
@@ -1431,36 +1603,56 @@ def evaluate_opus_r22_decision_gate(
         b_metrics = {
             "s3_l128_mean": b_s3_128, "any_nan": False, "mean_d4": round(b_mean, 4),
             "sd_d4": round(b_sd, 4), "delta_vs_C": round(b_delta, 4),
+            "paired_deltas_by_seed": b_paired,
             "tok_s_mean": round(float(np.mean([float(r["train_tok_s"]) for r in b_runs])), 1),
         }
 
-    # --- Final Verdict ---
+    # --- Final Verdict (Opus R23 Fix F6: IN_BETWEEN is FINAL -> A* is NOT scaled to 150M!) ---
     if a_status == "PASS":
         verdict = "CONTINUE_SPINOR_A_STAR_24M_CONFIRM"
-    elif a_status == "IN_BETWEEN":
-        verdict = "RUN_24M_2500ST_TIEBREAKER_A_STAR"
     elif b_status in ("ADOPT", "IN_BETWEEN_ADOPT_IF_S3_GE_72"):
         verdict = "PIVOT_TO_HYBRID_B"
     else:
         verdict = "PIVOT_TO_FLAT_C_PLUS_BRAIN_OS"
 
-    return {"a_star_status": a_status, "a_star_metrics": a_metrics, "b_status": b_status, "b_metrics": b_metrics, "verdict": verdict}
+    return {
+        "c_fresh_summary": c_sum,
+        "a_star_status": a_status,
+        "a_star_in_between_not_scaled": bool(a_status == "IN_BETWEEN"),
+        "a_star_metrics": a_metrics,
+        "b_status": b_status,
+        "b_metrics": b_metrics,
+        "verdict": verdict,
+    }
 
 
 def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, Any]:
-    """Verify exact parameter matching (< 0.5%), O(1) streaming parity (< 1e-6), unit-S^2 embed norm,
-    and FFN parity break on A* & B before spending GPU hours."""
+    """Verify exact 8M parameter matching (< 0.5%), O(1) streaming parity (< 1e-5), unit-S^2 embed norm,
+    Opus R23 C1 (H*scale_h==12.0), F1 Bloch-mix bounded Jacobian & antipodal safety, F4 wd=0 on sp_init_proj,
+    and all 5 F6 decision-gate paths before spending GPU hours."""
     specs = build_r22_specs(smoke_test=False)
     ne = {}
     for k, cfg in specs.items():
         m = build_r22_model(cfg, 8192)
         ne[k] = _count_params_split(m)["non_embed"]
+        if k == "A_star_RescuedSpinor_8M":
+            H = m.n_heads
+            hs = (m._UNIT_RO_TAU0 / float(H)) * torch.exp(m.log_tau_h.detach().float()) * float(H)
+            assert float((hs - 12.0).abs().max().item()) < 1e-6, f"C1 H*scale_h != 12.0: {hs[:4]}"
+            assert m.n_copy_heads == 32, f"Expected 32 copy heads at H=128, got {m.n_copy_heads}"
+        if k == "B_HybridFlatSpinor_8M":
+            opt_b = make_r22_optimizer(m, cfg, lr_mult=1.0)
+            sp_wds = [wd_sc for nm, _p, _sc, wd_sc in opt_b.muon_params if "sp_init_proj" in nm]
+            assert sp_wds == [0.0], f"F4 failed: sp_init_proj wd_scale={sp_wds}"
+            del opt_b
         del m
     spread_pct = round(100.0 * (max(ne.values()) - min(ne.values())) / float(ne["C_FlatGDN_8M"]), 3)
     assert spread_pct < 0.50, f"8M non-embed spread {spread_pct}% >= 0.50%: {ne}"
 
     sm = build_r22_specs(smoke_test=True)
     stream_errs = {}
+    f1_small_v_gain = 0.0
+    f1_antipodal_grad_max = 0.0
     for k in ("A_star_RescuedSpinor_8M", "B_HybridFlatSpinor_8M"):
         torch.manual_seed(2201)
         mdl = build_r22_model(sm[k], 128).to(device).eval()
@@ -1485,22 +1677,46 @@ def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, A
             fn = mdl.blocks[0]._apply_ffn(-m_r, torch.float32)
             odd_norm = float((fp - fn).abs().max().item())
             assert odd_norm > 1e-3, f"A* FFN failed to break parity: {odd_norm}"
+            # Verify Opus R23 Fix F1: bounded gradient at tiny |v|=1e-4 AND at exact antipodal cancellation c=0.5!
+            blk2 = mdl.blocks[2]
+            H_s, nc = mdl.n_heads, mdl.n_copy_heads
+            s_t = normalize_s2(torch.randn(1, 2, H_s, 3, device=device))
+            p_t = torch.full((1, 2, H_s, 1), 0.7, device=device)
+            m_t = p_t * s_t
+            # (a) Small |v| = 1e-4
+            v_tiny = torch.full((1, 2, H_s, 3), 1e-4 / math.sqrt(3.0), device=device, requires_grad=True)
+            cg_t = torch.full((1, 2, nc, 1), 0.27, device=device)
+            _, _, m_o = blk2._bloch_mix_assign_copy(s_t, p_t, m_t, v_tiny, cg_t)
+            m_o[:, :, -nc:, :].sum().backward()
+            f1_small_v_gain = float(v_tiny.grad[:, :, -nc:, :].abs().max().item())
+            assert f1_small_v_gain <= 0.30, f"F1 small-|v| gain unbounded: {f1_small_v_gain}"
+            # (b) Exact antipodal cancellation at c_gate = 0.5 (m_tgt = -m_half -> m_cp == 0!)
+            v_anti = (-torch.atanh(torch.tensor(0.7, device=device)) * s_t).detach().requires_grad_(True)
+            cg_half = torch.full((1, 2, nc, 1), 0.5, device=device)
+            s_o, p_o, m_o2 = blk2._bloch_mix_assign_copy(s_t, p_t, m_t, v_anti, cg_half)
+            (s_o[:, :, -nc:, :].sum() + m_o2[:, :, -nc:, :].sum()).backward()
+            f1_antipodal_grad_max = float(v_anti.grad[:, :, -nc:, :].abs().max().item())
+            assert math.isfinite(f1_antipodal_grad_max) and f1_antipodal_grad_max <= 55.0, f"F1 antipodal grad blew up: {f1_antipodal_grad_max}"
         del mdl
-    # Unit-test all 4 Opus R22 decision-gate paths before burning GPU hours
-    def _mk_r(d4, sl=-0.16, rep=-0.55, tok=48000.0, nan=False):
+
+    # Unit-test all 5 Opus R23 (F6) decision-gate paths before burning GPU hours
+    def _mk_r(d4, sd=43, sl=-0.16, rep=-0.55, tok=48000.0, nan=False):
         return {
-            "any_nan": nan, "final_d4": None if nan else d4, "slope_30_to_75": sl,
+            "seed": sd, "any_nan": nan, "final_d4": None if nan else d4, "slope_30_to_75": sl,
             "rep_within_dbpb": rep, "train_tok_s": tok,
             "final_by_dom": {"wiki": d4 + 0.09, "code": d4 + 0.09, "math": d4 - 0.17},
         }
-    g1 = evaluate_opus_r22_decision_gate([_mk_r(1.275), _mk_r(1.280), _mk_r(1.282)], [_mk_r(1.260)], {"l128_mean": 70.0})
+    g1 = evaluate_opus_r22_decision_gate([_mk_r(1.275, 43), _mk_r(1.280, 44), _mk_r(1.282, 45)], [_mk_r(1.260, 43)], {"l128_mean": 70.0})
     assert g1["a_star_status"] == "PASS" and g1["verdict"] == "CONTINUE_SPINOR_A_STAR_24M_CONFIRM", g1
-    g2 = evaluate_opus_r22_decision_gate([_mk_r(1.330), _mk_r(1.340), _mk_r(1.350)], [_mk_r(1.260), _mk_r(1.262), _mk_r(1.264)], {"l128_mean": 71.0})
+    g2 = evaluate_opus_r22_decision_gate([_mk_r(1.330, 43), _mk_r(1.340, 44), _mk_r(1.350, 45)], [_mk_r(1.260, 43), _mk_r(1.262, 44), _mk_r(1.264, 45)], {"l128_mean": 71.0})
     assert g2["a_star_status"] == "KILL" and g2["b_status"] == "ADOPT" and g2["verdict"] == "PIVOT_TO_HYBRID_B", g2
-    g3 = evaluate_opus_r22_decision_gate([_mk_r(1.270, nan=True)], [], {"l128_mean": 58.0})
+    g3 = evaluate_opus_r22_decision_gate([_mk_r(1.270, 43, nan=True)], [], {"l128_mean": 58.0})
     assert g3["a_star_status"] == "KILL" and g3["b_status"] == "KILL" and g3["verdict"] == "PIVOT_TO_FLAT_C_PLUS_BRAIN_OS", g3
-    g4 = evaluate_opus_r22_decision_gate([_mk_r(1.300), _mk_r(1.305), _mk_r(1.302)], [_mk_r(1.275)], {"l128_mean": 65.0})
-    assert g4["a_star_status"] == "IN_BETWEEN" and g4["verdict"] == "RUN_24M_2500ST_TIEBREAKER_A_STAR", g4
+    # F6: IN_BETWEEN is FINAL -> does NOT run 1-seed 24M; pivots to B if B adopted, else C!
+    g4 = evaluate_opus_r22_decision_gate([_mk_r(1.300, 43), _mk_r(1.305, 44), _mk_r(1.302, 45)], [_mk_r(1.260, 43), _mk_r(1.261, 44), _mk_r(1.262, 45)], {"l128_mean": 70.0})
+    assert g4["a_star_status"] == "IN_BETWEEN" and g4["a_star_in_between_not_scaled"] and g4["verdict"] == "PIVOT_TO_HYBRID_B", g4
+    g5 = evaluate_opus_r22_decision_gate([_mk_r(1.300, 43), _mk_r(1.305, 44), _mk_r(1.302, 45)], [_mk_r(1.290, 43)], {"l128_mean": 65.0})
+    assert g5["a_star_status"] == "IN_BETWEEN" and g5["verdict"] == "PIVOT_TO_FLAT_C_PLUS_BRAIN_OS", g5
 
     return {
         "non_embed_8m": ne,
@@ -1508,7 +1724,10 @@ def verify_r22_invariants(device: torch.device, smoke_test: bool) -> Dict[str, A
         "stream_o1_errs": stream_errs,
         "a_star_unit_s2_err": float(f"{emb_err:.2e}"),
         "a_star_ffn_odd_norm": round(odd_norm, 4),
-        "gate_unit_tests_passed": 4,
+        "f1_small_v_gain": round(f1_small_v_gain, 4),
+        "f1_antipodal_grad_max": round(f1_antipodal_grad_max, 2),
+        "f4_sp_init_wd_zero": True,
+        "gate_unit_tests_passed": 5,
     }
 
 
@@ -1529,7 +1748,7 @@ def render_r22_summary_plot(payload: Dict[str, Any], out_png: str) -> None:
         ax.xaxis.label.set_color("#cbd5e1")
         ax.yaxis.label.set_color("#cbd5e1")
 
-    # Panel 1: Stage 0 Block-2 Token Identity Probe (t and t-1)
+    # Panel 1: Stage 0/1/2 Block-2 Token Identity Probe (t and t-1)
     ax = axes[0, 0]
     s0 = payload.get("stage_0", {})
     labels_p, cur_v, prev_v = [], [], []
@@ -1553,66 +1772,79 @@ def render_r22_summary_plot(payload: Dict[str, Any], out_png: str) -> None:
     ax.set_title("1. Block-2 Token Identity Probe (t & t-1)")
     ax.set_ylabel("Top-1 Accuracy (%)")
 
-    # Panel 2: Stage 0 4-Branch QAT Causal Test (delta vs 90% SWA)
+    # Panel 2: Stage 0 & Stage 1 4-Branch QAT Causal Test (delta vs 90% SWA)
     ax = axes[0, 1]
     brs = [
         ("branch1_bf16_tail_ptq", "BF16+PTQ"),
         ("branch2_ste_everywhere", "STE All"),
         ("branch3_ste_body_bf16_embed", "STE Body"),
     ]
-    if s0:
+    s1 = payload.get("stage_1_a_star_cal", {})
+    series = []
+    if "Legacy_Spinor_8M" in s0:
+        series.append(("Legacy", s0["Legacy_Spinor_8M"].get("qat_4branch_audit", {}), "#f97316"))
+    if "C_FlatGDN_8M" in s0:
+        series.append(("Flat (C)", s0["C_FlatGDN_8M"].get("qat_4branch_audit", {}), "#34d399"))
+    if s1.get("a_star_tail_4branch"):
+        series.append(("A* (s42)", s1["a_star_tail_4branch"], "#38bdf8"))
+    if series:
         x = np.arange(len(brs))
-        for idx_m, (mk, lbl, col) in enumerate((("Legacy_Spinor_8M", "Legacy Spinor", "#f97316"), ("C_FlatGDN_8M", "FlatGDN (C)", "#34d399"))):
-            qa = s0.get(mk, {}).get("qat_4branch_audit", {})
+        w_b = 0.78 / len(series)
+        for idx_m, (lbl, qa, col) in enumerate(series):
             vals = [qa.get(bk, {}).get("delta_vs_90_d4", 0.0) for bk, _ in brs]
-            ax.bar(x + (idx_m - 0.5) * 0.36, vals, 0.34, label=lbl, color=col)
+            ax.bar(x + (idx_m - 0.5 * (len(series) - 1)) * w_b, vals, w_b * 0.92, label=lbl, color=col)
         ax.axhline(0.0, color="#94a3b8", ls="--", lw=0.8)
         ax.set_xticks(x); ax.set_xticklabels([b[1] for b in brs])
-        ax.legend(fontsize=8, facecolor="#0f172a", labelcolor="#f8fafc")
-    ax.set_title("2. Stage 0: 4-Branch QAT Tail (ΔD4 vs 90% SWA)")
+        ax.legend(fontsize=7.5, facecolor="#0f172a", labelcolor="#f8fafc")
+    ax.set_title("2. Seed-42 4-Branch Tail Audit (ΔD4 vs 90% SWA)")
     ax.set_ylabel("Δ Dual-D4 BPB (lower = better)")
 
     # Panel 3: Stage 1 A* LR Calibration Sweep
     ax = axes[0, 2]
-    s1 = payload.get("stage_1_a_star_cal", {})
     sc = s1.get("scores_d4_by_lr_mult", {})
+    c_line = s2.get("opus_r22_gate", {}).get("c_fresh_summary", {}).get("mean_d4", C_REF_8M["mean_d4"])
     if sc:
         xs = [float(k) for k in sc.keys()]
         ys = [float(v) if v is not None else np.nan for v in sc.values()]
         order = np.argsort(xs)
         ax.plot([xs[i] for i in order], [ys[i] for i in order], marker="o", color="#38bdf8", lw=2.0, label="A* s42 D4")
-        ax.axhline(C_REF_8M["mean_d4"], color="#34d399", ls="--", lw=1.2, label=f"C Ref ({C_REF_8M['mean_d4']:.4f})")
-        ax.axhline(C_REF_8M["mean_d4"] + 0.03, color="#facc15", ls=":", lw=1.0, label="A* PASS (+0.03)")
+        ax.axhline(c_line, color="#34d399", ls="--", lw=1.2, label=f"C Fresh ({c_line:.4f})")
+        ax.axhline(c_line + 0.03, color="#facc15", ls=":", lw=1.0, label="A* PASS (+0.03)")
         ax.set_xscale("log", base=2)
         ax.legend(fontsize=8, facecolor="#0f172a", labelcolor="#f8fafc")
     ax.set_title(f"3. Stage 1: A* LR Sweep (locked={s1.get('locked_lr_mult')}x)")
     ax.set_xlabel("LR Multiplier"); ax.set_ylabel("Final Dual-D4 BPB")
 
-    # Panel 4: Stage 2 Final 3-Seed Dual-D4 BPB vs Pre-Registered Bars
+    # Panel 4: Stage 2 Final Fresh-Seed (43-45) Dual-D4 BPB vs Pre-Registered Bars
     ax = axes[1, 0]
     gate = s2.get("opus_r22_gate", {})
+    cs = gate.get("c_fresh_summary", C_REF_8M)
     am = gate.get("a_star_metrics", {}); bm = gate.get("b_metrics", {})
-    bars_lbl = ["C FlatGDN\n(Ref)"]
-    bars_val = [C_REF_8M["mean_d4"]]
-    bars_err = [C_REF_8M["sd_d4"]]
+    bars_lbl = ["C FlatGDN\n(s43-45)"]
+    bars_val = [cs["mean_d4"]]
+    bars_err = [cs.get("sd_d4", 0.0)]
     bars_col = ["#34d399"]
     if am.get("mean_d4") is not None:
-        bars_lbl.append("A* Rescued\nSpinor"); bars_val.append(am["mean_d4"]); bars_err.append(am.get("sd_d4", 0.0)); bars_col.append("#38bdf8")
+        bars_lbl.append("A* Rescued\n(s43-45)"); bars_val.append(am["mean_d4"]); bars_err.append(am.get("sd_d4", 0.0)); bars_col.append("#38bdf8")
     if bm.get("mean_d4") is not None:
-        bars_lbl.append("B Pre-Norm\nHybrid"); bars_val.append(bm["mean_d4"]); bars_err.append(bm.get("sd_d4", 0.0)); bars_col.append("#c084fc")
+        bars_lbl.append("B Hybrid\n(s43-45)"); bars_val.append(bm["mean_d4"]); bars_err.append(bm.get("sd_d4", 0.0)); bars_col.append("#c084fc")
     x = np.arange(len(bars_lbl))
     ax.bar(x, bars_val, yerr=bars_err, capsize=4, color=bars_col, edgecolor="#f8fafc", lw=0.7)
-    ax.axhline(C_REF_8M["mean_d4"] + 0.03, color="#facc15", ls="--", lw=1.0, label="A* PASS (+0.03)")
-    ax.axhline(C_REF_8M["mean_d4"] + 0.06, color="#f87171", ls=":", lw=1.0, label="A* KILL (+0.06)")
+    ax.axhline(cs["mean_d4"] + 0.03, color="#facc15", ls="--", lw=1.0, label="A* PASS (+0.03)")
+    ax.axhline(cs["mean_d4"] + 0.06, color="#f87171", ls=":", lw=1.0, label="A* KILL (+0.06)")
     ax.set_xticks(x); ax.set_xticklabels(bars_lbl)
     ax.legend(fontsize=8, facecolor="#0f172a", labelcolor="#f8fafc")
-    ax.set_title("4. Stage 2: 3-Seed Dual-D4 BPB vs C Ref")
+    ax.set_title("4. Stage 2: Fresh-Seed (43-45) Dual-D4 BPB")
     ax.set_ylabel("Mean Dual-D4 BPB (±1 SD)")
 
-    # Panel 5: 8-Seed 50%-Distractor S_3 Extrapolation (L=128..2048)
+    # Panel 5: 8-Seed 50%-Distractor S_3 Extrapolation (Exact Suite 4B Protocol)
     ax = axes[1, 1]
     s3p = s2.get("s3_results", {})
-    for key_s, lbl, col in (("A_star_S3", "A* Rescued", "#38bdf8"), ("B_Hybrid_S3", "B Hybrid", "#c084fc")):
+    for key_s, lbl, col in (
+        ("A_star_S3", "A* Rescued", "#38bdf8"),
+        ("B_Hybrid_S3", "B 25% Spinor", "#c084fc"),
+        ("B_Hybrid50_S3_diag", "B 50% (diag)", "#f472b6"),
+    ):
         if key_s in s3p:
             Ls = s3p[key_s]["eval_Ls"]
             means = [float(np.mean([r[f"L{L}"] for r in s3p[key_s]["runs"]])) for L in Ls]
@@ -1621,23 +1853,23 @@ def render_r22_summary_plot(payload: Dict[str, Any], out_png: str) -> None:
     ax.axhline(67.0, color="#facc15", ls=":", lw=1.1, label="B ADOPT (67%)")
     ax.axhline(62.0, color="#f87171", ls=":", lw=1.1, label="B KILL (62%)")
     ax.set_xscale("log", base=2); ax.set_ylim(0, 105)
-    ax.legend(fontsize=7.5, facecolor="#0f172a", labelcolor="#f8fafc")
-    ax.set_title("5. 8-Seed 50%-Distractor S_3 Beyond Window")
+    ax.legend(fontsize=7.2, facecolor="#0f172a", labelcolor="#f8fafc")
+    ax.set_title("5. 8-Seed 50%-Distractor S_3 (Suite 4B Protocol)")
     ax.set_xlabel("Eval Length L"); ax.set_ylabel("Accuracy (%)")
 
-    # Panel 6: Pre-Registered Opus R22 Decision Scorecard
+    # Panel 6: Pre-Registered Opus R23 Decision Scorecard
     ax = axes[1, 2]
     ax.axis("off")
     lines = [
-        "OPUS R22 DECISION GATE",
+        "OPUS R22/R23 FINAL GATE (F1-F6)",
         f"VERDICT: {gate.get('verdict', 'PARTIAL')}",
         "",
-        f"A* Status: {gate.get('a_star_status', 'N/A')}",
+        f"C Fresh (s43-45): D4={cs.get('mean_d4')} (SD={cs.get('sd_d4')})",
+        f"  F3 C-s42 repro={s0.get('f3_c_s42_reproduced')}",
+        f"A* Status: {gate.get('a_star_status', 'N/A')} (tail={s1.get('a_star_tail_mode')})",
         f"  D4={am.get('mean_d4')} (Δ={am.get('delta_vs_C')}) | SD={am.get('sd_d4')}",
         f"  Slope={am.get('slope_30_to_75')} | RepIn={am.get('rep_within_dbpb')}",
-        f"  Speed={am.get('tok_s_mean')} ({am.get('tok_s_ratio_C')}x C)",
-        "",
-        f"B Status:  {gate.get('b_status', 'N/A')}",
+        f"B Status:  {gate.get('b_status', 'N/A')} (tail={s0.get('b_tail_mode')})",
         f"  S3@128={bm.get('s3_l128_mean')}% | D4={bm.get('mean_d4')} (Δ={bm.get('delta_vs_C')})",
         "",
         f"GPU: {payload.get('hardware_info', {}).get('gpu_name', 'N/A')}",
@@ -1645,18 +1877,18 @@ def render_r22_summary_plot(payload: Dict[str, Any], out_png: str) -> None:
     ]
     ax.text(
         0.04, 0.94, "\n".join(lines), transform=ax.transAxes, va="top", ha="left",
-        fontsize=9.5, family="monospace", color="#f8fafc",
+        fontsize=9.0, family="monospace", color="#f8fafc",
         bbox=dict(boxstyle="round,pad=0.6", facecolor="#0f172a", edgecolor="#38bdf8", lw=1.2),
     )
 
-    fig.suptitle("Step 1.5c-R — Opus Round 22 Decision Crucible: Rescued Spinor (A*) vs Hybrid (B) vs FlatGDN (C)", color="#f8fafc", fontsize=13, fontweight="bold")
+    fig.suptitle("Step 1.5c-R (Opus R23 F1-F6 Audited) — Rescued Spinor (A*) vs Hybrid (B) vs FlatGDN (C)", color="#f8fafc", fontsize=13, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(out_png, facecolor=fig.get_facecolor())
     plt.close(fig)
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Step 1.5c-R — Opus Round 22 Rescued Spinor (A*) vs Hybrid (B) vs FlatGDN (C)")
+    ap = argparse.ArgumentParser(description="Step 1.5c-R (Opus R23 F1-F6 Audited) — Rescued Spinor (A*) vs Hybrid (B) vs FlatGDN (C)")
     ap.add_argument("--out-dir", type=str, default="results/colab/step1_5c_r_rescue")
     ap.add_argument("--mirror-dir", type=str, default="")
     ap.add_argument("--data-dir", type=str, default="/content/spinor_step1_5c_crucible_data")
@@ -1682,10 +1914,10 @@ def main() -> None:
     steps_lm = 6 if args.smoke_test else 2500
     hw["triton_smooth_sl2c_enabled"] = bool(maybe_enable_triton_smooth_sl2c(device))
     hw["triton_wy_enabled"] = bool(device.type == "cuda" and _c2._s15b._gpu_wy_cluster_delta_train is not None)
-    print(f"=== Step 1.5c-R (Opus R22 Decision Crucible, stages={sorted(stages)}) on {hw['gpu_name']} (VRAM={hw['vram_gib']} GiB, smoke={args.smoke_test}) ===", flush=True)
+    print(f"=== Step 1.5c-R (Opus R23 F1-F6 Audited, stages={sorted(stages)}) on {hw['gpu_name']} (VRAM={hw['vram_gib']} GiB, smoke={args.smoke_test}) ===", flush=True)
 
     inv = verify_r22_invariants(device, args.smoke_test)
-    print(f"[Precheck] R22 INVARIANTS PASS: {json.dumps(inv)}", flush=True)
+    print(f"[Precheck] R23 F1-F6 INVARIANTS PASS: {json.dumps(inv)}", flush=True)
 
     tok_path = os.path.join(_REPO_ROOT, "results", "gpu", "round6", "bpe_8192_tokenizer.json")
     corp_dir = os.path.join(args.data_dir, "corpus_130m")
@@ -1721,125 +1953,226 @@ def main() -> None:
 
     specs = build_r22_specs(smoke_test=args.smoke_test)
     payload: Dict[str, Any] = {
-        "experiment": "step1_5c_r_opus_r22_rescue_vs_hybrid",
+        "experiment": "step1_5c_r_opus_r23_f1_f6_rescue_vs_hybrid",
         "hardware_info": hw, "invariants": inv, "c_reference_step1_5c": C_REF_8M, "smoke_test": bool(args.smoke_test),
     }
 
-    # --- STAGE 0: Token Identity Probe + 4 QAT Tail Branches on Legacy Spinor & FlatGDN (C) ---
-    if 0 in stages:
-        s0_res = _load_prog("stage0_results.json")
-        if s0_res is None:
-            print("\n=== STAGE 0: Block-2 Token Identity Probe (10K pos) + 4 QAT Tail Branches ===", flush=True)
-            s0_res = {}
-            for key in ("Legacy_Spinor_8M", "C_FlatGDN_8M"):
-                s0_res[key] = train_r22_arm(
-                    "Stage0", specs[key], 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
-                    steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
-                    args.smoke_test, lr_mult=1.0, stop_at_90_for_stage0=True,
-                )
-                print(f"  [Stage0 {key}] ID_probe={s0_res[key]['block2_token_identity_probe']} | QAT_4br={s0_res[key]['qat_4branch_audit']}", flush=True)
-            _atomic_write_json(os.path.join(args.out_dir, "stage0_results.json"), s0_res)
-            _mirror_file(os.path.join(args.out_dir, "stage0_results.json"), args.mirror_dir)
+    # --- STAGE 0: Token Identity Probe + 4 QAT Tail Branches + F3 C-s42 Reproduction + F5 Tail Policy ---
+    s0_res = _load_prog("stage0_results.json")
+    if 0 in stages and s0_res is None:
+        print("\n=== STAGE 0: Block-2 Identity Probe + 4 QAT Tail Branches + F3 C-s42 Reproduction ===", flush=True)
+        s0_res = {}
+        for key in ("Legacy_Spinor_8M", "C_FlatGDN_8M"):
+            s0_res[key] = train_r22_arm(
+                "Stage0", specs[key], 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
+                steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
+                args.smoke_test, lr_mult=1.0, stop_at_90_for_4branch=True,
+            )
+            print(f"  [Stage0 {key}] ID_probe={s0_res[key]['block2_token_identity_probe']} | best_tail={s0_res[key]['best_tail_mode']}", flush=True)
+
+        c_ste_d4 = float(s0_res["C_FlatGDN_8M"]["qat_4branch_audit"]["branch2_ste_everywhere"]["swa_d4"])
+        f3_repro = (not args.smoke_test) and (abs(c_ste_d4 - C_REF_8M["s42_repro_target_d4"]) <= C_REF_8M["s42_repro_tol"])
+        c_tail_mode = str(s0_res["C_FlatGDN_8M"]["best_tail_mode"])
+        leg_q = s0_res["Legacy_Spinor_8M"]["qat_4branch_audit"]
+        ste_hurt_s2 = (float(leg_q["branch2_ste_everywhere"]["swa_d4"]) - float(leg_q["branch3_ste_body_bf16_embed"]["swa_d4"])) > 0.010
+        if c_tail_mode == "ste_everywhere" and ste_hurt_s2:
+            b_tail_mode = "ste_flat_only_bf16_spinor"
+        else:
+            b_tail_mode = c_tail_mode
+        s0_res["f3_c_s42_ste_d4"] = c_ste_d4
+        s0_res["f3_c_s42_reproduced"] = bool(f3_repro)
+        s0_res["c_tail_mode"] = c_tail_mode
+        s0_res["ste_hurt_s2_on_legacy"] = bool(ste_hurt_s2)
+        s0_res["b_tail_mode"] = b_tail_mode
+        print(f"  [Stage0 F3/F5 Policy] C_s42_STE={c_ste_d4:.4f} (target {C_REF_8M['s42_repro_target_d4']}±{C_REF_8M['s42_repro_tol']}) -> F3_repro={f3_repro} | C_tail={c_tail_mode} | ste_hurt_s2={ste_hurt_s2} -> B_tail={b_tail_mode}", flush=True)
+        _atomic_write_json(os.path.join(args.out_dir, "stage0_results.json"), s0_res)
+        _mirror_file(os.path.join(args.out_dir, "stage0_results.json"), args.mirror_dir)
+    if s0_res is not None:
         payload["stage_0"] = s0_res
 
-    # --- STAGE 1: Full-Horizon LR Calibration of A* (Rescued Spinor) across {0.25, 0.3536, 0.50, 0.7071} ---
+    # --- STAGE 1: Shifted Full-Horizon LR Sweep on A* s42 ({0.3536, 0.50, 0.7071, 1.0} + <=2 sqrt(2) edge extensions) + F5 Tail Selection ---
     s1_res = _load_prog("stage1_a_star_cal.json")
     if 1 in stages and s1_res is None:
-        print("\n=== STAGE 1: Full-Horizon LR Calibration of Arm A* (Rescued Spinor, BF16 Tail + PTQ D4) ===", flush=True)
-        grid = [0.3536, 0.50] if args.smoke_test else [0.25, 0.3536, 0.50, 0.7071]
+        print("\n=== STAGE 1: A* s42 LR Calibration ({0.3536..1.0} + <=2 edge extensions) & F5 Tail Selection ===", flush=True)
+        grid = [0.50, 0.7071] if args.smoke_test else [0.3536, 0.50, 0.7071, 1.0]
         cal_runs: Dict[float, Dict[str, Any]] = {}
-        for lm in grid:
-            r = train_r22_arm(
-                "Stage1Cal", specs["A_star_RescuedSpinor_8M"], 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
+        tmp_90_paths: Dict[float, str] = {}
+
+        def _run_s1_pt(lm_val: float, tag: str) -> None:
+            p90 = os.path.join(args.out_dir, f"_tmp_a_star_s42_90_lm{lm_val:.4f}.pt")
+            tmp_90_paths[lm_val] = p90
+            cal_runs[lm_val] = train_r22_arm(
+                tag, specs["A_star_RescuedSpinor_8M"], 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
                 steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
-                args.smoke_test, lr_mult=lm, use_ste_tail=False, run_id_probe=True, run_tag_extra=f"_lm{lm:.4f}",
+                args.smoke_test, lr_mult=lm_val, tail_mode="bf16_tail_ptq", run_id_probe=True,
+                run_tag_extra=f"_lm{lm_val:.4f}", save_90_state_to=p90,
             )
-            cal_runs[lm] = r
+
+        for lm in grid:
+            _run_s1_pt(lm, "Stage1Cal")
+
+        # Opus R23 Q5.5: extend by sqrt(2) while an endpoint wins, at most twice!
+        for ext_i in range(2):
+            finite_lms = [k for k, v in cal_runs.items() if (not v["any_nan"]) and v["final_d4"] is not None]
+            if args.smoke_test or not finite_lms:
+                break
+            best_lm = min(finite_lms, key=lambda k: cal_runs[k]["final_d4"])
+            lo_g, hi_g = min(cal_runs.keys()), max(cal_runs.keys())
+            if best_lm == lo_g:
+                nxt = round(best_lm / math.sqrt(2.0), 4)
+            elif best_lm == hi_g:
+                nxt = round(best_lm * math.sqrt(2.0), 4)
+            else:
+                break
+            if nxt in cal_runs:
+                break
+            print(f"  [Stage1 Edge Ext #{ext_i+1}] Winner {best_lm}x on boundary -> testing {nxt}x", flush=True)
+            _run_s1_pt(nxt, f"Stage1Ext{ext_i+1}")
+
         finite_lms = [k for k, v in cal_runs.items() if (not v["any_nan"]) and v["final_d4"] is not None]
         best_lm = min(finite_lms, key=lambda k: cal_runs[k]["final_d4"]) if finite_lms else grid[0]
-        # Outer sqrt(2) edge check if winner lands on boundary (matching FlatGDN interior-bracket rule!)
-        if (not args.smoke_test) and finite_lms and (best_lm == min(grid) or best_lm == max(grid)):
-            outer_lm = round(best_lm / math.sqrt(2.0) if best_lm == min(grid) else best_lm * math.sqrt(2.0), 4)
-            cal_runs[outer_lm] = train_r22_arm(
-                "Stage1CalEdge", specs["A_star_RescuedSpinor_8M"], 42, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
-                steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
-                args.smoke_test, lr_mult=outer_lm, use_ste_tail=False, run_id_probe=True, run_tag_extra=f"_lm{outer_lm:.4f}",
+
+        # Opus R23 F5: run the 4 exact tail branches on the winning A* s42 90% checkpoint!
+        a_star_tail_4br = None
+        a_star_tail_mode = "bf16_tail_ptq"
+        win_p90 = tmp_90_paths.get(best_lm, "")
+        if win_p90 and os.path.exists(win_p90):
+            st90 = torch.load(win_p90, map_location="cpu", weights_only=False)
+            rng_w = np.random.default_rng(42 + 15300)
+            all_st_w = rng_w.integers(0, int(tr_gpu_i16.numel()) - T_seq - 1, size=(steps_lm, eff_B))
+            warmup_w = 1 if args.smoke_test else min(125, max(10, int(0.05 * steps_lm)))
+            quench_w = max(warmup_w + 1, int(0.75 * steps_lm))
+            qat_w = max(2, int(0.90 * steps_lm))
+            a_star_tail_4br = run_four_qat_tail_branches(
+                st90["base_sd"], st90["adam_sd"], st90["muon_bufs"], st90["swa_sd"],
+                specs["A_star_RescuedSpinor_8M"], 42, tr_gpu_i16, val_sets, all_st_w,
+                qat_w, steps_lm, warmup_w, quench_w, eff_B, micro_B, T_seq, device, amp_ctx, scaler, lr_mult=best_lm,
             )
-            finite_lms = [k for k, v in cal_runs.items() if (not v["any_nan"]) and v["final_d4"] is not None]
-            best_lm = min(finite_lms, key=lambda k: cal_runs[k]["final_d4"]) if finite_lms else best_lm
+            a_star_tail_mode = _pick_best_tail_mode(a_star_tail_4br)
+            del st90
+        # Clean up ALL temporary 90% checkpoints immediately (zero leftover .pt!)
+        for p_del in tmp_90_paths.values():
+            if os.path.exists(p_del):
+                try:
+                    os.remove(p_del)
+                except OSError:
+                    pass
+
         scores = {str(k): v["final_d4"] for k, v in sorted(cal_runs.items())}
-        s1_res = {"locked_lr_mult": float(best_lm), "scores_d4_by_lr_mult": scores, "winning_s42_run": cal_runs[best_lm]}
+        s1_res = {
+            "locked_lr_mult": float(best_lm),
+            "scores_d4_by_lr_mult": scores,
+            "a_star_tail_4branch": a_star_tail_4br,
+            "a_star_tail_mode": a_star_tail_mode,
+            "s42_id_probe": cal_runs[best_lm].get("block2_token_identity_probe"),
+        }
         _atomic_write_json(os.path.join(args.out_dir, "stage1_a_star_cal.json"), s1_res)
         _mirror_file(os.path.join(args.out_dir, "stage1_a_star_cal.json"), args.mirror_dir)
-        print(f"  [Stage1 A* Cal] scores={scores} -> LOCKED {best_lm}x", flush=True)
+        print(f"  [Stage1 A* Cal] scores={scores} -> LOCKED {best_lm}x | F5 tail={a_star_tail_mode} (s42 excluded from Stage 2 finals!)", flush=True)
     if s1_res is not None:
-        payload["stage_1_a_star_cal"] = {k: v for k, v in s1_res.items() if k != "winning_s42_run"}
+        payload["stage_1_a_star_cal"] = s1_res
 
-    # --- STAGE 2: 3-Seed A* Decision + B S_3 Gate First -> B 3-Seed Decision ---
+    # --- STAGE 2: Fresh-Seed (43-45) Decision (F2) + Exact Suite 4B S_3 + F3 C Reproduction + F6 Final Gate ---
     if 2 in stages:
-        print("\n=== STAGE 2: 3-Seed Decision (A* Rescued Spinor vs B Pre-Norm Hybrid vs C Reference) ===", flush=True)
-        a_lm = float(s1_res["locked_lr_mult"]) if s1_res is not None else 0.50
-        sds = [42] if args.smoke_test else [42, 43, 44]
-        a_runs: List[Dict[str, Any]] = _load_prog("stage2_a_star_runs.json") or []
-        done_a = {int(r["seed"]) for r in a_runs}
-        if (42 not in done_a) and s1_res is not None and "winning_s42_run" in s1_res:
-            a_runs.append(s1_res["winning_s42_run"]); done_a.add(42)
-            _atomic_write_json(os.path.join(args.out_dir, "stage2_a_star_runs.json"), a_runs)
-            _mirror_file(os.path.join(args.out_dir, "stage2_a_star_runs.json"), args.mirror_dir)
-        for sd in sds:
-            if sd in done_a:
-                continue
-            r = train_r22_arm(
-                "Stage2A", specs["A_star_RescuedSpinor_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
-                steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
-                args.smoke_test, lr_mult=a_lm, use_ste_tail=False, run_id_probe=(sd == 42),
-            )
-            a_runs.append(r); done_a.add(sd)
-            _atomic_write_json(os.path.join(args.out_dir, "stage2_a_star_runs.json"), a_runs)
-            _mirror_file(os.path.join(args.out_dir, "stage2_a_star_runs.json"), args.mirror_dir)
+        print("\n=== STAGE 2: Fresh-Seed (43-45) Finals (A* vs B vs C) + Exact Suite 4B S_3 ===", flush=True)
+        a_lm = float(s1_res["locked_lr_mult"]) if s1_res is not None else 0.7071
+        a_tail = str(s1_res.get("a_star_tail_mode", "bf16_tail_ptq")) if s1_res is not None else "bf16_tail_ptq"
+        c_tail = str(s0_res.get("c_tail_mode", "ste_everywhere")) if s0_res is not None else "ste_everywhere"
+        b_tail = str(s0_res.get("b_tail_mode", "ste_flat_only_bf16_spinor")) if s0_res is not None else "ste_flat_only_bf16_spinor"
+        f3_ok = bool(s0_res.get("f3_c_s42_reproduced", False)) if s0_res is not None else False
+        fresh_sds = [43] if args.smoke_test else [43, 44, 45]
 
-        # S_3 8-seed test for A* and B (B's S_3 runs BEFORE spending any LM compute on B!)
+        # 2A. Exact Suite 4B S_3 for A*, B (25% Spinor), and B50 (50% Spinor diagnostic) FIRST!
         s3_prog = _load_prog("stage2_s3_results.json") or {}
         if "A_star_S3" not in s3_prog:
             cfg_a_s3 = dict(
                 arch="spinor_a_star", arm_id="A_star_S3", n_layers=4, n_heads=(16 if args.smoke_test else 32),
                 n_ewald=(4 if args.smoke_test else 8), n_delta=(12 if args.smoke_test else 24),
-                cluster_g=(4 if args.smoke_test else 8), d_k=(16 if args.smoke_test else 24),
+                cluster_g=(4 if args.smoke_test else 8), d_k=16,
                 d_ff=(48 if args.smoke_test else 96), d_ff_special=(48 if args.smoke_test else 96),
                 base_n_heads=(16 if args.smoke_test else 32), depth_scale=1.0,
-                special_idx=2, special_type="win_sink_id", n_copy_heads=(4 if args.smoke_test else 8),
-                window_size=(32 if args.smoke_test else 512), win_qh=4, win_kvh=2, win_d_hd=(16 if args.smoke_test else 24),
+                special_idx=2, special_type="dp2", copy_head_frac=0.25,
             )
             s3_prog["A_star_S3"] = run_s3_8seed_test("A_star_S3", cfg_a_s3, device, amp_ctx, scaler, args.smoke_test, lr_mult=a_lm)
             _atomic_write_json(os.path.join(args.out_dir, "stage2_s3_results.json"), s3_prog)
             _mirror_file(os.path.join(args.out_dir, "stage2_s3_results.json"), args.mirror_dir)
         if "B_Hybrid_S3" not in s3_prog:
+            # Exact iso-state match to Step 1.5c FlatGDN_DP2 (51.97%): 3 flat DP2 + 1 Spinor DP2 cluster (g=8 -> d_v=24) = 4!
             cfg_b_s3 = dict(
                 arch="hybrid_b", arm_id="B_Hybrid_S3", n_layers=4, d_model=(48 if args.smoke_test else 96),
-                base_d_model=(48 if args.smoke_test else 96), flat_heads=(2 if args.smoke_test else 3),
-                d_k=(16 if args.smoke_test else 24), d_v=(16 if args.smoke_test else 24),
-                spinor_heads=(8 if args.smoke_test else 16), spinor_ewald=(4 if args.smoke_test else 8),
+                base_d_model=(48 if args.smoke_test else 96), flat_heads=(1 if args.smoke_test else 3),
+                d_k=16, d_v=24, spinor_heads=(8 if args.smoke_test else 16), spinor_ewald=(4 if args.smoke_test else 8),
                 spinor_delta=(4 if args.smoke_test else 8), spinor_g=(4 if args.smoke_test else 8),
-                d_ff=(64 if args.smoke_test else 128), d_ff_special=(64 if args.smoke_test else 128),
-                depth_scale=1.0, special_idx=2, special_type="win_sink",
-                window_size=(32 if args.smoke_test else 512), win_qh=4, win_kvh=2, win_d_hd=(16 if args.smoke_test else 24),
+                d_ff=(48 if args.smoke_test else 104), d_ff_special=(48 if args.smoke_test else 104),
+                depth_scale=1.0, special_idx=2, special_type="hybrid_dp2",
                 calibrated_lr_mult=(1.0 if args.smoke_test else 1.4142),
             )
             s3_prog["B_Hybrid_S3"] = run_s3_8seed_test("B_Hybrid_S3", cfg_b_s3, device, amp_ctx, scaler, args.smoke_test, lr_mult=1.0)
             _atomic_write_json(os.path.join(args.out_dir, "stage2_s3_results.json"), s3_prog)
             _mirror_file(os.path.join(args.out_dir, "stage2_s3_results.json"), args.mirror_dir)
+        if "B_Hybrid50_S3_diag" not in s3_prog:
+            # Opus R23 Q3 diagnostic (50%-Spinor B: 2 flat + 2 Spinor DP2 clusters = 4; does NOT count toward gate!)
+            cfg_b50_s3 = dict(
+                arch="hybrid_b", arm_id="B_Hybrid50_S3_diag", n_layers=4, d_model=(48 if args.smoke_test else 96),
+                base_d_model=(48 if args.smoke_test else 96), flat_heads=(1 if args.smoke_test else 2),
+                d_k=16, d_v=24, spinor_heads=(12 if args.smoke_test else 24), spinor_ewald=(4 if args.smoke_test else 8),
+                spinor_delta=(8 if args.smoke_test else 16), spinor_g=(4 if args.smoke_test else 8),
+                d_ff=(48 if args.smoke_test else 104), d_ff_special=(48 if args.smoke_test else 104),
+                depth_scale=1.0, special_idx=2, special_type="hybrid_dp2",
+                calibrated_lr_mult=(1.0 if args.smoke_test else 1.4142),
+            )
+            s3_prog["B_Hybrid50_S3_diag"] = run_s3_8seed_test("B_Hybrid50_S3_diag", cfg_b50_s3, device, amp_ctx, scaler, args.smoke_test, lr_mult=1.0)
+            _atomic_write_json(os.path.join(args.out_dir, "stage2_s3_results.json"), s3_prog)
+            _mirror_file(os.path.join(args.out_dir, "stage2_s3_results.json"), args.mirror_dir)
 
+        # 2B. Fresh A* seeds [43, 44, 45] (F2: zero seed-42 reuse!)
+        a_runs: List[Dict[str, Any]] = _load_prog("stage2_a_star_runs.json") or []
+        done_a = {int(r["seed"]) for r in a_runs}
+        for sd in fresh_sds:
+            if sd in done_a:
+                continue
+            r = train_r22_arm(
+                "Stage2A", specs["A_star_RescuedSpinor_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
+                steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
+                args.smoke_test, lr_mult=a_lm, tail_mode=a_tail, run_id_probe=(sd == fresh_sds[0]),
+            )
+            a_runs.append(r); done_a.add(sd)
+            _atomic_write_json(os.path.join(args.out_dir, "stage2_a_star_runs.json"), a_runs)
+            _mirror_file(os.path.join(args.out_dir, "stage2_a_star_runs.json"), args.mirror_dir)
+
+        # 2C. Fresh C seeds [43, 44, 45] (F2 + F3: reuse Step 1.5c s43/s44 + run fresh s45 ONLY if F3 passed & C chose ste_everywhere!)
+        c_runs: List[Dict[str, Any]] = _load_prog("stage2_c_flat_runs.json") or []
+        done_c = {int(r["seed"]) for r in c_runs}
+        if (not args.smoke_test) and f3_ok and (c_tail == "ste_everywhere"):
+            for prev_c in C_STEP1_5C_FRESH_RUNS:
+                if int(prev_c["seed"]) not in done_c:
+                    c_runs.append(dict(prev_c)); done_c.add(int(prev_c["seed"]))
+            _atomic_write_json(os.path.join(args.out_dir, "stage2_c_flat_runs.json"), c_runs)
+            _mirror_file(os.path.join(args.out_dir, "stage2_c_flat_runs.json"), args.mirror_dir)
+        for sd in fresh_sds:
+            if sd in done_c:
+                continue
+            r = train_r22_arm(
+                "Stage2C", specs["C_FlatGDN_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
+                steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
+                args.smoke_test, lr_mult=1.0, tail_mode=c_tail, run_id_probe=False,
+            )
+            c_runs.append(r); done_c.add(sd)
+            _atomic_write_json(os.path.join(args.out_dir, "stage2_c_flat_runs.json"), c_runs)
+            _mirror_file(os.path.join(args.out_dir, "stage2_c_flat_runs.json"), args.mirror_dir)
+
+        # 2D. Fresh B seeds [43, 44, 45] ONLY if B_Hybrid_S3 L128 >= 62.0%
         b_runs: List[Dict[str, Any]] = _load_prog("stage2_b_hybrid_runs.json") or []
         done_b = {int(r["seed"]) for r in b_runs}
         b_s3_pass_gate = args.smoke_test or (float(s3_prog["B_Hybrid_S3"]["l128_mean"]) >= 62.0)
         if b_s3_pass_gate:
-            for sd in sds:
+            for sd in fresh_sds:
                 if sd in done_b:
                     continue
                 r = train_r22_arm(
                     "Stage2B", specs["B_HybridFlatSpinor_8M"], sd, tr_gpu_i16, val_sets, device, amp_ctx, scaler,
                     steps_lm, eff_B, micro_B, T_seq, args.out_dir, args.mirror_dir, args.ckpt_every,
-                    args.smoke_test, lr_mult=1.0, use_ste_tail=True, run_id_probe=(sd == 42),
+                    args.smoke_test, lr_mult=1.0, tail_mode=b_tail, run_id_probe=(sd == fresh_sds[0]),
                 )
                 b_runs.append(r); done_b.add(sd)
                 _atomic_write_json(os.path.join(args.out_dir, "stage2_b_hybrid_runs.json"), b_runs)
@@ -1847,11 +2180,12 @@ def main() -> None:
         else:
             print(f"  [Stage2B SKIPPED] B_Hybrid_S3 L128={s3_prog['B_Hybrid_S3']['l128_mean']:.1f}% < 62.0% kill bar!", flush=True)
 
-        gate = evaluate_opus_r22_decision_gate(a_runs, b_runs, s3_prog["B_Hybrid_S3"], c_ref=C_REF_8M)
+        gate = evaluate_opus_r22_decision_gate(a_runs, b_runs, s3_prog["B_Hybrid_S3"], c_runs=c_runs, c_ref=C_REF_8M)
         payload["stage_2"] = {
-            "a_star_runs": a_runs, "b_hybrid_runs": b_runs, "s3_results": s3_prog, "opus_r22_gate": gate,
+            "a_star_runs": a_runs, "b_hybrid_runs": b_runs, "c_flat_runs": c_runs,
+            "s3_results": s3_prog, "opus_r22_gate": gate,
         }
-        print(f"\n=== [OPUS R22 DECISION GATE] A*={gate['a_star_status']} | B={gate['b_status']} -> VERDICT: {gate['verdict']} ===", flush=True)
+        print(f"\n=== [OPUS R23 FINAL GATE] A*={gate['a_star_status']} | B={gate['b_status']} | C_fresh={gate['c_fresh_summary']['mean_d4']} -> VERDICT: {gate['verdict']} ===", flush=True)
 
     wall_tot = round(time.perf_counter() - t_start, 2)
     payload["wall_s"] = wall_tot
@@ -1868,19 +2202,20 @@ def main() -> None:
 
     verdict = payload.get("stage_2", {}).get("opus_r22_gate", {}).get("verdict", "PARTIAL_STAGES")
     a_d4 = payload.get("stage_2", {}).get("opus_r22_gate", {}).get("a_star_metrics", {}).get("mean_d4", 0.0) or 0.0
+    c_d4_rec = payload.get("stage_2", {}).get("opus_r22_gate", {}).get("c_fresh_summary", {}).get("mean_d4", C_REF_8M["mean_d4"])
     rec = make_receipt_v2(
-        sprint="step1_5c_r_opus_r22_decision",
+        sprint="step1_5c_r_opus_r23_decision",
         experiment=f"step1_5c_r_stages_{'_'.join(str(x) for x in sorted(stages))}",
         env=f"{hw['gpu_name']}_smoke{int(args.smoke_test)}",
         model=verdict,
-        seed=42,
+        seed=43,
         params_neural=int(inv["non_embed_8m"]["A_star_RescuedSpinor_8M"]),
         train_seq_len=T_seq,
         K_train=1,
         steps=steps_lm,
         wall_clock_s=wall_tot,
         tokens_per_sec_train=float(payload.get("stage_2", {}).get("opus_r22_gate", {}).get("a_star_metrics", {}).get("tok_s_mean", 0.0) or 0.0),
-        metrics={"val_metric_name": "a_star_mean_d4_bpb", "val_1x": float(a_d4), "c_ref_d4_bpb": C_REF_8M["mean_d4"]},
+        metrics={"val_metric_name": "a_star_mean_d4_bpb", "val_1x": float(a_d4), "c_fresh_d4_bpb": float(c_d4_rec)},
         physics_audit=inv,
     )
     ok_r, err_r = validate_receipt_v2(rec)

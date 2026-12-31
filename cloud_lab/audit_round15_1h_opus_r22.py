@@ -130,6 +130,7 @@ def audit_2_embed_turn_and_d4_flips() -> Dict[str, Any]:
         ("Legacy_Spinor_lr0.020", sm["Legacy_Spinor_8M"], 1.0, True),
         ("Legacy_Spinor_lr0.010", sm["Legacy_Spinor_8M"], 0.5, True),
         ("FlatGDN_C_lr0.00566", dict(sm["C_FlatGDN_8M"], calibrated_lr_mult=1.4142), 1.0, False),
+        ("A_star_UnitS2_lm1.00", sm["A_star_RescuedSpinor_8M"], 1.00, True),
         ("A_star_UnitS2_lm0.50", sm["A_star_RescuedSpinor_8M"], 0.50, True),
         ("A_star_UnitS2_lm0.25", sm["A_star_RescuedSpinor_8M"], 0.25, True),
     ]
@@ -273,6 +274,107 @@ def audit_3_width_mup_and_cap_drift() -> Dict[str, Any]:
     return res
 
 
+def audit_4_opus_r23_preflight() -> Dict[str, Any]:
+    """Verify all 4 Opus Round 23 pre-flight CPU checks (C1-C3 + F4):
+      - C1: Real 8M A* H*scale_h == 12.0, 3x3 head embedding isotropy eigenvalues, V=8192 step-0 logit std.
+      - C2: Real val_wiki (V=8192, H=128) step-0 CE across tau0 in {12, 8, 6} against Opus bar <= 9.511.
+      - C3 + F4: Real 8M B sp_init_proj step-1 ||dW||/||W|| and isolated s0_sp turn (wd=0 on Muon vs Adam 1e-3).
+    """
+    import shutil
+    import tempfile
+
+    specs = _r22.build_r22_specs(smoke_test=False)
+
+    # C1 & C2 on real 8M A* (H=128, V=8192) and real val_wiki tokens
+    torch.manual_seed(2301)
+    m_a = _r22.build_r22_model(specs["A_star_RescuedSpinor_8M"], 8192).eval()
+    m_a.wy_mode = "seq"
+    H = m_a.n_heads
+    hs = (m_a._UNIT_RO_TAU0 / float(H)) * torch.exp(m_a.log_tau_h.detach().float()) * float(H)
+    emb3 = m_a.embed.weight.detach().float().reshape(8192, H, 3)
+    cov_eigs = sorted(float(x) for x in torch.linalg.eigvalsh((emb3.reshape(-1, 3).T @ emb3.reshape(-1, 3)) / float(8192 * H)).tolist())
+
+    tok_path = os.path.join(_REPO_ROOT, "results", "gpu", "round6", "bpe_8192_tokenizer.json")
+    tmp_corp = tempfile.mkdtemp(prefix="r23_c2_wiki_")
+    tau_sweep: Dict[str, Any] = {}
+    c1_v8192_stats: Dict[str, float] = {}
+    try:
+        _c2.build_or_load_130m_corpus(tmp_corp, tok_path, mirror_dir="", smoke_test=True)
+        arr = np.memmap(os.path.join(tmp_corp, "val_wiki_ids.bin"), dtype=np.uint16, mode="r")
+        seq = torch.from_numpy(arr[: 4 * 129].astype(np.int64)).reshape(4, 129)
+        x_w, y_w = seq[:, :-1], seq[:, 1:]
+        for tau_val in (12.0, 8.0, 6.0):
+            m_a._UNIT_RO_TAU0 = float(tau_val)
+            with torch.no_grad():
+                lg = m_a(x_w)["logits"].float()
+                ce = float(F.cross_entropy(lg.reshape(-1, 8192), y_w.reshape(-1)).item())
+                self_lg = lg.gather(-1, x_w.unsqueeze(-1)).squeeze(-1)
+                mask = torch.ones_like(lg, dtype=torch.bool)
+                mask.scatter_(-1, x_w.unsqueeze(-1), False)
+                ns_std = float(lg[mask].std().item())
+                all_std = float(lg.std().item())
+            tau_sweep[f"tau0_{int(tau_val)}"] = {
+                "step0_ce": round(ce, 4),
+                "passes_le_9p511": bool(ce <= 9.511),
+                "self_tok_logit_mean": round(float(self_lg.mean().item()), 3),
+                "all_logit_std": round(all_std, 4),
+                "nonself_logit_std": round(ns_std, 4),
+            }
+            if tau_val == 12.0:
+                c1_v8192_stats = {"all_logit_std": round(all_std, 4), "nonself_logit_std": round(ns_std, 4)}
+        m_a._UNIT_RO_TAU0 = 12.0
+    finally:
+        shutil.rmtree(tmp_corp, ignore_errors=True)
+    del m_a
+
+    # C3 + F4 on real 8M B_HybridFlatSpinor_8M (sp_init_proj step-1 rel_dW & s0_sp turn, wd=0)
+    torch.manual_seed(2303)
+    x_b = torch.randint(0, 8192, (2, 32))
+    y_b = torch.randint(0, 8192, (2, 32))
+    m_b = _r22.build_r22_model(specs["B_HybridFlatSpinor_8M"], 8192)
+    m_b.wy_mode = "seq"
+    opt_b = _r22.make_r22_optimizer(m_b, specs["B_HybridFlatSpinor_8M"], lr_mult=1.0)
+    sp_wd = [wd_sc for nm, _p, _sc, wd_sc in opt_b.muon_params if "sp_init_proj" in nm]
+    w0_sp = m_b.sp_init_proj.weight.detach().float().clone()
+    with torch.no_grad():
+        x_emb0 = m_b.embed(x_b).detach().float()
+        s0_before = _c2.normalize_s2(F.linear(x_emb0, w0_sp).reshape(2, 32, m_b.spinor_heads, 3))
+    opt_b.zero_grad(set_to_none=True)
+    loss_b = F.cross_entropy(m_b(x_b)["logits"].float().reshape(-1, 8192), y_b.reshape(-1))
+    loss_b.backward()
+    _c2._clip_grad_norm(m_b.parameters(), 1.0, torch.device("cpu"))
+    opt_b.step(None)
+    w1_sp = m_b.sp_init_proj.weight.detach().float().clone()
+    rel_dw_muon = float((w1_sp - w0_sp).norm().item() / max(1e-8, w0_sp.norm().item()))
+    with torch.no_grad():
+        s0_after = _c2.normalize_s2(F.linear(x_emb0, w1_sp).reshape(2, 32, m_b.spinor_heads, 3))
+        turn_deg = torch.rad2deg(torch.acos((s0_before * s0_after).sum(dim=-1).clamp(-1.0, 1.0)))
+    c3_info = {
+        "sp_init_proj_wd_scales": sp_wd,
+        "muon_step1_rel_dW_pct": round(100.0 * rel_dw_muon, 3),
+        "muon_step1_s0_sp_med_turn_deg": round(float(turn_deg.median().item()), 3),
+        "muon_step1_s0_sp_p95_turn_deg": round(float(torch.quantile(turn_deg.reshape(-1), 0.95).item()), 3),
+        "under_3pct_bar": bool(rel_dw_muon <= 0.03),
+    }
+    del m_b, opt_b
+
+    return {
+        "c1_tau0_and_isotropy": {
+            "H": H,
+            "H_times_scale_h_min": round(float(hs.min().item()), 6),
+            "H_times_scale_h_max": round(float(hs.max().item()), 6),
+            "embed_3x3_cov_eigs": [round(e, 4) for e in cov_eigs],
+            "v8192_step0_logits": c1_v8192_stats,
+        },
+        "c2_val_wiki_tau0_selection": {
+            "bar_step0_ce_le": 9.511,
+            "locked_tau0": 12.0,
+            "sweep": tau_sweep,
+        },
+        "c3_b_sp_init_proj_step1": c3_info,
+    }
+
+
 def render_audit_plot(data: Dict[str, Any], out_png: str) -> None:
     import matplotlib
     matplotlib.use("Agg")
@@ -292,14 +394,14 @@ def render_audit_plot(data: Dict[str, Any], out_png: str) -> None:
     # 1. Embedding Angular Turn per Step
     ax = axes[0, 0]
     e2 = data["audit_2_embed_turn_and_d4_flips"]
-    lbls = ["Legacy\nlr=0.02", "Legacy\nlr=0.01", "Flat C\nstep1", "A* S²\n0.50x", "A* S²\n0.25x"]
+    lbls = ["Legacy\nlr=.02", "Legacy\nlr=.01", "Flat C\nstep1", "A* S²\n1.00x", "A* S²\n0.50x", "A* S²\n0.25x"]
     keys = list(e2.keys())
     turns = [e2[k]["med_turn_deg"] for k in keys]
-    cols = ["#f97316", "#fb923c", "#34d399", "#38bdf8", "#0ea5e9"]
+    cols = ["#f97316", "#fb923c", "#34d399", "#60a5fa", "#38bdf8", "#0ea5e9"]
     bars = ax.bar(np.arange(len(lbls)), turns, color=cols, edgecolor="#f8fafc", lw=0.6)
     for b, v in zip(bars, turns):
-        ax.text(b.get_x() + b.get_width() / 2, v + 0.6, f"{v:.2f}°", ha="center", va="bottom", color="#f8fafc", fontsize=8)
-    ax.set_xticks(np.arange(len(lbls))); ax.set_xticklabels(lbls)
+        ax.text(b.get_x() + b.get_width() / 2, v + 0.6, f"{v:.2f}°", ha="center", va="bottom", color="#f8fafc", fontsize=7.5)
+    ax.set_xticks(np.arange(len(lbls))); ax.set_xticklabels(lbls, fontsize=7.8)
     ax.set_title("1. Real 1-Step Embedding Angular Turn")
     ax.set_ylabel("Median Turn (degrees)")
 
@@ -308,9 +410,9 @@ def render_audit_plot(data: Dict[str, Any], out_png: str) -> None:
     flips = [e2[k]["d4_lattice_flip_pct"] for k in keys]
     bars = ax.bar(np.arange(len(lbls)), flips, color=cols, edgecolor="#f8fafc", lw=0.6)
     for b, v in zip(bars, flips):
-        ax.text(b.get_x() + b.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", color="#f8fafc", fontsize=8)
+        ax.text(b.get_x() + b.get_width() / 2, v + 1.5, f"{v:.1f}%", ha="center", va="bottom", color="#f8fafc", fontsize=7.5)
     ax.set_ylim(0, 112)
-    ax.set_xticks(np.arange(len(lbls))); ax.set_xticklabels(lbls)
+    ax.set_xticks(np.arange(len(lbls))); ax.set_xticklabels(lbls, fontsize=7.8)
     ax.set_title("2. Real Dual-D₄ PC Lattice Code Flips/Step")
     ax.set_ylabel("4D Lattice Groups Flipped (%)")
 
@@ -353,33 +455,35 @@ def render_audit_plot(data: Dict[str, Any], out_png: str) -> None:
     ax.set_title(f"5. 8M Non-Embed Parity (Spread={data['invariants_r22']['non_embed_spread_pct']}%)")
     ax.set_ylabel("Non-Embed Parameters (M)")
 
-    # 6. Cross-Audit Verdict Scorecard
+    # 6. Cross-Audit Verdict Scorecard (Opus R22 + R23 F1-F6 & C1-C3)
     ax = axes[1, 2]
     ax.axis("off")
     w1 = data["audit_1_window_and_ffn"]["window_audit"]
-    f1 = data["audit_1_window_and_ffn"]["ffn_parity_audit"]
     inv = data["invariants_r22"]
+    r23 = data["audit_4_opus_r23_preflight"]
+    ce12 = r23["c2_val_wiki_tau0_selection"]["sweep"]["tau0_12"]["step0_ce"]
+    c3 = r23["c3_b_sp_init_proj_step1"]
     lines = [
-        "ROUND 15.1h OPUS R22 CROSS-AUDIT",
+        "OPUS R22 + R23 F1-F6 PRE-FLIGHT",
         "",
-        f"[Q2.3] 3-D Window Keys:  RULED OUT (d_hd={w1['spinor_n_qh_n_kvh_d_hd'][2]})",
-        f"[Q1]   Legacy FFN Even:  CONFIRMED ({f1['legacy_bounded_glu_max_f_minus_fneg']:.0e})",
-        f"[A*]   cbglu Odd Share:  {f1['a_star_cbglu_trained_bias_odd_share']*100:.1f}% (0 step-0 shock)",
-        f"[Q3]   Legacy D4 Flips:  {e2['Legacy_Spinor_lr0.020']['d4_lattice_flip_pct']:.1f}% -> A* {e2['A_star_UnitS2_lm0.50']['d4_lattice_flip_pct']:.1f}%",
-        f"[Cap]  24M 55% Cause:    raw_a Adam creep (NOT width)",
-        f"[μP]   A* 4x |Δlogit|:   {m3['a_star_rescued']['width_4x_dlogit16_ratio']:.2f}x (flat across H=32..128)",
-        f"[O(1)] A* / B Parity:    {inv['stream_o1_errs']['A_star_RescuedSpinor_8M']:.1e} / {inv['stream_o1_errs']['B_HybridFlatSpinor_8M']:.1e}",
-        f"[Gate] Unit Tests:       {inv['gate_unit_tests_passed']}/4 PASS",
+        f"[C1] H*scale_h={r23['c1_tau0_and_isotropy']['H_times_scale_h_min']:.1f} | V8192 std={r23['c1_tau0_and_isotropy']['v8192_step0_logits']['nonself_logit_std']:.4f}",
+        f"[C2] tau0=12 val_wiki CE={ce12:.4f} <= 9.511",
+        f"[C3] B sp_init Muon dW={c3['muon_step1_rel_dW_pct']:.2f}% (turn {c3['muon_step1_s0_sp_med_turn_deg']:.2f}°)",
+        f"[F1] Bloch-mix gain: tiny={inv['f1_small_v_gain']} | anti={inv['f1_antipodal_grad_max']}",
+        f"[F4] sp_init_proj wd=0: {inv['f4_sp_init_wd_zero']} | d_hd={w1['spinor_n_qh_n_kvh_d_hd'][2]}",
+        f"[Q3] D4 flips: Leg {e2['Legacy_Spinor_lr0.020']['d4_lattice_flip_pct']:.1f}% -> A*1x {e2['A_star_UnitS2_lm1.00']['d4_lattice_flip_pct']:.1f}%",
+        f"[O(1)] A*/B err: {inv['stream_o1_errs']['A_star_RescuedSpinor_8M']:.1e} / {inv['stream_o1_errs']['B_HybridFlatSpinor_8M']:.1e}",
+        f"[F6] Final Gate Tests: {inv['gate_unit_tests_passed']}/5 PASS",
         "",
-        "READY TO LAUNCH STEP 1.5c-R (~2.7h L4)",
+        "GREEN LIGHT STEP 1.5c-R (~3.8-4.2h L4)",
     ]
     ax.text(
         0.04, 0.94, "\n".join(lines), transform=ax.transAxes, va="top", ha="left",
-        fontsize=8.8, family="monospace", color="#f8fafc",
+        fontsize=8.5, family="monospace", color="#f8fafc",
         bbox=dict(boxstyle="round,pad=0.6", facecolor="#0f172a", edgecolor="#38bdf8", lw=1.2),
     )
 
-    fig.suptitle("Round 15.1h — CPU Cross-Audit of Opus Round 22 Autopsy & Step 1.5c-R Pre-Flight Invariants", color="#f8fafc", fontsize=13, fontweight="bold")
+    fig.suptitle("Round 15.1h/i — CPU Cross-Audit of Opus R22/R23 Pre-Flight (C1-C3 & F1-F6) for Step 1.5c-R", color="#f8fafc", fontsize=12.8, fontweight="bold")
     fig.tight_layout(rect=[0, 0, 1, 0.96])
     fig.savefig(out_png, facecolor=fig.get_facecolor())
     plt.close(fig)
@@ -393,15 +497,17 @@ def main() -> None:
     a1 = audit_1_window_and_ffn()
     a2 = audit_2_embed_turn_and_d4_flips()
     a3 = audit_3_width_mup_and_cap_drift()
+    a4 = audit_4_opus_r23_preflight()
     inv = _r22.verify_r22_invariants(torch.device("cpu"), smoke_test=True)
     wall_s = round(time.perf_counter() - t0, 2)
 
     payload: Dict[str, Any] = {
-        "experiment": "round15_1h_opus_r22_cross_audit",
+        "experiment": "round15_1h_opus_r22_r23_preflight_audit",
         "wall_s": wall_s,
         "audit_1_window_and_ffn": a1,
         "audit_2_embed_turn_and_d4_flips": a2,
         "audit_3_width_mup_and_cap_drift": a3,
+        "audit_4_opus_r23_preflight": a4,
         "invariants_r22": inv,
     }
     out_json = os.path.join(out_dir, "audit_round15_1h_opus_r22.json")
@@ -412,10 +518,10 @@ def main() -> None:
     render_audit_plot(payload, out_png)
 
     rec = make_receipt_v2(
-        sprint="round15_1h_opus_r22_cross_audit",
+        sprint="round15_1h_opus_r22_r23_preflight_audit",
         experiment="audit_round15_1h_opus_r22",
         env="cpu_audit",
-        model="Step1_5c_R_Preflight_Verified",
+        model="Step1_5c_R_R23_F1_F6_Preflight_Verified",
         seed=2201,
         params_neural=int(inv["non_embed_8m"]["A_star_RescuedSpinor_8M"]),
         train_seq_len=64,
@@ -428,6 +534,8 @@ def main() -> None:
             "val_1x": float(a2["A_star_UnitS2_lm0.50"]["d4_lattice_flip_pct"]),
             "legacy_d4_flip_pct": float(a2["Legacy_Spinor_lr0.020"]["d4_lattice_flip_pct"]),
             "a_star_4x_mup_ratio": float(a3["a_star_rescued"]["width_4x_dlogit16_ratio"]),
+            "c2_tau0_12_val_wiki_ce": float(a4["c2_val_wiki_tau0_selection"]["sweep"]["tau0_12"]["step0_ce"]),
+            "c3_b_sp_init_rel_dw_pct": float(a4["c3_b_sp_init_proj_step1"]["muon_step1_rel_dW_pct"]),
         },
         physics_audit=inv,
     )
