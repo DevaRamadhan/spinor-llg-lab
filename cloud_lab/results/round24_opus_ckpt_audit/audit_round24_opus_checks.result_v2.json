@@ -1,0 +1,40 @@
+{
+  "schema_version": "2.0",
+  "sprint": "round24_opus_zero_training_ckpt_audit",
+  "experiment": "audit_round24_opus_checks",
+  "env": "cpu_zero_train_audit",
+  "model": "C_B_Astar_90pct_C4_Checkpoints",
+  "seed": 43,
+  "params_neural": 4879320,
+  "params_q15_kb": 9529.92,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 0,
+  "wall_clock_s": 207.26,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "B_minus_C_90swa_val_math_gap",
+    "val_1x": 0.1554,
+    "first_occ_share_pct": 14.4,
+    "later_occ_share_pct": 105.0,
+    "other_tok_share_pct": -19.5,
+    "C_spinor_exact_expansive_pct": 0.325,
+    "C_spinor_exact_lam_min": -1.7862
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "C_FlatGDN_already_has_2x_sigmoid_beta": true,
+    "C_FlatGDN_already_has_unit_norm_q_k1_k2": true,
+    "C_FlatGDN_already_has_fp32_recurrence": true,
+    "W512_window_already_has_qk_norm_and_clamped_beta": true,
+    "real_bug_found": "triton_wy_cluster_delta_train & _wy_delta_chunk_with_state use variant='spinor_exact' (M_t = gamma*M + beta*k*(v - k^T M)) whose eigenvalue along k is (gamma - beta) instead of gated_deltanet's gamma*(1 - beta). Whenever beta > 1 + gamma, |gamma - beta| > 1.0 causes exponential state blowup even on exact unit-norm keys!",
+    "B_s44_resume_restored_adam_muon_and_data_pos": true
+  },
+  "checkpoint_path": null
+}
