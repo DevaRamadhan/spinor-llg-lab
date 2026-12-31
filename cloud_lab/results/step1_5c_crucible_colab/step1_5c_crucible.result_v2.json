@@ -1,0 +1,42 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5c_crucible_v2",
+  "experiment": "step1_5c_v2_hard_suites_1_2_3_4_5",
+  "env": "NVIDIA L4_smoke0",
+  "model": "RED_ALERT_FLAT_CAUGHT_UP",
+  "seed": 42,
+  "params_neural": 23763121,
+  "params_q15_kb": 46412.35,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 5000,
+  "wall_clock_s": 43753.3,
+  "tokens_per_sec_train": 24503.2,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 0.0,
+  "metrics": {
+    "val_metric_name": "spinor_24m_or_8m_qat_swa_d4_bpb",
+    "val_1x": 1.3805,
+    "delta_24m_spinor_minus_flat_d4": 0.0,
+    "predicted_d150_bpb": 0.0,
+    "mup_max_shift_ratio": 2.828,
+    "flat_mup_max_shift_ratio": 2.828
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null,
+    "banded_win_err": 0.0,
+    "rolling_ckpt_reload_err": 0.0,
+    "non_embed_8m_spread_pct": 0.21,
+    "non_embed_24m_spread_pct": 0.013,
+    "suite5b_ast_overlap": 0,
+    "roleb_causal_rightpad_err": 2.98e-07,
+    "roleb_master_episode_err": 3.87e-07,
+    "optimizer_width_flips": 0,
+    "suite4a_min_causal_decoys": 3.0
+  },
+  "checkpoint_path": null
+}

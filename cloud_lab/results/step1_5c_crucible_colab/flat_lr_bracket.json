@@ -1,0 +1,104 @@
+{
+  "steps_cal": 2500,
+  "scores_d4_by_lr_mult": {
+    "0.5": 1.3282,
+    "1.0": 1.3093,
+    "1.4142": 1.2542,
+    "2.0": 1.2564
+  },
+  "locked_lr_mult": 1.4142,
+  "flat_lr_interior_bracket": true,
+  "winning_s42_run": {
+    "arm_id": "FlatGDN_8M_DP2_win1_sink",
+    "arch": "flat",
+    "seed": 42,
+    "lr_mult": 1.4142,
+    "params_non_embed": 4879320,
+    "params_total": 8025048,
+    "tokens_trained": 40960000,
+    "tok_per_non_embed": 8.39,
+    "train_wall_s": 776.77,
+    "train_tok_s": 52731.2,
+    "curve": {
+      "10%": {
+        "bf16_bpb": 2.0498,
+        "bf16_by_dom": {
+          "wiki": 1.9312,
+          "code": 2.4709,
+          "math": 1.7473
+        }
+      },
+      "30%": {
+        "bf16_bpb": 1.613,
+        "bf16_by_dom": {
+          "wiki": 1.6183,
+          "code": 1.7287,
+          "math": 1.4921
+        }
+      },
+      "50%": {
+        "bf16_bpb": 1.4378,
+        "bf16_by_dom": {
+          "wiki": 1.5186,
+          "code": 1.5848,
+          "math": 1.2101
+        }
+      },
+      "75%": {
+        "bf16_bpb": 1.4391,
+        "bf16_by_dom": {
+          "wiki": 1.4709,
+          "code": 1.5416,
+          "math": 1.3048
+        }
+      },
+      "90%": {
+        "bf16_bpb": 1.3411,
+        "bf16_by_dom": {
+          "wiki": 1.3603,
+          "code": 1.3724,
+          "math": 1.2906
+        },
+        "d4_pc_bpb": 1.3387,
+        "d4_by_dom": {
+          "wiki": 1.3684,
+          "code": 1.3798,
+          "math": 1.268
+        }
+      }
+    },
+    "branches": {
+      "1368": {
+        "fork_step": 1026,
+        "qat_start_step": 1231,
+        "end_step": 1368,
+        "horizon_steps": 1368,
+        "tok_per_non_embed": 4.59,
+        "qat_swa_bf16": 1.3208,
+        "qat_swa_d4": 1.3228,
+        "qat_swa_by_dom": {
+          "wiki": 1.4274,
+          "code": 1.4196,
+          "math": 1.1214
+        }
+      }
+    },
+    "slope_30_to_75": -0.1739,
+    "slope_30_to_90": -0.2719,
+    "qat_final_d4": 1.2618,
+    "qat_swa_bf16": 1.2623,
+    "qat_swa_d4": 1.2542,
+    "qat_swa_by_dom": {
+      "wiki": 1.3415,
+      "code": 1.3404,
+      "math": 1.0808
+    },
+    "cap_active_pct": 0.0,
+    "sink_off_mass_pct": 6.16,
+    "rep_within_dbpb": -0.5996,
+    "rep_beyond_dbpb": -0.0505,
+    "stream_32k": null,
+    "run_config_hash": "0f48e3cc9993911f"
+  },
+  "run_config_hash": "0f48e3cc9993911f"
+}
