@@ -1,0 +1,299 @@
+{
+  "experiment": "cloop_stage0_preflight",
+  "smoke_test": false,
+  "device": "cuda",
+  "gpu_name": "NVIDIA RTX PRO 6000 Blackwell Server Edition",
+  "amp_mode": "bf16",
+  "wall_s": 133.76,
+  "verdict": "HOLD_FIX_REQUIRED (check1_dp2_kernel, check3_window_cap_swap, check4_s3_8seed)",
+  "failed_checks": [
+    "check1_dp2_kernel",
+    "check3_window_cap_swap",
+    "check4_s3_8seed"
+  ],
+  "checks": {
+    "check1_dp2_kernel": {
+      "triton_cuda_active": true,
+      "bwd_checks": {
+        "T64": {
+          "backend": "triton_cuda_ieee",
+          "fwd_max_err": 3.337860107421875e-06,
+          "bwd_max_err": {
+            "dq": 1.2874603271484375e-05,
+            "dk": 1.33514404296875e-05,
+            "dv": 2.5033950805664062e-06,
+            "dbeta": 6.67572021484375e-06,
+            "dgamma": 1.7881393432617188e-05
+          },
+          "pass": true
+        },
+        "T77": {
+          "backend": "triton_cuda_ieee",
+          "fwd_max_err": 2.9206275939941406e-06,
+          "bwd_max_err": {
+            "dq": 1.3828277587890625e-05,
+            "dk": 1.239776611328125e-05,
+            "dv": 3.337860107421875e-06,
+            "dbeta": 7.152557373046875e-06,
+            "dgamma": 1.4483928680419922e-05
+          },
+          "pass": true
+        }
+      },
+      "t530_dp2": {
+        "expansive_eig_count": 0,
+        "wy_vs_eager_max_err": 2.682209014892578e-06,
+        "stream_vs_eager_max_err": 0.0020983219146728516,
+        "m_end_max_err": 3.5762786865234375e-07
+      },
+      "stress_100repeat_norm": 0.0,
+      "pass": false
+    },
+    "check2_no_grad_memory": {
+      "device": "cuda",
+      "batch_T": [
+        2,
+        1024
+      ],
+      "saved_autograd_tensors": {
+        "r_pre_0": 1147,
+        "r_pre_5": 1147
+      },
+      "peak_vram_mb": {
+        "r_pre_0": 2973.36,
+        "r_pre_5": 2975.83
+      },
+      "peak_vram_ratio_r5_over_r0": 1.0008,
+      "pass": true
+    },
+    "check3_window_cap_swap": {
+      "archived_ckpt_used": true,
+      "ckpt_basename": "C_FlatGDN_8M_s43_90pct_bf16.pt",
+      "bpb_legacy_3vec": 1.898993,
+      "bpb_elementwise_24tanh": 1.906243,
+      "abs_delta_bpb": 0.00725,
+      "share_abs_gt_4": 0.014877,
+      "pass": false
+    },
+    "check4_s3_8seed": {
+      "eval_Ls": [
+        128,
+        256,
+        512,
+        1024,
+        2048
+      ],
+      "runs": [
+        {
+          "seed": 42,
+          "non_embed_params": 353040,
+          "L128": 42.35,
+          "L256": 39.28,
+          "L512": 34.42,
+          "L1024": 31.74,
+          "L2048": 27.01
+        },
+        {
+          "seed": 43,
+          "non_embed_params": 353040,
+          "L128": 38.34,
+          "L256": 32.23,
+          "L512": 24.01,
+          "L1024": 20.38,
+          "L2048": 19.25
+        },
+        {
+          "seed": 44,
+          "non_embed_params": 353040,
+          "L128": 39.2,
+          "L256": 33.22,
+          "L512": 29.94,
+          "L1024": 24.85,
+          "L2048": 21.19
+        },
+        {
+          "seed": 45,
+          "non_embed_params": 353040,
+          "L128": 39.39,
+          "L256": 36.04,
+          "L512": 32.96,
+          "L1024": 25.99,
+          "L2048": 21.13
+        },
+        {
+          "seed": 46,
+          "non_embed_params": 353040,
+          "L128": 41.38,
+          "L256": 33.19,
+          "L512": 27.56,
+          "L1024": 23.43,
+          "L2048": 19.93
+        },
+        {
+          "seed": 47,
+          "non_embed_params": 353040,
+          "L128": 42.94,
+          "L256": 35.34,
+          "L512": 28.0,
+          "L1024": 23.46,
+          "L2048": 19.43
+        },
+        {
+          "seed": 48,
+          "non_embed_params": 353040,
+          "L128": 32.63,
+          "L256": 24.92,
+          "L512": 21.25,
+          "L1024": 18.65,
+          "L2048": 17.89
+        },
+        {
+          "seed": 49,
+          "non_embed_params": 353040,
+          "L128": 42.42,
+          "L256": 36.43,
+          "L512": 32.82,
+          "L1024": 24.14,
+          "L2048": 21.36
+        }
+      ],
+      "l128_mean": 39.83,
+      "l128_se": 1.19,
+      "l128_median": 40.39,
+      "l128_ge90": 0,
+      "lmax_mean": 20.9,
+      "lmax_se": 0.97,
+      "total_expansive_eigs": 0,
+      "hit_90pct_target": false,
+      "pass": false
+    },
+    "check5_shapes_and_budget": {
+      "config_py_sha256": "ac80baae1acb78a48a0cd910d72816c800476125a4177ef1ebf6093859fa2748",
+      "shapes": {
+        "L12": {
+          "L": 12,
+          "d": 480,
+          "c24_non_embed": 23805243,
+          "l_param_non_embed": 23816775,
+          "l_compute_non_embed": 12038207,
+          "l_param_minus_c24": 11532,
+          "expected_24d_plus_12": 11532,
+          "within_2pct_of_23_81M": true,
+          "core_reinit_params": [
+            "blocks.0.mixer.o_proj.weight",
+            "blocks.0.ffn.w_down.weight",
+            "blocks.1.mixer.o_proj.weight",
+            "blocks.1.ffn.w_down.weight",
+            "blocks.2.mixer.spatial_out.weight",
+            "blocks.2.ffn.w_down.weight",
+            "blocks.3.mixer.o_proj.weight",
+            "blocks.3.ffn.w_down.weight"
+          ],
+          "pass": true
+        },
+        "L16": {
+          "L": 16,
+          "d": 416,
+          "c24_non_embed": 23899360,
+          "l_param_non_embed": 23909356,
+          "l_compute_non_embed": 11959884,
+          "l_param_minus_c24": 9996,
+          "expected_24d_plus_12": 9996,
+          "within_2pct_of_23_81M": true,
+          "core_reinit_params": [
+            "blocks.0.mixer.spatial_out.weight",
+            "blocks.0.ffn.w_down.weight",
+            "blocks.1.mixer.o_proj.weight",
+            "blocks.1.ffn.w_down.weight",
+            "blocks.2.mixer.o_proj.weight",
+            "blocks.2.ffn.w_down.weight",
+            "blocks.3.mixer.o_proj.weight",
+            "blocks.3.ffn.w_down.weight"
+          ],
+          "pass": true
+        },
+        "L24": {
+          "L": 24,
+          "d": 352,
+          "c24_non_embed": 23790100,
+          "l_param_non_embed": 23798560,
+          "l_compute_non_embed": 15868644,
+          "l_param_minus_c24": 8460,
+          "expected_24d_plus_12": 8460,
+          "within_2pct_of_23_81M": true,
+          "core_reinit_params": [
+            "blocks.0.mixer.spatial_out.weight",
+            "blocks.0.ffn.w_down.weight",
+            "blocks.1.mixer.o_proj.weight",
+            "blocks.1.ffn.w_down.weight",
+            "blocks.2.mixer.o_proj.weight",
+            "blocks.2.ffn.w_down.weight",
+            "blocks.3.mixer.o_proj.weight",
+            "blocks.3.ffn.w_down.weight"
+          ],
+          "pass": true
+        }
+      },
+      "pass": true
+    },
+    "check6_real_c_battery": {
+      "decode_parity_t530": {
+        "R4_max_diff": 0.00037285685539245605,
+        "R4_past_W512": 0.00036098062992095947,
+        "R8_max_diff": 0.00045746564865112305,
+        "R8_past_W512": 0.00045746564865112305
+      },
+      "step0_contraction_ratios": [
+        0.8209,
+        0.8209,
+        0.8218,
+        0.8235,
+        0.8256,
+        0.8282,
+        0.8309
+      ],
+      "step0_max_abs_logits_R8_minus_R4": 0.11365,
+      "router_ok": true,
+      "bf16_deep_pass_stats": {
+        "R8": {
+          "all_finite": true,
+          "dp2_state_norm_max": 0.3967,
+          "window_max_logit_max": 8.5348
+        },
+        "R16": {
+          "all_finite": true,
+          "dp2_state_norm_max": 0.3967,
+          "window_max_logit_max": 8.6948
+        }
+      },
+      "bpe8192_zs_max_lens": {
+        "1": 125,
+        "2": 191,
+        "3": 261,
+        "4": 324,
+        "6": 452
+      },
+      "bpe8192_k8_raises_over_512": true,
+      "pass": true
+    },
+    "check7_throughput": {
+      "micro_batch": 4,
+      "grad_accum": 4,
+      "seq_len": 1024,
+      "tok_s": {
+        "c24": 77093.7,
+        "l_param": 50973.7,
+        "l_compute": 74099.6
+      },
+      "measured_train_ratio": 1.5124,
+      "measured_l_compute_ratio": 1.0404,
+      "plan_table_train_ratio": 1.6111,
+      "plan_table_l_compute_ratio": 1.1111,
+      "rel_drift_vs_plan_table": 0.0613,
+      "update_arm_table_flag": false,
+      "c24_steps_ref": 20000,
+      "recommended_c24_long_steps": 30248,
+      "pass": true
+    }
+  }
+}

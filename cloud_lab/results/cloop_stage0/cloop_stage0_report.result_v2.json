@@ -1,0 +1,43 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5d_cloop_stage0",
+  "experiment": "cloop_stage0_preflight",
+  "env": "colab_gpu",
+  "model": "HardenedC_FlatGDN_DP2_CLoop_L12_24M",
+  "seed": 43,
+  "params_neural": 23805243,
+  "params_q15_kb": 46494.62,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 4,
+  "steps": 800,
+  "wall_clock_s": 133.76,
+  "tokens_per_sec_train": 50973.7,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 2975.83,
+  "metrics": {
+    "verdict": "HOLD_FIX_REQUIRED (check1_dp2_kernel, check3_window_cap_swap, check4_s3_8seed)",
+    "s3_l128_mean": 39.83,
+    "dp2_t530_wy_err": 2.682209014892578e-06,
+    "decode_r8_err": 0.00045746564865112305,
+    "vram_ratio_r5_r0": 1.0008,
+    "measured_train_ratio": 1.5124,
+    "c24_l12_non_embed": 23805243
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "config_py_sha256": "ac80baae1acb78a48a0cd910d72816c800476125a4177ef1ebf6093859fa2748",
+    "failed_checks": [
+      "check1_dp2_kernel",
+      "check3_window_cap_swap",
+      "check4_s3_8seed"
+    ],
+    "report_path": "/content/spinor-llg-lab/cloud_lab/results/cloop_stage0/cloop_stage0_report.json"
+  }
+}
