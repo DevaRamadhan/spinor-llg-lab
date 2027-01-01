@@ -1,0 +1,44 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5d_cloop_stage0c",
+  "experiment": "cloop_stage0c_v12_verification",
+  "env": "colab_gpu",
+  "model": "HardenedC_FlatGDN_DP2_CLoop_v12_L12_24M",
+  "seed": 41,
+  "params_neural": 23805243,
+  "params_q15_kb": 46494.62,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 4,
+  "steps": 2400,
+  "wall_clock_s": 2371.78,
+  "tokens_per_sec_train": 12199.2,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 6042.69,
+  "metrics": {
+    "verdict": "HOLD_FIX_REQUIRED (check0c_5_s3_confirm_and_repilot)",
+    "gamma_l12_l_param": 0.1,
+    "gamma_l12_l_compute": 0.1,
+    "gamma_tiny_s3": 0.1,
+    "l_param_core_grad_l1_ratio": 2.2295,
+    "a2_8seed_s3_l128_mean": 67.75,
+    "v12_loop_repilot_r8_l32_mean": 100.0,
+    "v12_loop_repilot_r8_l128_mean": 99.65,
+    "measured_train_ratio": 1.5495,
+    "recommended_c24_long_steps": 30991
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "config_py_sha256": "a9f64d60236a18ff74df0bf8e47f752c8fd2f2e4c4a79274ca5f26625863acf6",
+    "failed_checks": [
+      "check0c_5_s3_confirm_and_repilot"
+    ],
+    "report_path": "cloud_lab/results/cloop_stage0c/cloop_stage0c_report.json"
+  }
+}
