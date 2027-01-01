@@ -1,0 +1,1000 @@
+{
+  "experiment": "cloop_stage1_check4_shape_and_lr_v1_2_2",
+  "kit_version": "v1.2.2",
+  "hardware": {
+    "gpu_name": "NVIDIA L4",
+    "cc": "8.9",
+    "vram_gib": 22.03,
+    "sm_count": 58,
+    "l2_mib": 48.0,
+    "tf32_enabled": true,
+    "cpu_count": 12,
+    "torch_version": "2.14.1+cu130",
+    "triton_enabled": true
+  },
+  "amp_dtype": "bfloat16",
+  "smoke_test": false,
+  "protocol": {
+    "tail_mode": "bf16_tail_ptq",
+    "val_set": "wiki_code_val_v1",
+    "c24_steps": 2500,
+    "eff_batch": 16,
+    "micro_batch": 4,
+    "seq_len": 1024,
+    "tokens_per_c24_run": 40960000,
+    "select_seeds": [
+      41,
+      42
+    ],
+    "data_order_offset": 15300
+  },
+  "prereg": {
+    "config_py_sha256": "378fed7464ac1c37c795188a6a3db2511433df393c656a5c6af27796c653f3d0",
+    "expected_v122_sha256": "378fed7464ac1c37c795188a6a3db2511433df393c656a5c6af27796c653f3d0",
+    "config_sha_matches_v122": true,
+    "tiny_plain_out_std": 0.02,
+    "window_cap": 2.0,
+    "z_loss": 0.0001,
+    "init_gamma": 0.1,
+    "init_lambda": 0.5,
+    "shape_budgets": {
+      "L12": {
+        "non_embed_params": 23805243,
+        "expected_ref": 23805243,
+        "rel_diff": 0.0,
+        "d_model": 480,
+        "n_layers": 12
+      },
+      "L16": {
+        "non_embed_params": 23899360,
+        "expected_ref": 23899360,
+        "rel_diff": 0.0,
+        "d_model": 416,
+        "n_layers": 16
+      },
+      "L24": {
+        "non_embed_params": 23790100,
+        "expected_ref": 23790100,
+        "rel_diff": 0.0,
+        "d_model": 352,
+        "n_layers": 24
+      }
+    }
+  },
+  "phase0_check4": {
+    "kit_version": "v1.2.2",
+    "plain_out_std": 0.02,
+    "verified_plain_out_std": 0.019928,
+    "verified_loop_out_std": 0.00708,
+    "steps": 2400,
+    "seeds": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+    ],
+    "eval_Ls": [
+      32,
+      128,
+      256,
+      512,
+      1024,
+      2048
+    ],
+    "L_id": {
+      "mean": 97.16,
+      "se": 2.47,
+      "median": 99.95,
+      "min": 80.03,
+      "max": 100.0
+    },
+    "L128": {
+      "mean": 83.6,
+      "se": 6.72,
+      "median": 92.52,
+      "min": 52.42,
+      "max": 100.0
+    },
+    "Lmax": {
+      "mean": 38.35,
+      "se": 8.99,
+      "median": 31.29,
+      "min": 20.76,
+      "max": 99.34
+    },
+    "L128_ge90": 5,
+    "total_strict_expansive_eigs": 0,
+    "any_nonfinite": false,
+    "mean_clip_fraction": 0.3994,
+    "status": "PASS_WITH_NOTE",
+    "pass": true,
+    "runs": [
+      {
+        "seed": 42,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 147.75,
+        "final_ce": 0.0,
+        "nonfinite": false,
+        "clip_fraction": 0.3908,
+        "L32": 100.0,
+        "L128": 100.0,
+        "L256": 100.0,
+        "L512": 100.0,
+        "L1024": 100.0,
+        "L2048": 99.34,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 43,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 135.08,
+        "final_ce": 0.0006,
+        "nonfinite": false,
+        "clip_fraction": 0.3262,
+        "L32": 99.9,
+        "L128": 92.37,
+        "L256": 68.76,
+        "L512": 50.08,
+        "L1024": 34.7,
+        "L2048": 23.79,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 44,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 133.39,
+        "final_ce": 0.0272,
+        "nonfinite": false,
+        "clip_fraction": 0.4221,
+        "L32": 99.8,
+        "L128": 86.45,
+        "L256": 74.9,
+        "L512": 60.93,
+        "L1024": 47.4,
+        "L2048": 33.93,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 45,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 133.66,
+        "final_ce": 0.0919,
+        "nonfinite": false,
+        "clip_fraction": 0.1725,
+        "L32": 97.56,
+        "L128": 54.48,
+        "L256": 44.23,
+        "L512": 33.44,
+        "L1024": 24.74,
+        "L2048": 20.76,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 46,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 132.85,
+        "final_ce": 0.0156,
+        "nonfinite": false,
+        "clip_fraction": 0.5079,
+        "L32": 100.0,
+        "L128": 95.31,
+        "L256": 78.79,
+        "L512": 68.84,
+        "L1024": 48.8,
+        "L2048": 40.79,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 47,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 133.18,
+        "final_ce": 0.0003,
+        "nonfinite": false,
+        "clip_fraction": 0.3729,
+        "L32": 100.0,
+        "L128": 92.66,
+        "L256": 72.55,
+        "L512": 50.18,
+        "L1024": 36.42,
+        "L2048": 25.59,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 48,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 133.54,
+        "final_ce": 0.3279,
+        "nonfinite": false,
+        "clip_fraction": 0.5167,
+        "L32": 80.03,
+        "L128": 52.42,
+        "L256": 39.48,
+        "L512": 36.31,
+        "L1024": 33.93,
+        "L2048": 31.34,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      },
+      {
+        "seed": 49,
+        "arm": "plain",
+        "init_gamma": null,
+        "steps": 2400,
+        "non_embed_params": 353040,
+        "wall_s": 132.45,
+        "final_ce": 0.0001,
+        "nonfinite": false,
+        "clip_fraction": 0.4858,
+        "L32": 100.0,
+        "L128": 95.15,
+        "L256": 75.09,
+        "L512": 51.17,
+        "L1024": 43.96,
+        "L2048": 31.23,
+        "strict_expansive_eigs": 0,
+        "plain_out_std": 0.02
+      }
+    ]
+  },
+  "phase1a_shape_selection": {
+    "base_lr_mult": 1.4142,
+    "tie_margin_bpb": 0.01,
+    "tie_breaker_triggered": true,
+    "seed41_runs": {
+      "L12": {
+        "run_key": "C24:L12:s41:st2500:T1024:lrm1.4142",
+        "shape": "L12",
+        "seed": 41,
+        "lr_mult": 1.4142,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23805243,
+        "total_params": 27737403,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.72,
+        "wall_s": 2324.01,
+        "tok_s": 17624.7,
+        "peak_vram_mb": 5077.5,
+        "final_train_ce": 1.7573,
+        "clip_fraction": 0.0224,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2811,
+        "bf16_id_bpb": 1.2702,
+        "ptq_drift": 0.0109,
+        "ood_math_bpb": 1.2067,
+        "d4_by_dom": {
+          "wiki": 1.281,
+          "code": 1.2811,
+          "math": 1.2067
+        },
+        "bf16_by_dom": {
+          "wiki": 1.271,
+          "code": 1.2694,
+          "math": 1.2238
+        },
+        "pre_swa_id_bpb": 1.2755,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9348,
+            "bf16_by_dom": {
+              "wiki": 1.7078,
+              "code": 2.1619,
+              "math": 1.5523
+            },
+            "bf16_ood_math_bpb": 1.5523
+          },
+          "50%": {
+            "bf16_id_bpb": 1.5508,
+            "bf16_by_dom": {
+              "wiki": 1.4963,
+              "code": 1.6053,
+              "math": 1.3256
+            },
+            "bf16_ood_math_bpb": 1.3256
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4403,
+            "bf16_by_dom": {
+              "wiki": 1.4262,
+              "code": 1.4544,
+              "math": 1.3895
+            },
+            "bf16_ood_math_bpb": 1.3895
+          },
+          "90%": {
+            "bf16_id_bpb": 1.3054,
+            "bf16_by_dom": {
+              "wiki": 1.3001,
+              "code": 1.3108,
+              "math": 1.275
+            },
+            "bf16_ood_math_bpb": 1.275,
+            "id_bpb": 1.3178,
+            "d4_by_dom": {
+              "wiki": 1.3105,
+              "code": 1.3251,
+              "math": 1.2275
+            },
+            "ood_math_bpb": 1.2275,
+            "ptq_drift": 0.0124
+          }
+        }
+      },
+      "L16": {
+        "run_key": "C24:L16:s41:st2500:T1024:lrm1.4142",
+        "shape": "L16",
+        "seed": 41,
+        "lr_mult": 1.4142,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23899360,
+        "total_params": 27307232,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.71,
+        "wall_s": 2802.93,
+        "tok_s": 14613.3,
+        "peak_vram_mb": 5760.5,
+        "final_train_ce": 1.7531,
+        "clip_fraction": 0.0252,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2735,
+        "bf16_id_bpb": 1.2624,
+        "ptq_drift": 0.0111,
+        "ood_math_bpb": 1.1139,
+        "d4_by_dom": {
+          "wiki": 1.2825,
+          "code": 1.2646,
+          "math": 1.1139
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2728,
+          "code": 1.2519,
+          "math": 1.0981
+        },
+        "pre_swa_id_bpb": 1.2681,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9575,
+            "bf16_by_dom": {
+              "wiki": 1.7101,
+              "code": 2.205,
+              "math": 1.5354
+            },
+            "bf16_ood_math_bpb": 1.5354
+          },
+          "50%": {
+            "bf16_id_bpb": 1.608,
+            "bf16_by_dom": {
+              "wiki": 1.5001,
+              "code": 1.7159,
+              "math": 1.3014
+            },
+            "bf16_ood_math_bpb": 1.3014
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4334,
+            "bf16_by_dom": {
+              "wiki": 1.419,
+              "code": 1.4478,
+              "math": 1.3347
+            },
+            "bf16_ood_math_bpb": 1.3347
+          },
+          "90%": {
+            "bf16_id_bpb": 1.2954,
+            "bf16_by_dom": {
+              "wiki": 1.299,
+              "code": 1.2918,
+              "math": 1.1632
+            },
+            "bf16_ood_math_bpb": 1.1632,
+            "id_bpb": 1.3051,
+            "d4_by_dom": {
+              "wiki": 1.3091,
+              "code": 1.3012,
+              "math": 1.1944
+            },
+            "ood_math_bpb": 1.1944,
+            "ptq_drift": 0.0097
+          }
+        }
+      },
+      "L24": {
+        "run_key": "C24:L24:s41:st2500:T1024:lrm1.4142",
+        "shape": "L24",
+        "seed": 41,
+        "lr_mult": 1.4142,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23790100,
+        "total_params": 26673684,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.72,
+        "wall_s": 3578.67,
+        "tok_s": 11445.6,
+        "peak_vram_mb": 6621.1,
+        "final_train_ce": 1.7577,
+        "clip_fraction": 0.0276,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2799,
+        "bf16_id_bpb": 1.2676,
+        "ptq_drift": 0.0123,
+        "ood_math_bpb": 1.1256,
+        "d4_by_dom": {
+          "wiki": 1.2885,
+          "code": 1.2712,
+          "math": 1.1256
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2769,
+          "code": 1.2584,
+          "math": 1.1237
+        },
+        "pre_swa_id_bpb": 1.2754,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9186,
+            "bf16_by_dom": {
+              "wiki": 1.7146,
+              "code": 2.1226,
+              "math": 1.558
+            },
+            "bf16_ood_math_bpb": 1.558
+          },
+          "50%": {
+            "bf16_id_bpb": 1.5682,
+            "bf16_by_dom": {
+              "wiki": 1.503,
+              "code": 1.6335,
+              "math": 1.3199
+            },
+            "bf16_ood_math_bpb": 1.3199
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4242,
+            "bf16_by_dom": {
+              "wiki": 1.4152,
+              "code": 1.4331,
+              "math": 1.2344
+            },
+            "bf16_ood_math_bpb": 1.2344
+          },
+          "90%": {
+            "bf16_id_bpb": 1.2995,
+            "bf16_by_dom": {
+              "wiki": 1.3031,
+              "code": 1.2959,
+              "math": 1.1277
+            },
+            "bf16_ood_math_bpb": 1.1277,
+            "id_bpb": 1.3105,
+            "d4_by_dom": {
+              "wiki": 1.3137,
+              "code": 1.3073,
+              "math": 1.1359
+            },
+            "ood_math_bpb": 1.1359,
+            "ptq_drift": 0.011
+          }
+        }
+      }
+    },
+    "seed42_tie_runs": {
+      "L16": {
+        "run_key": "C24:L16:s42:st2500:T1024:lrm1.4142",
+        "shape": "L16",
+        "seed": 42,
+        "lr_mult": 1.4142,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23899360,
+        "total_params": 27307232,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.71,
+        "wall_s": 2799.03,
+        "tok_s": 14633.6,
+        "peak_vram_mb": 5748.8,
+        "final_train_ce": 1.8742,
+        "clip_fraction": 0.026,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2838,
+        "bf16_id_bpb": 1.2714,
+        "ptq_drift": 0.0124,
+        "ood_math_bpb": 1.2021,
+        "d4_by_dom": {
+          "wiki": 1.2829,
+          "code": 1.2847,
+          "math": 1.2021
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2737,
+          "code": 1.2691,
+          "math": 1.2237
+        },
+        "pre_swa_id_bpb": 1.278,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9261,
+            "bf16_by_dom": {
+              "wiki": 1.7189,
+              "code": 2.1332,
+              "math": 1.6574
+            },
+            "bf16_ood_math_bpb": 1.6574
+          },
+          "50%": {
+            "bf16_id_bpb": 1.5644,
+            "bf16_by_dom": {
+              "wiki": 1.5102,
+              "code": 1.6185,
+              "math": 1.4235
+            },
+            "bf16_ood_math_bpb": 1.4235
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4514,
+            "bf16_by_dom": {
+              "wiki": 1.4192,
+              "code": 1.4836,
+              "math": 1.2919
+            },
+            "bf16_ood_math_bpb": 1.2919
+          },
+          "90%": {
+            "bf16_id_bpb": 1.3104,
+            "bf16_by_dom": {
+              "wiki": 1.3007,
+              "code": 1.3201,
+              "math": 1.2407
+            },
+            "bf16_ood_math_bpb": 1.2407,
+            "id_bpb": 1.3238,
+            "d4_by_dom": {
+              "wiki": 1.3112,
+              "code": 1.3364,
+              "math": 1.1997
+            },
+            "ood_math_bpb": 1.1997,
+            "ptq_drift": 0.0134
+          }
+        }
+      },
+      "L24": {
+        "run_key": "C24:L24:s42:st2500:T1024:lrm1.4142",
+        "shape": "L24",
+        "seed": 42,
+        "lr_mult": 1.4142,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23790100,
+        "total_params": 26673684,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.72,
+        "wall_s": 3577.12,
+        "tok_s": 11450.6,
+        "peak_vram_mb": 6620.6,
+        "final_train_ce": 1.8667,
+        "clip_fraction": 0.0292,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2812,
+        "bf16_id_bpb": 1.2689,
+        "ptq_drift": 0.0123,
+        "ood_math_bpb": 1.1862,
+        "d4_by_dom": {
+          "wiki": 1.2878,
+          "code": 1.2745,
+          "math": 1.1862
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2775,
+          "code": 1.2602,
+          "math": 1.1897
+        },
+        "pre_swa_id_bpb": 1.28,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9211,
+            "bf16_by_dom": {
+              "wiki": 1.7196,
+              "code": 2.1226,
+              "math": 1.504
+            },
+            "bf16_ood_math_bpb": 1.504
+          },
+          "50%": {
+            "bf16_id_bpb": 1.6144,
+            "bf16_by_dom": {
+              "wiki": 1.5336,
+              "code": 1.6952,
+              "math": 1.387
+            },
+            "bf16_ood_math_bpb": 1.387
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4365,
+            "bf16_by_dom": {
+              "wiki": 1.4181,
+              "code": 1.4549,
+              "math": 1.2575
+            },
+            "bf16_ood_math_bpb": 1.2575
+          },
+          "90%": {
+            "bf16_id_bpb": 1.3026,
+            "bf16_by_dom": {
+              "wiki": 1.3008,
+              "code": 1.3044,
+              "math": 1.142
+            },
+            "bf16_ood_math_bpb": 1.142,
+            "id_bpb": 1.3151,
+            "d4_by_dom": {
+              "wiki": 1.3115,
+              "code": 1.3186,
+              "math": 1.132
+            },
+            "ood_math_bpb": 1.132,
+            "ptq_drift": 0.0125
+          }
+        }
+      }
+    },
+    "shape_scores_id_bpb": {
+      "L16": 1.2787,
+      "L24": 1.2805,
+      "L12": 1.2811
+    },
+    "winning_shape": "L16",
+    "winning_shape_id_bpb": 1.2787
+  },
+  "phase1b_lr_bracket": {
+    "winning_shape": "L16",
+    "seed": 42,
+    "tested_lr_mults": [
+      1.0,
+      1.4142,
+      2.0
+    ],
+    "extended_lr_mult": null,
+    "runs": {
+      "1.0000": {
+        "run_key": "C24:L16:s42:st2500:T1024:lrm1.0000",
+        "shape": "L16",
+        "seed": 42,
+        "lr_mult": 1.0,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23899360,
+        "total_params": 27307232,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.71,
+        "wall_s": 2800.62,
+        "tok_s": 14625.3,
+        "peak_vram_mb": 5753.6,
+        "final_train_ce": 1.8805,
+        "clip_fraction": 0.0296,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2859,
+        "bf16_id_bpb": 1.2747,
+        "ptq_drift": 0.0112,
+        "ood_math_bpb": 1.3541,
+        "d4_by_dom": {
+          "wiki": 1.2899,
+          "code": 1.2819,
+          "math": 1.3541
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2789,
+          "code": 1.2705,
+          "math": 1.3661
+        },
+        "pre_swa_id_bpb": 1.2787,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9113,
+            "bf16_by_dom": {
+              "wiki": 1.7091,
+              "code": 2.1135,
+              "math": 1.542
+            },
+            "bf16_ood_math_bpb": 1.542
+          },
+          "50%": {
+            "bf16_id_bpb": 1.5732,
+            "bf16_by_dom": {
+              "wiki": 1.5218,
+              "code": 1.6246,
+              "math": 1.4965
+            },
+            "bf16_ood_math_bpb": 1.4965
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4422,
+            "bf16_by_dom": {
+              "wiki": 1.4192,
+              "code": 1.4652,
+              "math": 1.3821
+            },
+            "bf16_ood_math_bpb": 1.3821
+          },
+          "90%": {
+            "bf16_id_bpb": 1.3091,
+            "bf16_by_dom": {
+              "wiki": 1.3035,
+              "code": 1.3146,
+              "math": 1.3821
+            },
+            "bf16_ood_math_bpb": 1.3821,
+            "id_bpb": 1.3197,
+            "d4_by_dom": {
+              "wiki": 1.3141,
+              "code": 1.3253,
+              "math": 1.3656
+            },
+            "ood_math_bpb": 1.3656,
+            "ptq_drift": 0.0106
+          }
+        }
+      },
+      "1.4142": {
+        "run_key": "C24:L16:s42:st2500:T1024:lrm1.4142",
+        "shape": "L16",
+        "seed": 42,
+        "lr_mult": 1.4142,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23899360,
+        "total_params": 27307232,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.71,
+        "wall_s": 2799.03,
+        "tok_s": 14633.6,
+        "peak_vram_mb": 5748.8,
+        "final_train_ce": 1.8742,
+        "clip_fraction": 0.026,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2838,
+        "bf16_id_bpb": 1.2714,
+        "ptq_drift": 0.0124,
+        "ood_math_bpb": 1.2021,
+        "d4_by_dom": {
+          "wiki": 1.2829,
+          "code": 1.2847,
+          "math": 1.2021
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2737,
+          "code": 1.2691,
+          "math": 1.2237
+        },
+        "pre_swa_id_bpb": 1.278,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9261,
+            "bf16_by_dom": {
+              "wiki": 1.7189,
+              "code": 2.1332,
+              "math": 1.6574
+            },
+            "bf16_ood_math_bpb": 1.6574
+          },
+          "50%": {
+            "bf16_id_bpb": 1.5644,
+            "bf16_by_dom": {
+              "wiki": 1.5102,
+              "code": 1.6185,
+              "math": 1.4235
+            },
+            "bf16_ood_math_bpb": 1.4235
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4514,
+            "bf16_by_dom": {
+              "wiki": 1.4192,
+              "code": 1.4836,
+              "math": 1.2919
+            },
+            "bf16_ood_math_bpb": 1.2919
+          },
+          "90%": {
+            "bf16_id_bpb": 1.3104,
+            "bf16_by_dom": {
+              "wiki": 1.3007,
+              "code": 1.3201,
+              "math": 1.2407
+            },
+            "bf16_ood_math_bpb": 1.2407,
+            "id_bpb": 1.3238,
+            "d4_by_dom": {
+              "wiki": 1.3112,
+              "code": 1.3364,
+              "math": 1.1997
+            },
+            "ood_math_bpb": 1.1997,
+            "ptq_drift": 0.0134
+          }
+        }
+      },
+      "2.0000": {
+        "run_key": "C24:L16:s42:st2500:T1024:lrm2.0000",
+        "shape": "L16",
+        "seed": 42,
+        "lr_mult": 2.0,
+        "steps": 2500,
+        "steps_completed": 2500,
+        "tail_mode": "bf16_tail_ptq",
+        "val_set": "wiki_code_val_v1",
+        "non_embed_params": 23899360,
+        "total_params": 27307232,
+        "tokens_trained": 40960000,
+        "tok_per_non_embed": 1.71,
+        "wall_s": 2801.31,
+        "tok_s": 14621.7,
+        "peak_vram_mb": 5757.6,
+        "final_train_ce": 1.8884,
+        "clip_fraction": 0.0224,
+        "nonfinite": false,
+        "spike_abort": false,
+        "id_bpb": 1.2996,
+        "bf16_id_bpb": 1.2874,
+        "ptq_drift": 0.0122,
+        "ood_math_bpb": 1.2339,
+        "d4_by_dom": {
+          "wiki": 1.2907,
+          "code": 1.3086,
+          "math": 1.2339
+        },
+        "bf16_by_dom": {
+          "wiki": 1.2792,
+          "code": 1.2957,
+          "math": 1.2332
+        },
+        "pre_swa_id_bpb": 1.2947,
+        "curve": {
+          "25%": {
+            "bf16_id_bpb": 1.9411,
+            "bf16_by_dom": {
+              "wiki": 1.7144,
+              "code": 2.1678,
+              "math": 1.668
+            },
+            "bf16_ood_math_bpb": 1.668
+          },
+          "50%": {
+            "bf16_id_bpb": 1.5558,
+            "bf16_by_dom": {
+              "wiki": 1.5101,
+              "code": 1.6015,
+              "math": 1.4838
+            },
+            "bf16_ood_math_bpb": 1.4838
+          },
+          "75%": {
+            "bf16_id_bpb": 1.4718,
+            "bf16_by_dom": {
+              "wiki": 1.4403,
+              "code": 1.5034,
+              "math": 1.3368
+            },
+            "bf16_ood_math_bpb": 1.3368
+          },
+          "90%": {
+            "bf16_id_bpb": 1.3264,
+            "bf16_by_dom": {
+              "wiki": 1.31,
+              "code": 1.3428,
+              "math": 1.2459
+            },
+            "bf16_ood_math_bpb": 1.2459,
+            "id_bpb": 1.3397,
+            "d4_by_dom": {
+              "wiki": 1.3213,
+              "code": 1.3582,
+              "math": 1.239
+            },
+            "ood_math_bpb": 1.239,
+            "ptq_drift": 0.0133
+          }
+        }
+      }
+    },
+    "locked_c24_lr_mult": 1.4142,
+    "locked_c24_id_bpb": 1.2838,
+    "interior_confirmed": true
+  },
+  "phase1c_winning_shape_calibration": {
+    "winning_shape": "L16",
+    "calib_tokens": 4096,
+    "choose_gamma": {
+      "l_param": {
+        "pick": 0.1,
+        "init_lambda": 0.5,
+        "rho": 0.239013,
+        "growth": {
+          "0.2": 1.195742,
+          "0.1": 0.999883,
+          "0.05": 0.902252
+        }
+      },
+      "l_compute": {
+        "pick": 0.1,
+        "init_lambda": 0.5,
+        "rho": 0.174997,
+        "growth": {
+          "0.2": 1.190852,
+          "0.1": 0.997821,
+          "0.05": 0.900816
+        }
+      }
+    },
+    "micro_batch": 4,
+    "grad_accum": 4,
+    "seq_len": 1024,
+    "tok_s": {
+      "c24": 15261.5,
+      "l_param": 10833.4,
+      "l_compute": 16151.3
+    },
+    "measured_train_ratio": 1.4087,
+    "measured_l_compute_ratio": 0.9449,
+    "plan_table_train_ratio": 1.4583,
+    "plan_table_l_compute_ratio": 0.9583,
+    "c24_steps_ref": 2500,
+    "recommended_c24_long_steps_this_gpu": 3522,
+    "note": "Re-measure measured_train_ratio on the Stage 3 GPU before freezing c24_long_steps if GPU changes."
+  },
+  "verdict": "STAGE1_COMPLETE_STAGE2_GO",
+  "total_wall_s": 21873.6
+}

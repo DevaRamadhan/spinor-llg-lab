@@ -1,0 +1,52 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5d_cloop_stage1",
+  "experiment": "cloop_stage1_check4_shape_and_lr_v1_2_2",
+  "env": "colab_gpu",
+  "model": "HardenedC_FlatGDN_DP2_C24_L16_24M",
+  "seed": 41,
+  "params_neural": 23899360,
+  "params_q15_kb": 46678.44,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 1024,
+  "K_train": 1,
+  "steps": 2500,
+  "wall_clock_s": 21873.6,
+  "tokens_per_sec_train": 15261.5,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 6933.5,
+  "metrics": {
+    "verdict": "STAGE1_COMPLETE_STAGE2_GO",
+    "config_sha_matches_v122": true,
+    "check4_status": "PASS_WITH_NOTE",
+    "check4_l128_mean": 83.6,
+    "check4_l2048_mean": 38.35,
+    "check4_expansive_eigs": 0,
+    "total_wall_s": 21873.6,
+    "winning_shape": "L16",
+    "winning_shape_id_bpb": 1.2787,
+    "locked_c24_lr_mult": 1.4142,
+    "locked_c24_id_bpb": 1.2838,
+    "lr_interior_confirmed": true,
+    "measured_train_ratio": 1.4087,
+    "winning_shape_gamma_lp": 0.1
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "kit_version": "v1.2.2",
+    "config_py_sha256": "378fed7464ac1c37c795188a6a3db2511433df393c656a5c6af27796c653f3d0",
+    "eff_batch": 16,
+    "micro_batch": 4,
+    "tail_mode": "bf16_tail_ptq",
+    "val_set": "wiki_code_val_v1",
+    "gpu": "NVIDIA L4",
+    "amp_dtype": "bfloat16",
+    "smoke_test": false
+  }
+}
