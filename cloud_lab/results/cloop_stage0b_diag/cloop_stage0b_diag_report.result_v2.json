@@ -1,0 +1,45 @@
+{
+  "schema_version": "2.0",
+  "sprint": "step1_5d_cloop_stage0b",
+  "experiment": "cloop_stage0b_forensic_diag",
+  "env": "colab_gpu",
+  "model": "HardenedC_FlatGDN_DP2_S3_353K_and_8M_CapAudit",
+  "seed": 42,
+  "params_neural": 353040,
+  "params_q15_kb": 689.53,
+  "external_ram_mb": 0.0,
+  "train_seq_len": 32,
+  "K_train": 4,
+  "steps": 2400,
+  "wall_clock_s": 1521.35,
+  "tokens_per_sec_train": 0.0,
+  "tokens_per_sec_eval": 0.0,
+  "peak_vram_mb": 1573.34,
+  "metrics": {
+    "check1_fixed_pass": true,
+    "check1_ieee_c16_stream_err": 1.9073486328125e-06,
+    "check1_tf32_c32_stream_err": 0.0016696453094482422,
+    "best_s3_c_compat_arm": "A5_linear_v_2400",
+    "best_s3_c_compat_l128": 93.93,
+    "clean_deltaproduct_l128": 94.88,
+    "loop_twin_r8_l128": 18.68
+  },
+  "physics_audit": {
+    "lyap_lambda": null,
+    "kick_recovery_pct": null,
+    "s_act": null,
+    "probe_r2": null
+  },
+  "checkpoint_path": null,
+  "extra": {
+    "diag2_cap_deltas": {
+      "elem_tanh_2": 0.00725,
+      "elem_tanh_24": 0.047092,
+      "uncapped": 0.048084
+    },
+    "diag2_true_legacy_bounds": [
+      2.0
+    ],
+    "report_path": "/content/spinor-llg-lab/cloud_lab/results/cloop_stage0b_diag/cloop_stage0b_diag_report.json"
+  }
+}
