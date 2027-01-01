@@ -38,6 +38,7 @@ Writes RFC-8259 JSON + Schema v2.0 validated receipt strictly inside `--out-dir`
 from __future__ import annotations
 
 import argparse
+import contextlib
 import gc
 import hashlib
 import json
@@ -110,6 +111,23 @@ def _sha256_file(path: str) -> str:
     return h.hexdigest()
 
 
+@contextlib.contextmanager
+def _ieee_fp32_matmul():
+    """Temporarily disable CUDA TF32 matmul rounding during exact FP32 numerical parity assertions."""
+    if not torch.cuda.is_available():
+        yield
+        return
+    prev_mm = torch.backends.cuda.matmul.allow_tf32
+    prev_cudnn = torch.backends.cudnn.allow_tf32
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    try:
+        yield
+    finally:
+        torch.backends.cuda.matmul.allow_tf32 = prev_mm
+        torch.backends.cudnn.allow_tf32 = prev_cudnn
+
+
 # =============================================================================
 # Check 1: DP2 Gated DeltaNet Kernel Verification (Fwd + Bwd + T=530 + Stress)
 # =============================================================================
@@ -120,72 +138,73 @@ def run_check1_dp2_kernel(device: torch.device) -> Dict[str, Any]:
     use_triton = bool(_HAS_TRITON and device.type == "cuda")
     bwd_reports: Dict[str, Any] = {}
 
-    for T_test in (64, 77):
-        B, Nc, dk, dv = 2, 3, 16, 24
-        q = F.normalize(torch.randn(B, T_test, Nc, dk, device=device), dim=-1).requires_grad_(True)
-        k = F.normalize(torch.randn(B, T_test, Nc, dk, device=device), dim=-1).requires_grad_(True)
-        v = torch.randn(B, T_test, Nc, dv, device=device).requires_grad_(True)
-        beta = (0.1 + 1.88 * torch.rand(B, T_test, Nc, device=device)).requires_grad_(True)
-        gamma = (0.05 + 0.94 * torch.rand(B, T_test, Nc, device=device)).requires_grad_(True)
-        go = torch.randn(B, T_test, Nc, dv, device=device)
+    with _ieee_fp32_matmul():
+        for T_test in (64, 77):
+            B, Nc, dk, dv = 2, 3, 16, 24
+            q = F.normalize(torch.randn(B, T_test, Nc, dk, device=device), dim=-1).requires_grad_(True)
+            k = F.normalize(torch.randn(B, T_test, Nc, dk, device=device), dim=-1).requires_grad_(True)
+            v = torch.randn(B, T_test, Nc, dv, device=device).requires_grad_(True)
+            beta = (0.1 + 1.88 * torch.rand(B, T_test, Nc, device=device)).requires_grad_(True)
+            gamma = (0.05 + 0.94 * torch.rand(B, T_test, Nc, device=device)).requires_grad_(True)
+            go = torch.randn(B, T_test, Nc, dv, device=device)
 
-        out_ref, _ = eager_gdn_scan(q, k, v, beta, gamma)
-        grads_ref = torch.autograd.grad((out_ref * go).sum(), (q, k, v, beta, gamma))
+            out_ref, _ = eager_gdn_scan(q, k, v, beta, gamma)
+            grads_ref = torch.autograd.grad((out_ref * go).sum(), (q, k, v, beta, gamma))
 
-        if use_triton:
-            q2, k2, v2, b2, g2 = [t.detach().clone().requires_grad_(True) for t in (q, k, v, beta, gamma)]
-            out_tri = triton_wy_gdn_train(q2, k2, v2, b2, g2, chunk_size=32, input_precision="ieee")
-            grads_tri = torch.autograd.grad((out_tri * go).sum(), (q2, k2, v2, b2, g2))
-            fwd_err = float((out_ref.detach() - out_tri.detach()).abs().max().item())
-            bwd_err = {nm: float((gr - gt).abs().max().item()) for nm, gr, gt in zip(("dq", "dk", "dv", "dbeta", "dgamma"), grads_ref, grads_tri)}
-            backend = "triton_cuda_ieee"
-        else:
-            out_an, dq, dk_g, dv_g, db, dg = pytorch_wy_gdn_analytical_backward_reference(
-                q.detach(), k.detach(), v.detach(), beta.detach(), gamma.detach(), go, chunk_size=32
-            )
-            fwd_err = float((out_ref.detach() - out_an).abs().max().item())
-            bwd_err = {nm: float((gr - ga).abs().max().item()) for nm, gr, ga in zip(("dq", "dk", "dv", "dbeta", "dgamma"), grads_ref, (dq, dk_g, dv_g, db, dg))}
-            backend = "pytorch_analytical_mirror_cpu"
+            if use_triton:
+                q2, k2, v2, b2, g2 = [t.detach().clone().requires_grad_(True) for t in (q, k, v, beta, gamma)]
+                out_tri = triton_wy_gdn_train(q2, k2, v2, b2, g2, chunk_size=32, input_precision="ieee")
+                grads_tri = torch.autograd.grad((out_tri * go).sum(), (q2, k2, v2, b2, g2))
+                fwd_err = float((out_ref.detach() - out_tri.detach()).abs().max().item())
+                bwd_err = {nm: float((gr - gt).abs().max().item()) for nm, gr, gt in zip(("dq", "dk", "dv", "dbeta", "dgamma"), grads_ref, grads_tri)}
+                backend = "triton_cuda_ieee"
+            else:
+                out_an, dq, dk_g, dv_g, db, dg = pytorch_wy_gdn_analytical_backward_reference(
+                    q.detach(), k.detach(), v.detach(), beta.detach(), gamma.detach(), go, chunk_size=32
+                )
+                fwd_err = float((out_ref.detach() - out_an).abs().max().item())
+                bwd_err = {nm: float((gr - ga).abs().max().item()) for nm, gr, ga in zip(("dq", "dk", "dv", "dbeta", "dgamma"), grads_ref, (dq, dk_g, dv_g, db, dg))}
+                backend = "pytorch_analytical_mirror_cpu"
 
-        bwd_reports[f"T{T_test}"] = {
-            "backend": backend,
-            "fwd_max_err": fwd_err,
-            "bwd_max_err": bwd_err,
-            "pass": bool(fwd_err < 1e-4 and max(bwd_err.values()) < 5e-4),
-        }
+            bwd_reports[f"T{T_test}"] = {
+                "backend": backend,
+                "fwd_max_err": fwd_err,
+                "bwd_max_err": bwd_err,
+                "pass": bool(fwd_err < 1e-4 and max(bwd_err.values()) < 5e-4),
+            }
 
-    # DP2 T=530 (> W=512, non-multiple of 32) full WY & streaming vs eager sequential FP32
-    B, T, Nc, dk, dv = 1, 530, 4, 32, 32
-    q = F.normalize(torch.randn(B, T, Nc, dk, device=device), dim=-1)
-    k1 = F.normalize(torch.randn(B, T, Nc, dk, device=device), dim=-1)
-    k2 = F.normalize(torch.randn(B, T, Nc, dk, device=device), dim=-1)
-    v1 = torch.randn(B, T, Nc, dv, device=device)
-    v2 = torch.randn(B, T, Nc, dv, device=device)
-    b1 = 2.0 * torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
-    b2 = 2.0 * torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
-    gam = torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
-    expansive_cnt = int(((gam * (1.0 - b1)) <= -1.0).sum().item() + ((gam * (1.0 - b2)) <= -1.0).sum().item())
+        # DP2 T=530 (> W=512, non-multiple of 32) full WY & streaming vs eager sequential FP32
+        B, T, Nc, dk, dv = 1, 530, 4, 32, 32
+        q = F.normalize(torch.randn(B, T, Nc, dk, device=device), dim=-1)
+        k1 = F.normalize(torch.randn(B, T, Nc, dk, device=device), dim=-1)
+        k2 = F.normalize(torch.randn(B, T, Nc, dk, device=device), dim=-1)
+        v1 = torch.randn(B, T, Nc, dv, device=device)
+        v2 = torch.randn(B, T, Nc, dv, device=device)
+        b1 = 2.0 * torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
+        b2 = 2.0 * torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
+        gam = torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
+        expansive_cnt = int(((gam * (1.0 - b1)) <= -1.0).sum().item() + ((gam * (1.0 - b2)) <= -1.0).sum().item())
 
-    with torch.no_grad():
-        out_eager, M_eager = eager_gdn_dp2_scan(q, k1, v1, b1, k2, v2, b2, gam, dp_steps=2)
-        out_wy = compute_gdn_dp2(q, k1, v1, b1, k2, v2, b2, gam, dp_steps=2, wy_mode="wy_ieee", chunk_size=32)
-        M_st = torch.zeros((B, Nc, dk, dv), device=device, dtype=torch.float32)
-        out_p1, M_st = stream_gdn_dp2_with_state(q[:, :510], k1[:, :510], v1[:, :510], b1[:, :510], k2[:, :510], v2[:, :510], b2[:, :510], gam[:, :510], M_st, dp_steps=2)
-        toks_out = [out_p1]
-        for t in range(510, T):
-            ot, M_st = stream_gdn_dp2_with_state(q[:, t : t + 1], k1[:, t : t + 1], v1[:, t : t + 1], b1[:, t : t + 1], k2[:, t : t + 1], v2[:, t : t + 1], b2[:, t : t + 1], gam[:, t : t + 1], M_st, dp_steps=2)
-            toks_out.append(ot)
-        out_stream = torch.cat(toks_out, dim=1)
+        with torch.no_grad():
+            out_eager, M_eager = eager_gdn_dp2_scan(q, k1, v1, b1, k2, v2, b2, gam, dp_steps=2)
+            out_wy = compute_gdn_dp2(q, k1, v1, b1, k2, v2, b2, gam, dp_steps=2, wy_mode="wy_ieee", chunk_size=32)
+            M_st = torch.zeros((B, Nc, dk, dv), device=device, dtype=torch.float32)
+            out_p1, M_st = stream_gdn_dp2_with_state(q[:, :510], k1[:, :510], v1[:, :510], b1[:, :510], k2[:, :510], v2[:, :510], b2[:, :510], gam[:, :510], M_st, dp_steps=2)
+            toks_out = [out_p1]
+            for t in range(510, T):
+                ot, M_st = stream_gdn_dp2_with_state(q[:, t : t + 1], k1[:, t : t + 1], v1[:, t : t + 1], b1[:, t : t + 1], k2[:, t : t + 1], v2[:, t : t + 1], b2[:, t : t + 1], gam[:, t : t + 1], M_st, dp_steps=2)
+                toks_out.append(ot)
+            out_stream = torch.cat(toks_out, dim=1)
 
-    wy_err_530 = float((out_wy - out_eager).abs().max().item())
-    stream_err_530 = float((out_stream - out_eager).abs().max().item())
-    m_end_err_530 = float((M_st - M_eager).abs().max().item())
+        wy_err_530 = float((out_wy - out_eager).abs().max().item())
+        stream_err_530 = float((out_stream - out_eager).abs().max().item())
+        m_end_err_530 = float((M_st - M_eager).abs().max().item())
 
-    # 100-step repeated unit-key stress check (g=0.5, b=1.9 -> analytic |-0.45|^100 = 2.095e-35)
-    k_rep = torch.zeros(1, 100, 1, 16, device=device); k_rep[..., 0] = 1.0
-    M0 = torch.zeros(1, 1, 16, 16, device=device); M0[0, 0, 0, 0] = 1.0
-    _, M_100 = eager_gdn_scan(k_rep, k_rep, torch.zeros_like(k_rep), torch.full((1, 100, 1), 1.9, device=device), torch.full((1, 100, 1), 0.5, device=device), M0=M0)
-    stress_norm_100 = float(M_100.norm().item())
+        # 100-step repeated unit-key stress check (g=0.5, b=1.9 -> analytic |-0.45|^100 = 2.095e-35)
+        k_rep = torch.zeros(1, 100, 1, 16, device=device); k_rep[..., 0] = 1.0
+        M0 = torch.zeros(1, 1, 16, 16, device=device); M0[0, 0, 0, 0] = 1.0
+        _, M_100 = eager_gdn_scan(k_rep, k_rep, torch.zeros_like(k_rep), torch.full((1, 100, 1), 1.9, device=device), torch.full((1, 100, 1), 0.5, device=device), M0=M0)
+        stress_norm_100 = float(M_100.norm().item())
 
     passed = bool(
         all(r["pass"] for r in bwd_reports.values())
@@ -599,7 +618,7 @@ def run_check6_real_c_battery(device: torch.device, amp_ctx, smoke_test: bool) -
     torch.manual_seed(7)
     x_long = torch.randint(0, 256, (1, 530), device=device)
     decode_errs: Dict[str, float] = {}
-    with torch.no_grad():
+    with torch.no_grad(), _ieee_fp32_matmul():
         for R_val in (4, 8):
             par = lp_s(x_long, R=R_val)
             cache = lp_s.init_cache(R_val)

@@ -247,7 +247,9 @@ class HardenedFlatGDNDP2Mixer(nn.Module):
                 b1 = 2.0 * torch.sigmoid(gates[..., :Nc])
                 b2 = 2.0 * torch.sigmoid(gates[..., Nc : 2 * Nc])
                 gam = torch.sigmoid(gates[..., 2 * Nc :])
-                mem, M_end = stream_gdn_dp2_with_state(q, k1, v1, b1, k2, v2, b2, gam, st["dp2_M"], dp_steps=2, chunk_tok=self.chunk_size)
+                mem, M_end = stream_gdn_dp2_with_state(
+                    q, k1, v1, b1, k2, v2, b2, gam, st["dp2_M"], dp_steps=2, chunk_tok=max(1, self.chunk_size // 2)
+                )
             else:
                 q_r, k1_r, v1_r = torch.split(qkv_c, [Nc * dk, Nc * dk, Nc * dv], dim=-1)
                 q = F.normalize(F.silu(q_r).reshape(B, T, Nc, dk), dim=-1, eps=1e-6)

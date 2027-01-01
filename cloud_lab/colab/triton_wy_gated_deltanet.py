@@ -178,16 +178,17 @@ def stream_gdn_dp2_with_state(
     gam: torch.Tensor,
     M0: torch.Tensor,
     dp_steps: int = 2,
-    chunk_tok: int = 32,
+    chunk_tok: Optional[int] = None,
 ) -> Tuple[torch.Tensor, torch.Tensor]:
     """Exact stateful chunked Gated DeltaNet DP1/DP2 evaluation for streaming & decode."""
     B, T, Nc, dk = q.shape
+    eff_chunk = int(chunk_tok) if chunk_tok is not None else (16 if dp_steps == 2 else 32)
     M = M0.to(torch.promote_types(q.dtype, torch.float32))
     outs = []
     if dp_steps == 2:
         assert k2 is not None and v2 is not None and b2 is not None
-        for s in range(0, T, chunk_tok):
-            e = min(T, s + chunk_tok)
+        for s in range(0, T, eff_chunk):
+            e = min(T, s + eff_chunk)
             L = e - s
             q2 = torch.stack([q[:, s:e], q[:, s:e]], dim=2).reshape(B, 2 * L, Nc, dk)
             k2c = torch.stack([k1[:, s:e], k2[:, s:e]], dim=2).reshape(B, 2 * L, Nc, dk)
@@ -197,8 +198,8 @@ def stream_gdn_dp2_with_state(
             oc, M = wy_gdn_chunk_with_state(q2, k2c, v2c, b2c, g2c, M)
             outs.append(oc[:, 1::2])
     else:
-        for s in range(0, T, chunk_tok):
-            e = min(T, s + chunk_tok)
+        for s in range(0, T, eff_chunk):
+            e = min(T, s + eff_chunk)
             oc, M = wy_gdn_chunk_with_state(q[:, s:e], k1[:, s:e], v1[:, s:e], b1[:, s:e], gam[:, s:e], M)
             outs.append(oc)
     return torch.cat(outs, dim=1), M
