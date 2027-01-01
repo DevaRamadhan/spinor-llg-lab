@@ -618,10 +618,18 @@ def build_hardened_c_s3_twins(
     init_gamma: float = C.INIT_GAMMA,
     init_lambda: Optional[float] = None,
     branch_norm: bool = C.BRANCH_NORM,
+    plain_out_std: Optional[float] = C.TINY_PLAIN_OUT_STD,
     core_out_std: Optional[float] = None,
     device: Optional[torch.device] = None,
 ) -> Tuple[PlainLM, LoopedLM]:
-    """Build exact Suite 4B 353K FlatGDN-DP2 unlooped + looped tiny twins sharing every weight (v1.2)."""
+    """Build exact Suite 4B 353K FlatGDN-DP2 tiny twins (v1.2.2).
+
+    Each twin runs its validated configuration:
+      - Unlooped twin (`base`): output projections redrawn at `plain_out_std` (default `0.02`,
+        Stage 0b A2's init); pass `plain_out_std=None` to keep C's depth-shrunk `0.00707`.
+      - Loop twin (`loop`): keeps C's own init (`core_out_std=None`, Stage 0c 5B).
+      - Every other weight is shared bit-for-bit at step 0.
+    """
     cfg = dict(HARDENED_C_S3_SPEC)
     if smoke_test:
         cfg.update(d_model=64, base_d_model=64, n_heads=2, d_ff_d=64, d_ff_w=64)
@@ -633,12 +641,13 @@ def build_hardened_c_s3_twins(
         init_gamma=float(init_gamma),
         init_lambda=init_lambda,
         branch_norm=bool(branch_norm),
+        core_out_suffixes=C.C_CORE_OUT_SUFFIXES,
     )
     if core_out_std is not None:
         core_kw["core_out_std"] = float(core_out_std)
-        core_kw["core_out_suffixes"] = C.C_CORE_OUT_SUFFIXES
     base, loop = build_tiny_twins(
-        spec, seed=seed, stack_factory=s_fac, readout_scale=1.0, **core_kw,
+        spec, seed=seed, stack_factory=s_fac, readout_scale=1.0,
+        plain_out_std=plain_out_std, **core_kw,
     )
     if device is not None:
         base, loop = base.to(device), loop.to(device)

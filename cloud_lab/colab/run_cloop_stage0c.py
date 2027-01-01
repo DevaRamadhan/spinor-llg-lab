@@ -269,17 +269,19 @@ def run_check0c_1_real_c_battery(device: torch.device, smoke_test: bool) -> Dict
     strict_exp_sat = int((sat_lam < C.EXPANSIVE_EIG).sum().item())
     exact_neg1_sat = int((sat_lam == -1.0).sum().item())
 
-    # 1d. Tiny twins bit-exact weight sharing
+    # 1d. Tiny twins v1.2.2 weight sharing (plain out-proj redrawn at 0.02, loop keeps C init, all other weights exact)
     tb, tl = build_hardened_c_s3_twins(seed=42, smoke_test=smoke_test)
     twins_shared = bool(
         torch.equal(tb.embed.weight, tl.embed.weight)
         and tl.core.reinit_params == []
         and tl.exit_log_scale is None
         and all(
-            torch.equal(pb, pl)
+            (abs(pb.std().item() / C.TINY_PLAIN_OUT_STD - 1.0) < 0.15)
+            if f"{part}.{nb}".endswith(C.C_CORE_OUT_SUFFIXES)
+            else torch.equal(pb, pl)
             for b, l in zip(tb.blocks, tl.core.blocks)
             for part in ("mixer", "ffn")
-            for (_, pb), (_, pl) in zip(getattr(b, part).named_parameters(), getattr(l, part).named_parameters())
+            for (nb, pb), (_, pl) in zip(getattr(b, part).named_parameters(), getattr(l, part).named_parameters())
         )
     )
     del tb, tl

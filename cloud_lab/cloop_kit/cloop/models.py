@@ -34,7 +34,7 @@ import torch.nn as nn
 
 from . import config as C
 from .blocks import PreNormBlock, ReferenceDP2, ReferenceWindow, RMSNorm, SwiGLU
-from .loop import LoopedLM, PlainLM, rms
+from .loop import LoopedLM, PlainLM, rms, reinit_out_proj
 
 BlockFactory = Callable[[str, int], nn.Module]
 StackFactory = Callable[["RefSpec", int], Tuple[nn.Embedding, List[nn.Module], nn.Module]]
@@ -207,12 +207,26 @@ def build_l_compute(spec: RefSpec, seed: int, **kw) -> LoopedLM:
 
 def build_tiny_twins(spec: RefSpec, seed: int, block_factory: Optional[BlockFactory] = None,
                      stack_factory: Optional[StackFactory] = None, readout_scale: float = 1.0,
+                     plain_out_std: Optional[float] = C.TINY_PLAIN_OUT_STD,
                      **core_kw) -> Tuple[PlainLM, LoopedLM]:
     """Unlooped twin and loop twin (the whole stack as the core, no prelude or coda), built
-    from the same seed: they share every weight at step 0 (kit v1.2). The loop twin has no
-    coda, so it has no exit scale."""
+    from the same seed: every weight is shared at step 0 except the output projections.
+
+    Each twin runs the configuration it was validated in (kit v1.2.2). The unlooped twin's
+    output projections are redrawn at plain_out_std (config.TINY_PLAIN_OUT_STD = 0.02, Stage 0b
+    A2's init); with C's blocks pass core_out_suffixes=config.C_CORE_OUT_SUFFIXES. The loop twin
+    keeps the blocks' own initialisation (Stage 0c 5B). plain_out_std=None gives the v1.2 twins,
+    identical everywhere. The loop twin has no coda, so it has no exit scale."""
     kw = _core_kw(block_factory, stack_factory, core_kw, seed)
     base = build_plain(spec, seed, block_factory, stack_factory, readout_scale)
+    if plain_out_std is not None:
+        suffixes = kw.get("core_out_suffixes")
+        if suffixes is None:
+            if block_factory is not None or stack_factory is not None:
+                raise ValueError("with C's blocks, pass core_out_suffixes (config.C_CORE_OUT_SUFFIXES) "
+                                 "so the unlooped twin's output projections can be redrawn")
+            suffixes = C.REF_CORE_OUT_SUFFIXES
+        reinit_out_proj(base.blocks, suffixes, plain_out_std, kw["reinit_seed"])
     embed, blocks, final_norm = make_stack(spec, seed, block_factory, stack_factory)
     loop = LoopedLM(embed, [], blocks, [], final_norm, spec.d, readout_scale=readout_scale, **kw)
     loop.rho = None

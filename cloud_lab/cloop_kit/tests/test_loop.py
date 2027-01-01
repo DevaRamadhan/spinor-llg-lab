@@ -285,23 +285,47 @@ def test_deep_evaluation_stays_finite():
     assert torch.isfinite(m(tokens(), R=16)).all()
 
 
-def test_tiny_twins_share_every_weight():
-    spec = RefSpec(vocab=40, d=64, n_blocks=4, dp2_heads=2, dp2_dk=8, dp2_dv=8,
-                   win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
-    base, loop = build_tiny_twins(spec, seed=3)
-    fresh = build_plain(spec, seed=3)
+TINY4 = RefSpec(vocab=40, d=64, n_blocks=4, dp2_heads=2, dp2_dk=8, dp2_dv=8,
+                win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
+
+
+def test_tiny_twins_share_every_weight_but_the_plain_twins_output_projections():
+    """Kit v1.2.2: the unlooped twin's output projections are redrawn at TINY_PLAIN_OUT_STD
+    (Stage 0b A2's init); the loop twin keeps the blocks' own init (Stage 0c 5B). Everything
+    else is shared."""
+    base, loop = build_tiny_twins(TINY4, seed=3)
+    fresh = build_plain(TINY4, seed=3)
     assert torch.equal(base.embed.weight, loop.embed.weight)
-    compared = 0
+    compared = redrawn = 0
     for b, l, f in zip(base.blocks, loop.core.blocks, fresh.blocks):
         for part in ("mixer", "ffn"):
             trip = zip(getattr(b, part).named_parameters(), getattr(l, part).named_parameters(),
                        getattr(f, part).named_parameters())
             for (nb, pb), (nl, pl), (_, pf) in trip:
-                assert nb == nl and torch.equal(pb, pf) and torch.equal(pb, pl), (part, nb)
+                assert nb == nl and torch.equal(pl, pf), (part, nb)        # loop twin: blocks' own init
+                if f"{part}.{nb}".endswith(C.REF_CORE_OUT_SUFFIXES):
+                    assert abs(pb.std().item() / C.TINY_PLAIN_OUT_STD - 1) < 0.15, nb
+                    redrawn += 1
+                else:
+                    assert torch.equal(pb, pf), (part, nb)                 # shared with the loop twin
                 compared += 1
-    assert compared > 0 and loop.core.reinit_params == [] and loop.core.branch_norm
+    assert redrawn == 2 * TINY4.n_blocks and compared > redrawn
+    assert loop.core.reinit_params == [] and loop.core.branch_norm
     assert len(loop.prelude) == 0 and len(loop.coda) == 0 and loop.exit_log_scale is None
     assert loop.rho is None
+
+
+def test_tiny_twins_with_plain_out_std_none_are_the_v12_twins():
+    base, loop = build_tiny_twins(TINY4, seed=3, plain_out_std=None)
+    fresh = build_plain(TINY4, seed=3)
+    for (n, pb), (_, pf) in zip(base.named_parameters(), fresh.named_parameters()):
+        assert torch.equal(pb, pf), n
+    for b, l in zip(fresh.blocks, loop.core.blocks):
+        for part in ("mixer", "ffn"):
+            for (n, p1), (_, p2) in zip(getattr(b, part).named_parameters(),
+                                        getattr(l, part).named_parameters()):
+                assert torch.equal(p1, p2), (part, n)
+    assert loop.core.reinit_params == []
 
 
 def test_reference_param_groups_route_loop_parameters_to_no_decay():
@@ -424,7 +448,11 @@ def test_custom_blocks_calibrate_the_exit_scale_on_real_data():
         build_l_param(SPEC, seed=0, block_factory=factory, rho=0.5, core_out_std=0.01)
     spec4 = RefSpec(vocab=40, d=64, n_blocks=4, dp2_heads=2, dp2_dk=8, dp2_dv=8,
                     win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
-    build_tiny_twins(spec4, seed=0, block_factory=lambda kind, d: make_block(kind, spec4))
+    fac4 = lambda kind, d: make_block(kind, spec4)        # noqa: E731
+    with pytest.raises(ValueError, match="core_out_suffixes"):
+        build_tiny_twins(spec4, seed=0, block_factory=fac4)   # the plain twin's redraw needs the names
+    build_tiny_twins(spec4, seed=0, block_factory=fac4, core_out_suffixes=C.REF_CORE_OUT_SUFFIXES)
+    build_tiny_twins(spec4, seed=0, block_factory=fac4, plain_out_std=None)
 
 
 def _contraction_and_r_gap(model, idx):

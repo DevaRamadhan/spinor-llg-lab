@@ -1,0 +1,6 @@
+R26-1. Tiny S3 twins (d = 64, 4 blocks, T = 32, reference blocks, C-like init: every matrix N(0, 0.02^2),
+       output projections at the stated std, same std on both twins), loop at gamma 0.1, r_pre = 2.
+       Step-0 output-projection gradient, loop twin / unlooped twin: L1 norm (Adam's first step) and nuclear norm (Muon's).
+   out-proj std 0.00707: L1 ratio (seeds 42-45) 1.567, 1.369, 1.514, 1.662 | nuclear ratio 1.748, 1.660, 1.751, 1.991
+   out-proj std 0.02000: L1 ratio (seeds 42-45) 0.635, 0.590, 0.584, 0.630 | nuclear ratio 0.621, 0.569, 0.575, 0.623
+   L1 ratio at 0.02 / L1 ratio at 0.00707, per seed: 0.405, 0.431, 0.386, 0.379

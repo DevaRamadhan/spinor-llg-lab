@@ -92,6 +92,12 @@ G4_S3_LEN = 2048
 TINY_FLOOR = 0.50        # a probe counts only if the twins reach this on the training range
 TINY_IN_RANGE = {"khop": (1, 2, 3, 4), "s3": (32,)}    # training range; keys required (7B)
 TINY_S3_STEPS = 2400     # frozen S3 budget for both twins (Stage 0b, A2: L128 97.0% unlooped)
+TINY_PLAIN_OUT_STD = 0.02  # the unlooped tiny twin's output projections: Stage 0b A2's init (kit v1.1),
+                           # which the 2,400-step budget and Check 4 were calibrated on. C's depth-shrunk
+                           # 0.02/sqrt(8) cost it 16 points at L128 and 25 at L2048 (Stage 0c 5A). The
+                           # loop twin keeps C's own init, the one it was validated with (Stage 0c 5B):
+                           # under branch normalisation its forward cannot see the scale, which only
+                           # sets those projections' effective learning rate.
 G5_BPB_TOL = 0.01        # L-param(R=4) - C24-long ID BPB must be <= this
 G5_BPB_GAIN = 0.01       # ...and either lower by at least this
 G5_KHOP_POINTS = 5.0     # ...or zero-shot k-hop ahead by this on both seeds

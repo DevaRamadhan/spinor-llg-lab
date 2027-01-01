@@ -68,6 +68,11 @@ def main() -> None:
     ap.add_argument("--z-loss", type=float, default=C.Z_LOSS)
     ap.add_argument("--gamma", type=float, default=C.INIT_GAMMA,
                     help="the loop twin's gamma: Stage 0c's frozen pick from models.choose_gamma")
+    ap.add_argument("--plain-out-std", default=str(C.TINY_PLAIN_OUT_STD),
+                    help="the unlooped twin's output projections; 'none' keeps the blocks' init "
+                         "(the loop twin always keeps it)")
+    ap.add_argument("--core-out-suffixes", default=",".join(C.C_CORE_OUT_SUFFIXES),
+                    help="output-projection names, used with --block-factory")
     ap.add_argument("--readout-scale", type=float, default=1.0, help="C: 384 / d (width muP)")
     ap.add_argument("--train-k", default=",".join(map(str, C.KHOP_TRAIN_K)),
                     help="smoke tests only; the gate runs use the default 1,2,3,4")
@@ -77,8 +82,11 @@ def main() -> None:
                    dp2_dk=args.dk, dp2_dv=args.dv, beta_max=args.beta_max,
                    win_q_heads=args.win_q_heads, win_kv_heads=args.win_kv_heads,
                    win_d_head=args.win_d_head, window=args.window)
+    std = None if args.plain_out_std.lower() == "none" else float(args.plain_out_std)
+    core_kw = {"core_out_suffixes": tuple(args.core_out_suffixes.split(","))} if args.block_factory else {}
     base, loop = build_tiny_twins(spec, seed=args.seed, block_factory=load_factory(args.block_factory),
-                                  readout_scale=args.readout_scale, init_gamma=args.gamma)
+                                  readout_scale=args.readout_scale, init_gamma=args.gamma,
+                                  plain_out_std=std, **core_kw)
     model = (base if args.arm == "base" else loop).to(args.device)
 
     groups = reference_param_groups(model)     # AdamW groups for reference blocks; use C's router for C

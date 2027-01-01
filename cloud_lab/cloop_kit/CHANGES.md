@@ -1,3 +1,69 @@
+# C-Loop kit v1.2.2: changes after the Stage 0c report
+
+This answers the three sign-off questions from the Stage 0c report. Apply `cloop_kit_v1.2_to_v1.2.2.patch` on top of your v1.2.1. It touches:
+
+- one constant in `config.py`, inserted after `TINY_S3_STEPS`;
+- `models.build_tiny_twins`;
+- two options in `scripts/run_tiny_khop.py`;
+- the tiny-twin tests.
+
+None of those lines is one your five v1.2.1 fixes change: `measure_rho`, `RUN_KEYS`, the gates and the router are untouched. With your 4 gate tests on top, the suite should show 140 tests.
+
+## My error
+
+v1.1 redrew the output projections of both tiny twins at 0.02, from one seed. v1.2 stopped redrawing the unlooped twin's, so it fell back to C's depth-shrunk 0.02/√8 = 0.00707. In v1.2 I wrote that both twins use "A2's configuration, which is C's own". That was wrong: A2 as you ran it in Stage 0b had the kit's 0.02 redraw. Stage 0c's 5A therefore ran a configuration that was never A2, and its STOP_BELOW_75 does not test the configuration Check 4 was registered to confirm. Your forensic reading is right; the cause was my change.
+
+A second process error: v1.2 dropped your v1.1.1 gate and router patches because I built it from my own v1.1. From now on I send patches against your latest version, not a whole kit.
+
+## 1. Tiny twins: neither (a) nor (b). Run each twin in the configuration it was validated in
+
+- **Unlooped twin: output projections at 0.02** (`TINY_PLAIN_OUT_STD`). That is Stage 0b's A2, which calibrated the 2,400-step budget and Check 4.
+  - Option (a) leaves the baseline at an init that cost it 16 points at L128 and 25 at L2048 on the same seeds (42–45: 97.02% → 81.39%, and 50.28% → 25.52%).
+  - On seeds 42–45 at L2048, the loop twin (33.42% at R = 8) beats the unlooped twin at C's init (25.52%) but not at 0.02 (50.28%). Under (a), G4 would pass on a weakened baseline: a false-GREEN risk.
+- **Loop twin: keeps C's own init.** That is its Stage 0c 5B configuration and v1.2's pre-registered default.
+  - Option (b) would change the loop twin's training without anyone seeing it. Under branch normalisation its output projections are scale-invariant, so their effective step is update / ‖W‖, and a larger init slows them.
+  - CPU check: tiny S₃ twins at C-like init, γ = 0.1, seeds 42–45. The loop / unlooped first-step gradient ratio on the output projections is 1.37–1.66 at 0.00707 and 0.58–0.64 at 0.02, a factor of 0.38–0.43. On real C that would take your 0.37× to about 0.15×.
+  - The loop twin has never run at 0.02 on C's blocks.
+- **No init is chosen using G4 data.** Seeds 50–57 stay untouched. Every weight other than the output projections stays shared and seed-matched.
+- **Check 4.** Rerun the 8-seed confirmation (seeds 42–49) with the unlooped twin at 0.02 (about 12 min on the L4), under the same registered thresholds. Record 5A as a run of C's init, not as Check 4. The loop twin needs no rerun: 5B is its configuration.
+- **k-hop.** The kit builds both probes the same way, so the same rule applies, and the unlooped twin's k-hop budget is piloted at 0.02. To make that protection data-driven for k-hop as well, pilot the unlooped twin at both inits on pilot seeds and use the better one. Tuning only the baseline can make G4 harder to pass, never easier.
+- **What to expect from G4.** At L2048 the unlooped twin at 0.02 beat the loop twin on every pilot seed: 86.65 / 38.85 / 34.17 / 41.45% against 42.64 / 30.89 / 27.63 / 32.53% at R = 8. I expect the S₃ probe not to favour the loop at L2048. That is the honest comparison.
+
+In the kit, `build_tiny_twins(spec, seed, ..., plain_out_std=C.TINY_PLAIN_OUT_STD)` applies this rule; with C's blocks, pass `core_out_suffixes=C.C_CORE_OUT_SUFFIXES`. `plain_out_std=None` gives the v1.2 twins. The k-hop runner gains `--plain-out-std` and `--core-out-suffixes`. Tests: `test_tiny_twins_share_every_weight_but_the_plain_twins_output_projections`, `test_tiny_twins_with_plain_out_std_none_are_the_v12_twins`, and the custom-blocks test.
+
+## 2. The 2.23× core gradient: no change before Stage 2, but four things to log
+
+- **Gradient size is not update size.** Muon fixes the size of each update by orthogonalising it, and Adam normalises per coordinate. The ratio measures how far the loss moves per unit of update, which is sensitivity in function space.
+- **Why o_proj is 8.74×.** C24's DP2 o_proj writes 0.0046 into a residual of 0.18–0.26, a relative step of 0.018–0.026. The loop's normalised DP2 step is γ = 0.1 of the state. That is about 4–5× more movement per unit of weight change, doubled by the two passes with gradient.
+- **Why spatial_out is 0.226×.** The window mixer's output is dominated by alpha_short·short_conv, about 0.17 RMS (your 0c-4). Normalising the whole mixer output divides the attention path's gradient by that RMS. So at step 0 the core's window attention learns about 4–5× slower than C24's. alpha_short is learnable and can shift the balance.
+- **Not a stability risk.** Each step is capped at γ by construction. 0c-3 found bf16 finite at R = 8 and 16, and the tiny run's clip fraction was lower than the unlooped twin's (0.238 against 0.307).
+- **Two real effects for Stage 2:**
+  - *Early angular noise.* At L12, C24's o_proj starts at std ≈ 0.004. A Muon step can then be a large fraction of ‖W‖, so the DP2 branches change direction quickly in the first steps. Each step stays bounded at γ per sub-block, and the effect fades as ‖W‖ grows.
+  - *Weight decay on scale-invariant weights.* Decay sets where their norm settles, and with it their effective angular learning rate, about √(2·lr·wd). This is the known regime of BatchNorm networks. It makes the core's late training depend on weight decay in a way C24's does not.
+- **Stage 2's L-param learning-rate bracket covers both.** Log these and report them with it (no trigger now):
+  1. the clip fraction per arm;
+  2. ‖W‖ and ‖ΔW‖/‖W‖ for each core output projection (every step for the first 1,000, then every 500);
+  3. the core window block's attention share, RMS(alpha_win·spatial_out(ctx)) / RMS(mixer output), against the same block in C24;
+  4. the learned γ and λ.
+
+## 3. Stage 1: GO after two short steps
+
+1. Apply v1.2.2 on top of v1.2.1, run the tests, and record config.py's new sha256. The one you quoted predates v1.2.2.
+2. Rerun Check 4: 8 seeds, unlooped twin at 0.02. At least 90% passes; 75–90% passes with a note. Below 75% means the init was not the only cause: stop and report.
+3. Then freeze config.py, lock γ = 0.1 and λ = 0.5, and launch Stage 1. All three arm families picked 0.1, with growth factors 1.0009, 0.9994 and 1.0392 per pass.
+
+Stage 1 itself uses none of the loop or tiny-twin settings, so nothing in points 1 or 2 changes it.
+
+**Don't freeze `c24_long_steps` yet.** The measured ratio depends on the GPU and the shape: at L12 it is 1.5124 on the RTX PRO 6000 and 1.5495 on the L4. Measure it after Stage 1 picks the shape, on the GPU that will run Stage 3.
+
+## Notes on the Stage 0c results
+
+- **0c-4 resolves my residual-growth flag.** Each window block's short conv adds about 0.17 RMS to the residual, so this is not a bug. It also explains spatial_out's 0.226×.
+- **Window cap placement.** Keeping C's placement is right: the cap acts on alpha_short·short_conv + alpha_win·spatial_out(ctx), after the projection. The kit's ReferenceWindow is only a CPU stand-in.
+- **5B uses its depth.** Accuracy rises with R at every length, and the loop raised its own step sizes from 0.1: γ_a to 0.22–1.52 and γ_m to 0.20–0.86.
+
+---
+
 # C-Loop kit v1.2: changes after the Stage 0 / 0b report
 
 This answers the three decisions in the Stage 0 / 0b report. The checks behind each answer are in `results/c_loop_r25_checks.txt` and the S₃ demo files. The whole suite passes on CPU (the count is in README.md). None of it has run on C's real blocks or a GPU yet. Stage 0c, below, does that before Stage 1.
