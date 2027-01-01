@@ -1,0 +1,39 @@
+A. Step-0 core behaviour (synthetic core calibrated to the audit's real-C branch RMS)
+   branch RMS at unit input: shrunk out-proj mixer 0.00328, FFN 0.01844; std 0.02 mixer 0.01607, FFN 0.09034
+ - kit v1.0: g=1, lam=1, C's shrunk out-proj
+     per-sublayer steps: mixer 0.0033, FFN 0.0184, anchor 1.0000; anchor/field margin 46.04; anchor contraction per pass 0.062 (0.4 passes per e-fold)
+     pass steps r=1..8: 1.07e-02, 6.73e-04, 4.23e-05, 2.66e-06, 1.68e-07, 1.06e-08, 6.75e-10, 4.30e-11
+     cos(s_R, e): R=4 0.99993, R=8 0.99993; |s8-s4|/|s4| 1.79e-07; |s7-s2|/|s2| 4.51e-05; |s16-s8|/|s8| 2.93e-12
+ - g=1, lam=0.25, out-proj std 0.02
+     per-sublayer steps: mixer 0.0161, FFN 0.0903, anchor 0.2500; anchor/field margin 2.35; anchor contraction per pass 0.410 (1.1 passes per e-fold)
+     pass steps r=1..8: 1.11e-01, 4.58e-02, 1.98e-02, 8.96e-03, 4.20e-03, 2.02e-03, 9.93e-04, 4.93e-04
+     cos(s_R, e): R=4 0.98357, R=8 0.98266; |s8-s4|/|s4| 7.61e-03; |s7-s2|/|s2| 3.51e-02; |s16-s8|/|s8| 4.90e-04
+ - g=0.10, lam=0.25, out-proj std 0.02
+     per-sublayer steps: mixer 0.0016, FFN 0.0090, anchor 0.0250; anchor/field margin 2.35; anchor contraction per pass 0.906 (10.1 passes per e-fold)
+     pass steps r=1..8: 1.72e-02, 1.56e-02, 1.41e-02, 1.28e-02, 1.16e-02, 1.05e-02, 9.48e-03, 8.59e-03
+     cos(s_R, e): R=4 0.99822, R=8 0.99504; |s8-s4|/|s4| 4.01e-02; |s7-s2|/|s2| 5.83e-02; |s16-s8|/|s8| 4.53e-02
+ - g=0.15, lam=0.25, out-proj std 0.02
+     per-sublayer steps: mixer 0.0024, FFN 0.0136, anchor 0.0375; anchor/field margin 2.35; anchor contraction per pass 0.863 (6.8 passes per e-fold)
+     pass steps r=1..8: 2.50e-02, 2.16e-02, 1.86e-02, 1.61e-02, 1.39e-02, 1.20e-02, 1.03e-02, 8.94e-03
+     cos(s_R, e): R=4 0.99669, R=8 0.99206; |s8-s4|/|s4| 4.50e-02; |s7-s2|/|s2| 7.07e-02; |s16-s8|/|s8| 3.96e-02
+ - g=0.20, lam=0.25, out-proj std 0.02
+     per-sublayer steps: mixer 0.0032, FFN 0.0181, anchor 0.0500; anchor/field margin 2.35; anchor contraction per pass 0.823 (5.1 passes per e-fold)
+     pass steps r=1..8: 3.24e-02, 2.66e-02, 2.19e-02, 1.80e-02, 1.48e-02, 1.22e-02, 1.01e-02, 8.36e-03
+     cos(s_R, e): R=4 0.99510, R=8 0.98967; |s8-s4|/|s4| 4.54e-02; |s7-s2|/|s2| 7.69e-02; |s16-s8|/|s8| 3.17e-02
+ - g=0.20, lam=0.25, C's shrunk out-proj
+     per-sublayer steps: mixer 0.0007, FFN 0.0037, anchor 0.0500; anchor/field margin 11.51; anchor contraction per pass 0.823 (5.1 passes per e-fold)
+     pass steps r=1..8: 6.62e-03, 5.44e-03, 4.48e-03, 3.68e-03, 3.03e-03, 2.49e-03, 2.05e-03, 1.69e-03
+     cos(s_R, e): R=4 0.99979, R=8 0.99956; |s8-s4|/|s4| 9.27e-03; |s7-s2|/|s2| 1.57e-02; |s16-s8|/|s8| 6.20e-03
+ - g=0.20, lam=1.0, out-proj std 0.02
+     per-sublayer steps: mixer 0.0032, FFN 0.0181, anchor 0.2000; anchor/field margin 9.40; anchor contraction per pass 0.482 (1.4 passes per e-fold)
+     pass steps r=1..8: 2.41e-02, 1.16e-02, 5.62e-03, 2.72e-03, 1.32e-03, 6.43e-04, 3.14e-04, 1.54e-04
+     cos(s_R, e): R=4 0.99903, R=8 0.99892; |s8-s4|/|s4| 2.43e-03; |s7-s2|/|s2| 1.06e-02; |s16-s8|/|s8| 1.48e-04
+
+B. DP2 ordering (unit key k, v = 0, unit initial state along k, 100 repeats)
+   eigenvalue along k: C's order gamma - beta = -1.40; GDN order gamma (1 - beta) = -0.450
+   ||M|| after 100 repeats: C's order 4.100e+14 (|-1.4|^100 = 4.100e+14); GDN order 2.095e-35 (|-0.45|^100 = 2.095e-35)
+   share of the (gamma in [0,1], beta in [0,2]) grid that is expansive: C's order 0.249; GDN order 0.000
+
+C. OOD-math clause: mean paired gap over 3 seeds, paired SD 0.0524 (Round 23), SE 0.0303
+   threshold +0.03: true +0.000: P(blocked) 0.161, true +0.020: P(blocked) 0.370, true +0.050: P(blocked) 0.746, true +0.105: P(blocked) 0.993
+   threshold +0.05: true +0.000: P(blocked) 0.049, true +0.020: P(blocked) 0.161, true +0.050: P(blocked) 0.500, true +0.105: P(blocked) 0.965

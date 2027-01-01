@@ -1,0 +1,3 @@
+torch>=2.1
+pytest>=7
+# optional: scipy (only used by tests/test_stats.py to cross-check the Welch test)
