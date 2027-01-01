@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Train one tiny twin on the k-hop task and score it (C-Loop plan, gate G4).
 
-    python scripts/run_tiny_khop.py --arm base --seed 1 --out runs/khop_base_s1.json
-    python scripts/run_tiny_khop.py --arm loop --seed 1 --out runs/khop_loop_s1.json
+    python scripts/run_tiny_khop.py --arm base --seed 50 --out runs/khop_base_s50.json
+    python scripts/run_tiny_khop.py --arm loop --seed 50 --out runs/khop_loop_s50.json
 
-Run seeds 1-8 for both arms, then give the JSON files to scripts/score_gates.py --tiny.
+Run seeds 50-57 (config.TINY_SEEDS) for both arms, then give the JSON files to scripts/score_gates.py --tiny.
 For a given seed both twins start from the same weights and see the same batches.
 
 Defaults use the reference blocks (slow: the DP2 reference runs token by token).
@@ -66,9 +66,8 @@ def main() -> None:
     ap.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     ap.add_argument("--block-factory", default="")
     ap.add_argument("--z-loss", type=float, default=C.Z_LOSS)
-    ap.add_argument("--core-out-suffixes", default="",
-                    help="comma-separated; required with --block-factory "
-                         "(C: o_proj.weight,w_down.weight,spatial_out.weight)")
+    ap.add_argument("--gamma", type=float, default=C.INIT_GAMMA,
+                    help="the loop twin's gamma: Stage 0c's frozen pick from models.choose_gamma")
     ap.add_argument("--readout-scale", type=float, default=1.0, help="C: 384 / d (width muP)")
     ap.add_argument("--train-k", default=",".join(map(str, C.KHOP_TRAIN_K)),
                     help="smoke tests only; the gate runs use the default 1,2,3,4")
@@ -78,9 +77,8 @@ def main() -> None:
                    dp2_dk=args.dk, dp2_dv=args.dv, beta_max=args.beta_max,
                    win_q_heads=args.win_q_heads, win_kv_heads=args.win_kv_heads,
                    win_d_head=args.win_d_head, window=args.window)
-    core_kw = {"core_out_suffixes": tuple(args.core_out_suffixes.split(","))} if args.core_out_suffixes else {}
     base, loop = build_tiny_twins(spec, seed=args.seed, block_factory=load_factory(args.block_factory),
-                                  readout_scale=args.readout_scale, **core_kw)
+                                  readout_scale=args.readout_scale, init_gamma=args.gamma)
     model = (base if args.arm == "base" else loop).to(args.device)
 
     groups = reference_param_groups(model)     # AdamW groups for reference blocks; use C's router for C

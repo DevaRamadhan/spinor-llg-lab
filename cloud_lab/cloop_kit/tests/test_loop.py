@@ -19,8 +19,10 @@ from cloop.diagnostics import pass_trace
 from cloop.loop import (FRESH, CycleBridge, LoopCore, is_fresh, loop_param_lr,
                         loop_param_names, reference_param_groups, rms)
 from cloop.models import (RefSpec, build_l_compute, build_l_param, build_plain,
-                          build_tiny_twins, check_param_budget, core_slice, l_compute_p,
-                          l_param_sizes, make_block, non_embedding_params)
+                          build_tiny_twins, check_param_budget, choose_gamma, core_slice,
+                          step0_growth,
+                          default_calibration_batch, l_compute_p, l_param_sizes, make_block,
+                          measure_rho, non_embedding_params)
 
 SPEC = RefSpec(vocab=40, d=64, n_blocks=12, dp2_heads=2, dp2_dk=8, dp2_dv=8,
                win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
@@ -76,7 +78,8 @@ def test_bridge_is_orthogonal_after_training_moves_it():
 def test_scalars_start_at_the_calibrated_values_and_are_shared_by_passes():
     m = build_l_param(SPEC, seed=0)
     ga, gm, lam = m.core.scalars()
-    assert (C.INIT_GAMMA, C.INIT_LAMBDA) == (0.20, 0.25)
+    assert (C.INIT_GAMMA, C.INIT_LAMBDA, C.BRANCH_NORM) == (0.1, 0.5, True)
+    assert C.INIT_GAMMA * C.INIT_LAMBDA == pytest.approx(C.ANCHOR) and C.ANCHOR == pytest.approx(0.2 * 0.25)
     for t, want in ((ga, C.INIT_GAMMA), (gm, C.INIT_GAMMA), (lam, C.INIT_LAMBDA)):
         assert t.shape == (C.CORE_BLOCKS,)
         assert torch.allclose(t, torch.full_like(t, want), atol=1e-12)
@@ -200,7 +203,7 @@ def test_parameter_count_against_c24():
     lp, c24 = build_l_param(SPEC, seed=7), build_plain(SPEC, seed=7)
     d = SPEC.d
     assert lp.core.stripped_params == 8 * d
-    assert n_params(lp) - n_params(c24) == 24 * d + 12
+    assert n_params(lp) - n_params(c24) == 24 * d + 12 + 1    # + the exit scale (v1.2)
 
 
 def test_l_param_and_l_compute_layouts():
@@ -282,21 +285,23 @@ def test_deep_evaluation_stays_finite():
     assert torch.isfinite(m(tokens(), R=16)).all()
 
 
-def test_tiny_twins_start_from_the_same_weights():
+def test_tiny_twins_share_every_weight():
     spec = RefSpec(vocab=40, d=64, n_blocks=4, dp2_heads=2, dp2_dk=8, dp2_dv=8,
                    win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
     base, loop = build_tiny_twins(spec, seed=3)
+    fresh = build_plain(spec, seed=3)
     assert torch.equal(base.embed.weight, loop.embed.weight)
     compared = 0
-    for b, l in zip(base.blocks, loop.core.blocks):
+    for b, l, f in zip(base.blocks, loop.core.blocks, fresh.blocks):
         for part in ("mixer", "ffn"):
-            pairs = zip(getattr(b, part).named_parameters(), getattr(l, part).named_parameters())
-            for (nb, pb), (nl, pl) in pairs:
-                assert nb == nl and torch.equal(pb, pl), (part, nb)
+            trip = zip(getattr(b, part).named_parameters(), getattr(l, part).named_parameters(),
+                       getattr(f, part).named_parameters())
+            for (nb, pb), (nl, pl), (_, pf) in trip:
+                assert nb == nl and torch.equal(pb, pf) and torch.equal(pb, pl), (part, nb)
                 compared += 1
-    assert compared > 0 and len(loop.prelude) == 0 and len(loop.coda) == 0
-    # the redrawn output projections are redrawn identically in both twins
-    assert loop.core.reinit_params and base.blocks[0].mixer.o.weight.std() > 0.015
+    assert compared > 0 and loop.core.reinit_params == [] and loop.core.branch_norm
+    assert len(loop.prelude) == 0 and len(loop.coda) == 0 and loop.exit_log_scale is None
+    assert loop.rho is None
 
 
 def test_reference_param_groups_route_loop_parameters_to_no_decay():
@@ -323,13 +328,22 @@ def test_loop_param_names_are_exactly_the_loop_only_parameters():
 
 
 def test_bf16_forward_tracks_fp32():
+    """A full bf16 cast stays finite at every depth, and at the evaluation depth its error is of
+    the order of C24's own bf16 error at the same shape. At step 0 the v1.2 core map is mildly
+    expansive (perturbations grow ~1.3x a pass at this shape), so the error grows with R; after
+    training, depth robustness is what G2 measures."""
     torch.set_default_dtype(torch.float32)
-    m = build_l_param(SPEC, seed=9).eval()
     idx = tokens()
-    ref = m(idx, R=4)
-    out = m.to(torch.bfloat16)(idx, R=4).float()
+    with torch.no_grad():
+        c24 = build_plain(SPEC, seed=9).eval()
+        c24_err = float((c24.to(torch.bfloat16)(idx).float() - build_plain(SPEC, seed=9)(idx)).abs().max())
+        m = build_l_param(SPEC, seed=9).eval()
+        ref = m(idx, R=C.R_EVAL)
+        m16 = copy.deepcopy(m).to(torch.bfloat16)
+        out = m16(idx, R=C.R_EVAL).float()
+        assert all(torch.isfinite(m16(idx, R=R)).all() for R in (8, 16))
     assert torch.isfinite(out).all()
-    assert (out - ref).abs().max() < 0.25 * ref.abs().max() + 0.05
+    assert float((out - ref).abs().max()) < 2.0 * c24_err + 0.05, (float((out - ref).abs().max()), c24_err)
 
 
 # --- diagnostics ------------------------------------------------------------------------------
@@ -361,41 +375,56 @@ def test_spike_monitor():
 
 # --- v1.1: step-0 scaling and initialisation (audit findings 1A, 3B, 4A, 9) ------------------
 
-def test_core_output_projections_are_redrawn_and_everything_else_is_c24s():
+def test_every_block_keeps_c24s_initialisation():
     lp, c24 = build_l_param(SPEC, seed=7), build_plain(SPEC, seed=7)
     P, Co = l_param_sizes(SPEC.n_blocks)
     a, b = core_slice(SPEC.n_blocks)
+    assert lp.core.reinit_params == []
+    pairs = [(lp.prelude[i], c24.blocks[i]) for i in range(P)] + \
+            [(lp.core.blocks[j], c24.blocks[a + j]) for j in range(C.CORE_BLOCKS)] + \
+            [(lp.coda[i], c24.blocks[b + i]) for i in range(Co)]
+    for mine, theirs in pairs:
+        theirs = dict(theirs.named_parameters())
+        for n, p in mine.named_parameters():
+            assert torch.equal(p, theirs[n]), n
+
+
+def test_core_out_std_still_redraws_the_output_projections_on_request():
+    lp, c24 = build_l_param(SPEC, seed=7, core_out_std=0.01), build_plain(SPEC, seed=7)
+    a, _ = core_slice(SPEC.n_blocks)
     assert len(lp.core.reinit_params) == 2 * C.CORE_BLOCKS
-    assert all(n.endswith(C.REF_CORE_OUT_SUFFIXES) for n in lp.core.reinit_params)
-    for mine, theirs in [(lp.prelude[i], c24.blocks[i]) for i in range(P)] + \
-                        [(lp.coda[i], c24.blocks[b + i]) for i in range(Co)]:
-        for (n1, p1), (n2, p2) in zip(mine.named_parameters(), theirs.named_parameters()):
-            assert n1 == n2 and torch.equal(p1, p2), n1     # prelude and coda: C24's init
-    redrawn = 0
     for j, blk in enumerate(lp.core.blocks):
         theirs = dict(c24.blocks[a + j].named_parameters())
         for n, p in blk.named_parameters():
             if n.endswith(C.REF_CORE_OUT_SUFFIXES):
-                assert not torch.equal(p, theirs[n])
-                assert abs(p.std().item() / C.CORE_OUT_STD - 1) < 0.15, n
-                redrawn += 1
+                assert abs(p.std().item() / 0.01 - 1) < 0.15, n
             else:
                 assert torch.equal(p, theirs[n]), n
-    assert redrawn == 2 * C.CORE_BLOCKS
 
 
 def test_core_reinit_fails_loudly_on_a_wrong_suffix():
     blocks = [make_block(k, SPEC) for k in "DDWD"]
     with pytest.raises(ValueError, match="core_out_suffixes"):
-        LoopCore(blocks, SPEC.d, core_out_suffixes=("o_proj.weight",))
-
-
-def test_custom_blocks_must_name_their_output_projections():
-    factory = lambda kind, d: make_block(kind, SPEC)       # noqa: E731
+        LoopCore(blocks, SPEC.d, core_out_suffixes=("o_proj.weight",), core_out_std=0.01)
     with pytest.raises(ValueError, match="core_out_suffixes"):
+        LoopCore([make_block(k, SPEC) for k in "DDWD"], SPEC.d, core_out_suffixes=None,
+                 core_out_std=0.01)
+
+
+def test_custom_blocks_calibrate_the_exit_scale_on_real_data():
+    factory = lambda kind, d: make_block(kind, SPEC)       # noqa: E731
+    with pytest.raises(ValueError, match="calib_idx"):
         build_l_param(SPEC, seed=0, block_factory=factory)
-    m = build_l_param(SPEC, seed=0, block_factory=factory, core_out_suffixes=C.REF_CORE_OUT_SUFFIXES)
-    assert len(m.core.reinit_params) == 2 * C.CORE_BLOCKS
+    m = build_l_param(SPEC, seed=0, block_factory=factory, calib_idx=tokens(T=9))
+    assert m.core.reinit_params == [] and m.rho > 0
+    m2 = build_l_param(SPEC, seed=0, block_factory=factory, rho=0.5)
+    assert m2.rho == pytest.approx(0.5) and float(m2.exit_log_scale.detach().exp()) == pytest.approx(0.5)
+    # a redraw needs the projections' names; the tiny twins need no calibration at all
+    with pytest.raises(ValueError, match="core_out_suffixes"):
+        build_l_param(SPEC, seed=0, block_factory=factory, rho=0.5, core_out_std=0.01)
+    spec4 = RefSpec(vocab=40, d=64, n_blocks=4, dp2_heads=2, dp2_dk=8, dp2_dv=8,
+                    win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
+    build_tiny_twins(spec4, seed=0, block_factory=lambda kind, d: make_block(kind, spec4))
 
 
 def _contraction_and_r_gap(model, idx):
@@ -407,14 +436,18 @@ def _contraction_and_r_gap(model, idx):
 
 def test_the_loop_is_alive_at_step_0():
     """Audit finding 1A: with gamma = lambda = 1 and C's depth-shrunk output projections the
-    passes contract about 16x each and R no longer matters (a dead loop)."""
+    v1.0 passes contracted about 16x each and R no longer mattered (a dead loop). With branch
+    normalisation every step is gamma, so the same initialisation is alive."""
     idx = tokens()
     ratio, gap = _contraction_and_r_gap(build_l_param(SPEC, seed=1).eval(), idx)
-    assert 0.6 < ratio < 0.95 and gap > 1e-3, (ratio, gap)
-    dead = build_l_param(SPEC, seed=1, init_gamma=1.0, init_lambda=1.0,
-                         core_out_std=0.02 / math.sqrt(2 * SPEC.n_blocks)).eval()
+    assert 0.6 < ratio < 1.1 and gap > 1e-3, (ratio, gap)
+    v10 = dict(init_gamma=1.0, init_lambda=1.0, core_out_std=0.02 / math.sqrt(2 * SPEC.n_blocks))
+    dead = build_l_param(SPEC, seed=1, branch_norm=False, exit_rescale=False, **v10).eval()
     ratio, gap = _contraction_and_r_gap(dead, idx)
     assert ratio < 0.2 and gap < 1e-5, (ratio, gap)
+    revived = build_l_param(SPEC, seed=1, **v10).eval()
+    ratio, gap = _contraction_and_r_gap(revived, idx)
+    assert 0.6 < ratio < 1.1 and gap > 1e-3, (ratio, gap)
 
 
 def test_readout_scale_multiplies_the_logits():
@@ -482,3 +515,130 @@ def test_every_parameter_has_a_route(build):
 def test_loop_parameter_lr_uses_c24s_depth():
     assert loop_param_lr(1e-3, 12) == pytest.approx(1e-3 * math.sqrt(4 / 12))
     assert loop_param_lr(1e-3, 4) == pytest.approx(1e-3)
+
+
+# --- v1.2: branch normalisation and exit scale (Stage 0b finding 3) -------------------------
+
+V11 = dict(branch_norm=False, core_out_std=0.02, exit_rescale=False)    # the v1.1 arm
+
+
+def test_rho_is_the_unlooped_counterparts_residual_rms_where_the_core_ends():
+    lp, c24 = build_l_param(SPEC, seed=4), build_plain(SPEC, seed=4)
+    a, b = core_slice(SPEC.n_blocks)
+    calib = default_calibration_batch(SPEC, 4)
+    assert lp.rho == pytest.approx(measure_rho(c24.embed, list(c24.blocks), calib, b))
+    assert float(lp.exit_log_scale.detach().exp()) == pytest.approx(lp.rho)
+    lc = build_l_compute(SPEC, seed=4)
+    p = l_compute_p(SPEC.n_blocks)
+    own = list(c24.blocks[:p]) + list(c24.blocks[a:b]) + list(c24.blocks[SPEC.n_blocks - p:])
+    assert lc.rho == pytest.approx(measure_rho(c24.embed, own, calib, p + C.CORE_BLOCKS))
+    old = build_l_param(SPEC, seed=4, **V11)
+    assert old.exit_log_scale is None and old.rho is None
+
+
+def _scale_out_projections(model, factor):
+    with torch.no_grad():
+        for blk in model.core.blocks:
+            for n, p in blk.named_parameters():
+                if n.endswith(C.REF_CORE_OUT_SUFFIXES):
+                    p.mul_(factor)
+
+
+def test_branch_norm_makes_the_core_blind_to_its_output_projections_scale():
+    """v1.2: a step is gamma whatever the weights' scale, so scaling every core output
+    projection leaves the forward pass unchanged; in v1.1 the same change moves it."""
+    idx = tokens()
+    for kw, same in (({}, True), (V11, False)):
+        m = build_l_param(SPEC, seed=2, **kw).eval()
+        with torch.no_grad():
+            before = m(idx, R=4)
+            _scale_out_projections(m, 7.0)
+            after = m(idx, R=4)
+        diff = float((before - after).abs().max())
+        assert (diff < 1e-6) if same else (diff > 1e-3), (kw, diff)
+
+
+def test_each_core_step_is_gamma():
+    m = build_l_param(SPEC, seed=2).eval()
+    e = rms(torch.randn(2, 9, SPEC.d, generator=torch.Generator().manual_seed(0)))
+    ga = float(m.core.scalars()[0][0].detach())
+    z = e
+    blk = m.core.blocks[0]
+    with torch.no_grad():
+        br = rms(blk.mixer(z, None)[0], C.BRANCH_RMS_EPS)
+        z1 = rms(z + ga * br)
+        cos = (z * br).sum(-1) / (z.norm(dim=-1) * br.norm(dim=-1))
+        want = ga * (1 - cos ** 2).sqrt()            # the component of the step off z
+        step = (z1 - z).norm(dim=-1) / z.norm(dim=-1)
+    # a unit step of gamma, renormalised: |step| = 2 sin(atan(want / (1 + ga*cos)) / 2)
+    theta = torch.atan2(want, 1 + ga * cos)
+    assert torch.allclose(step, 2 * torch.sin(theta / 2), atol=1e-5)
+    assert 0.7 * ga < float(step.mean()) < 1.05 * ga
+
+
+def test_exit_scale_hands_the_coda_c24s_scale():
+    lp = build_l_param(SPEC, seed=5).eval()
+    seen = {}
+    h = lp.coda[0].register_forward_pre_hook(lambda mod, args: seen.setdefault("x", args[0]))
+    lp(tokens(), R=4)
+    h.remove()
+    rms_in = float(seen["x"].pow(2).mean().sqrt())
+    assert rms_in == pytest.approx(lp.rho, rel=1e-6)
+
+
+def _core_out_grad_l1(model, loss, c24=None):
+    if c24 is not None:
+        a, b = core_slice(SPEC.n_blocks)
+        params = [p for blk in model.blocks[a:b] for n, p in blk.named_parameters()
+                  if n.endswith(C.REF_CORE_OUT_SUFFIXES)]
+    else:
+        params = [p for blk in model.core.blocks for n, p in blk.named_parameters()
+                  if n.endswith(C.REF_CORE_OUT_SUFFIXES)]
+    grads = torch.autograd.grad(loss, params)
+    return sum(float(g.abs().sum()) for g in grads)
+
+
+def test_core_learns_as_fast_as_c24s_blocks_at_step_0():
+    """Adam's first step lowers the loss by lr x the L1 norm of the gradient. v1.1's core
+    output projections got under a tenth of what the same projections get in C24. With branch
+    normalisation the speed scales with gamma: about C24's at 0.2 and half of it at the
+    edge-of-chaos pick 0.1."""
+    idx = tokens(B=2, T=16)
+    inp, tgt = idx[:, :-1], idx[:, 1:]
+    def ce(logits):
+        return torch.nn.functional.cross_entropy(logits.reshape(-1, SPEC.vocab), tgt.reshape(-1))
+    c24 = build_plain(SPEC, seed=3)
+    ref = _core_out_grad_l1(c24, ce(c24(inp)), c24=True)
+    ratios = {}
+    for name, kw in (("v1.2", {}), ("gamma 0.2", dict(init_gamma=0.2)), ("v1.1", V11)):
+        m = build_l_param(SPEC, seed=3, **kw).train()
+        ratios[name] = _core_out_grad_l1(m, ce(m(inp, r_pre=2))) / ref
+    assert 0.3 < ratios["v1.2"] < 4.0 and 0.6 < ratios["gamma 0.2"] < 4.0, ratios
+    assert ratios["v1.1"] < 0.25 * ratios["v1.2"], ratios
+
+
+def test_lambda_follows_gamma_so_the_anchor_stays_at_the_papers_value():
+    for gam in C.GAMMA_LADDER:
+        ga, gm, lam = build_l_param(SPEC, seed=0, init_gamma=gam).core.scalars()
+        assert float(gm[0]) * float(lam[0]) == pytest.approx(C.ANCHOR)
+    _, _, lam = build_l_param(SPEC, seed=0, init_gamma=0.2, init_lambda=0.9).core.scalars()
+    assert float(lam[0]) == pytest.approx(0.9)               # an explicit lambda wins
+
+
+def test_choose_gamma_picks_the_edge_of_chaos():
+    """Growth of a small perturbation per pass rises with gamma; the rule takes the ladder value
+    closest to neutral. v1.1 contracted (its steps were tiny); gamma 0.2 is chaotic."""
+    idx = tokens(B=8, T=64, seed=11)
+    pick, growth = choose_gamma(lambda gam: build_l_param(SPEC, seed=1, init_gamma=gam), idx)
+    assert growth[0.05] < growth[0.1] < growth[0.2], growth
+    assert growth[0.05] < 1.0 < growth[0.2] and growth[0.2] > 1.15, growth
+    assert pick == min(growth, key=lambda gam: abs(math.log(growth[gam]))), growth
+    # 0.1 at the S3-twin and L12 reference shapes (results/c_loop_r25_checks.txt, E3); this toy
+    # shape (8-channel heads, vocab 40) stretches faster and picks 0.05 or 0.1 depending on the seed
+    assert pick in (0.05, 0.1), growth
+    assert step0_growth(build_l_param(SPEC, seed=1, **V11).eval(), idx) < 0.9
+    # the tiny twins follow the same rule from the same ladder
+    spec4 = RefSpec(vocab=40, d=64, n_blocks=4, dp2_heads=2, dp2_dk=8, dp2_dv=8,
+                    win_q_heads=2, win_kv_heads=1, win_d_head=8, window=5)
+    tiny_pick, _ = choose_gamma(lambda gam: build_tiny_twins(spec4, seed=1, init_gamma=gam)[1], idx)
+    assert tiny_pick in C.GAMMA_LADDER

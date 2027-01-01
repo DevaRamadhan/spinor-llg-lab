@@ -7,19 +7,30 @@ Forward pass (paper: Theorem 1, Limits 3-4; Section 7.3, rules i-iv):
     pass r = 1..R:
         z <- Q s_{r-1}                    cycle bridge (rule ii); Q = I at the start
         for core block j = 1..4:
-            z <- RMS(z + gamma_a[j] * mixer_j(z))
-            z <- RMS(z + gamma_m[j] * (ffn_j(z) + lambda[j] * e))
+            z <- RMS(z + gamma_a[j] * RMS(mixer_j(z)))
+            z <- RMS(z + gamma_m[j] * (RMS(ffn_j(z)) + lambda[j] * e))
         s_r = z
-    logits = readout_scale * Readout(FinalNorm(Coda(s_R)))   tied embedding readout
+    logits = readout_scale * Readout(FinalNorm(Coda(c * s_R)))   tied embedding readout
 
 RMS has no gain. gamma_a, gamma_m, lambda and Q are shared by every pass (rule i).
 Training (rule iv, eq. 7.7): r_pre ~ U{0..5} passes under no_grad, then s is detached
 (also when r_pre = 0), then 2 passes with gradient. The prelude still gets a gradient on
 every step through the anchor e (rule iii).
 
-Step-0 scaling (kit v1.1): gamma = 0.20 and lambda = 0.25 at the start, and the core blocks'
-output projections are re-initialised at std 0.02 (config.CORE_OUT_STD). Prelude and coda
-keep C24's own initialisation.
+Branch normalisation (kit v1.2). Each branch output is RMS-normalised before the step, so a
+sub-block moves the unit state by gamma whatever the scale of the block's weights. The paper's
+gamma = 0.2 presumes branch outputs at the state's scale; C's blocks, initialised for a
+pre-norm residual of RMS ~0.02-0.3, write outputs ~0.01, and without this the core took steps
+~50x smaller than the paper's and learned ~40x slower than the same blocks in C24. The
+normalisation also keeps the step bounded during training, when the optimizer grows the
+output projections (a fixed gain does not: see config.py). gamma is set by the step-0 rule
+in models.choose_gamma (edge of chaos; 0.1 at the reference shapes), lambda follows it so the
+anchor stays at the paper's 0.05, and every weight keeps C24's initialisation.
+branch_norm=False gives the v1.1 loop.
+
+Exit scale (kit v1.2). c is a learnable scale that starts at rho, the RMS of the unlooped
+counterpart's residual where the core ends (models.measure_rho), so the coda sees a stream at
+C24's scale. It exists only when there is a coda.
 
 Block protocol (what C's blocks must provide; see README.md):
     block.mixer(x, state) -> (y, new_state)   x is (B, T, d).
@@ -135,7 +146,7 @@ class CycleBridge(nn.Module):
 @torch.no_grad()
 def _note(rec: Dict[str, Any], blk: nn.Module, j: int, sub: str,
           u: torch.Tensor, z: torch.Tensor) -> None:
-    """Record min ||z + g * branch|| / ||z|| over tokens, and the mixer's own stats."""
+    """Record min ||z + gamma * branch|| / ||z|| over tokens, and the mixer's own stats."""
     ratio = (_up(u).norm(dim=-1) / _up(z).norm(dim=-1).clamp_min(1e-12)).min().item()
     p = rec.get("pass", 0)
     rec.setdefault("near_zero", []).append(
@@ -170,17 +181,22 @@ def reinit_out_proj(blocks: Sequence[nn.Module], suffixes: Sequence[str], std: f
 class LoopCore(nn.Module):
     """C24's middle blocks run as small post-RMSNorm steps, with tied scalars and a bridge.
 
-    core_out_suffixes: parameter-name suffixes of the core blocks' output projections, which
-    are re-initialised at core_out_std (C's names are in config.C_CORE_OUT_SUFFIXES). The
-    call fails if a block has none of them, so a misnamed projection cannot slip through.
+    branch_norm: RMS-normalise each branch output before its step (kit v1.2 default), which
+    makes every step exactly gamma; False gives the v1.1 loop.
+    init_lambda: None (default) sets lambda = config.ANCHOR / init_gamma, so the anchor
+    gamma_m * lambda * e starts at the paper's 0.05 whatever gamma is.
+    core_out_suffixes / core_out_std: if core_out_std is a number, parameters whose names end
+    in one of the suffixes are redrawn from N(0, core_out_std^2) (C's names are in
+    config.C_CORE_OUT_SUFFIXES). The call fails if a block has none of them, so a misnamed
+    projection cannot slip through. core_out_std=None keeps the blocks' own initialisation.
     """
 
     def __init__(self, blocks: Sequence[nn.Module], d: int, *, bridge: bool = True,
                  bridge_block: int = C.BRIDGE_BLOCK, init_gamma: float = C.INIT_GAMMA,
-                 init_lambda: float = C.INIT_LAMBDA,
+                 init_lambda: Optional[float] = None, branch_norm: bool = C.BRANCH_NORM,
                  prenorm_names: Sequence[str] = ("norm1", "norm2"),
                  core_out_suffixes: Optional[Sequence[str]] = C.REF_CORE_OUT_SUFFIXES,
-                 core_out_std: float = C.CORE_OUT_STD, reinit_seed: int = 0):
+                 core_out_std: Optional[float] = None, reinit_seed: int = 0):
         super().__init__()
         self.blocks = nn.ModuleList(blocks)
         self.stripped_params = 0
@@ -192,10 +208,15 @@ class LoopCore(nn.Module):
                 if isinstance(mod, nn.Module) and not isinstance(mod, nn.Identity):
                     self.stripped_params += sum(p.numel() for p in mod.parameters())
                     setattr(blk, name, nn.Identity())   # unused params would break DDP
+        self.branch_norm = bool(branch_norm)
+        if core_out_std is not None and not core_out_suffixes:
+            raise ValueError("core_out_std needs core_out_suffixes to find the output projections")
         self.reinit_params: List[str] = (
             reinit_out_proj(self.blocks, core_out_suffixes, core_out_std, reinit_seed)
-            if core_out_suffixes else [])
+            if core_out_std is not None else [])
         n = len(self.blocks)
+        if init_lambda is None:                  # keep the anchor gamma_m * lambda at config.ANCHOR
+            init_lambda = C.ANCHOR / init_gamma
         self.g_a_raw = nn.Parameter(torch.full((n,), inv_softplus(init_gamma)))
         self.g_m_raw = nn.Parameter(torch.full((n,), inv_softplus(init_gamma)))
         self.lam_raw = nn.Parameter(torch.full((n,), inv_softplus(init_lambda)))
@@ -220,11 +241,15 @@ class LoopCore(nn.Module):
         for j, blk in enumerate(self.blocks):
             st = None if states is None else states[j]
             m, st = blk.mixer(z, st)
+            if self.branch_norm:
+                m = rms(m, C.BRANCH_RMS_EPS)
             u = z + ga[j].to(z.dtype) * m
             if rec is not None:
                 _note(rec, blk, j, "mixer", u, z)
             z = rms(u)
             f = blk.ffn(z)
+            if self.branch_norm:
+                f = rms(f, C.BRANCH_RMS_EPS)
             u = z + gm[j].to(z.dtype) * (f + lam[j].to(z.dtype) * e)
             if rec is not None:
                 _note(rec, blk, j, "ffn", u, z)
@@ -248,14 +273,19 @@ def _require_state(st: Any, where: str) -> Any:
 
 
 class LoopedLM(nn.Module):
-    """Prelude (pre-norm, once) -> LoopCore x R -> coda (pre-norm, once) -> tied readout.
+    """Prelude (pre-norm, once) -> LoopCore x R -> exit scale -> coda (pre-norm, once) -> readout.
 
     readout_scale multiplies the logits; C's width-muP readout is 1 / width_mult = 384 / d.
+    exit_scale: the loop output (unit RMS) is multiplied by a learnable scale that starts here
+    (rho in kit v1.2) before it enters the coda, so the coda sees C24's residual scale. It is
+    stored as exit_log_scale and exists only when there is a coda: with none, the final RMS
+    norm would make it a no-op.
     """
 
     def __init__(self, embed: nn.Embedding, prelude: Sequence[nn.Module],
                  core_blocks: Sequence[nn.Module], coda: Sequence[nn.Module],
-                 final_norm: nn.Module, d: int, readout_scale: float = 1.0, **core_kw):
+                 final_norm: nn.Module, d: int, readout_scale: float = 1.0,
+                 exit_scale: Optional[float] = None, **core_kw):
         super().__init__()
         self.embed = embed
         self.prelude = nn.ModuleList(prelude)
@@ -263,6 +293,17 @@ class LoopedLM(nn.Module):
         self.coda = nn.ModuleList(coda)
         self.final_norm = final_norm
         self.readout_scale = float(readout_scale)
+        if exit_scale is not None and len(self.coda) > 0:
+            if not (exit_scale > 0 and math.isfinite(exit_scale)):
+                raise ValueError(f"exit_scale must be a positive finite number, got {exit_scale}")
+            self.exit_log_scale = nn.Parameter(torch.tensor(math.log(exit_scale)))
+        else:
+            self.exit_log_scale = None
+
+    def exit(self, s: torch.Tensor) -> torch.Tensor:
+        if self.exit_log_scale is None:
+            return s
+        return s * self.exit_log_scale.exp().to(s.dtype)
 
     def readout(self, h: torch.Tensor) -> torch.Tensor:
         logits = F.linear(h, self.embed.weight)
@@ -305,6 +346,7 @@ class LoopedLM(nn.Module):
                 s, _ = self.core.one_pass(s, e, Q=Q)
                 if trace is not None:
                     trace.append(_pass_stats(r + 1, prev, s))
+        s = self.exit(s)
         for blk in self.coda:
             s, _ = blk(s)
         return self.readout(self.final_norm(s))
@@ -332,6 +374,7 @@ class LoopedLM(nn.Module):
             s, sts = self.core.one_pass(s, e, states=cache["core"][r], Q=Q)
             cache["core"][r] = [_require_state(st, f"core block {j} (pass {r + 1})")
                                 for j, st in enumerate(sts)]
+        s = self.exit(s)
         for i, blk in enumerate(self.coda):
             s, st = blk(s, cache["coda"][i])
             cache["coda"][i] = _require_state(st, f"coda block {i}")

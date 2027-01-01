@@ -1,0 +1,52 @@
+E1. Decision 2b: saturation of beta = 2*sigmoid and the minimum of gamma*(1 - beta)
+   torch.float32   smallest logit with sigmoid == 1.0: 16.64
+   torch.bfloat16  smallest logit with sigmoid == 1.0: 6.25
+   torch.float32   grid to gamma = 1, beta = 2: min gamma*(1-beta) -1.000000, count < -1: 0; min gamma - gamma*beta -1.000000, count < -1: 0
+   torch.bfloat16  grid to gamma = 1, beta = 2: min gamma*(1-beta) -1.000000, count < -1: 0; min gamma - gamma*beta -1.000000, count < -1: 0
+   2e6 random fp32 draws: min gamma*(1-beta) = -1.000000
+
+E2. Decision 1: a Gaussian model of the pre-cap window outputs (the team's quantiles)
+   sigma fitted to |x| quantiles: 1.572; P(|x| > 2) model 0.203 (team 0.200); P(||v|| > 2) model 0.656 (team 0.673)
+   legacy 3-vector cap (bound 2): output RMS / input RMS 0.592
+   elementwise bound  1.155: relative RMS difference from the legacy cap 0.244
+   elementwise bound    1.5: relative RMS difference from the legacy cap 0.190
+   elementwise bound    2.0: relative RMS difference from the legacy cap 0.256
+   elementwise bound    3.0: relative RMS difference from the legacy cap 0.427
+   elementwise bound   24.0: relative RMS difference from the legacy cap 0.740
+   elementwise bound   none: relative RMS difference from the legacy cap 0.748
+
+E3. Decision 3: step-0 per-pass growth factor of a 2^-8 perturbation (8 passes, 4 probes), by gamma
+   gamma 0.05: tiny S3 twin (seeds 1-3) 0.912, 0.909, 0.904 | L12 shape (seeds 1-2) 0.906, 0.907
+   gamma 0.10: tiny S3 twin (seeds 1-3) 1.025, 1.025, 1.015 | L12 shape (seeds 1-2) 1.016, 1.017
+   gamma 0.15: tiny S3 twin (seeds 1-3) 1.142, 1.134, 1.123 | L12 shape (seeds 1-2) 1.121, 1.123
+   gamma 0.20: tiny S3 twin (seeds 1-3) 1.270, 1.243, 1.245 | L12 shape (seeds 1-2) 1.228, 1.233
+   v1.1 (no branch norm, gamma 0.2, projections 0.02): tiny 0.819, 0.816, 0.817
+
+E4. Decision 3: Adam's first-step loss decrease (lr x L1 norm of the gradient) of each part, relative to
+    the same blocks in C24; L12 shape, reference blocks, C-like init, loop trained with r_pre = 2; seeds 1-2
+   v1.1                             prelude 0.160-0.167  core 0.020-0.021  coda 0.119-0.120
+   v1.2, gamma 0.1                  prelude 0.202-0.214  core 0.497-0.513  coda 1.044-1.045
+   v1.2, gamma 0.2                  prelude 0.198-0.215  core 1.006-1.065  coda 1.033-1.052
+   v1.2, gamma 0.1, no exit scale   prelude 0.155-0.162  core 0.371-0.385  coda 0.119-0.120
+
+E5. Decision 3: scale every core output projection by 7 and compare logits at R = 4 (L12 shape, seed 1)
+   v1.2 (branch norm)   max |logit change| 6.95e-09 (max |logit| 1.39)
+   v1.1                 max |logit change| 3.75e-01 (max |logit| 2.09)
+
+E6. Decision 3: S3 demo (T = 12, d = 64, reference blocks, C-like init, AdamW 3e-3, batch 32)
+    accuracy at R = 4 on 512 held-out sequences; final accuracy by R; for the plain twin R does not apply
+   c_loop_r25_confirm_a.json    N0.1           seed 3  steps  2400  acc@R4: 1000 0.999  end 1.000  first >= 0.97 at step 850  by R 2:1.000 4:1.000 8:1.000 12:0.998
+   c_loop_r25_confirm_a.json    plain          seed 3  steps  2400  acc@R4: 1000 0.991  end 0.999  first >= 0.97 at step 650
+   c_loop_r25_confirm_b.json    N0.1           seed 4  steps  2400  acc@R4: 1000 0.997  end 1.000  first >= 0.97 at step 600  by R 2:1.000 4:1.000 8:1.000 12:1.000
+   c_loop_r25_confirm_b.json    N0.2           seed 4  steps  2400  acc@R4: 1000 0.984  end 1.000  first >= 0.97 at step 1000  by R 2:0.998 4:1.000 8:0.998 12:0.996
+   c_loop_r25_confirm_c.json    N0.05          seed 3  steps  2400  acc@R4: 1000 0.734  end 0.999  first >= 0.97 at step 1550  by R 2:0.981 4:0.999 8:0.999 12:0.999
+   c_loop_r25_demo_a.json       plain          seed 1  steps  1000  acc@R4: 1000 0.993  end 0.993  first >= 0.97 at step 1000
+   c_loop_r25_demo_a.json       v1.1           seed 1  steps  1000  acc@R4: 1000 0.409  end 0.409  first >= 0.97 at step never  by R 2:0.410 4:0.409 8:0.402 12:0.402
+   c_loop_r25_demo_a.json       A              seed 1  steps  1000  acc@R4: 1000 0.237  end 0.237  first >= 0.97 at step never  by R 2:0.237 4:0.237 8:0.237 12:0.237
+   c_loop_r25_demo_b.json       v1.2           seed 1  steps  1000  acc@R4: 1000 0.227  end 0.227  first >= 0.97 at step never  by R 2:0.227 4:0.227 8:0.227 12:0.227
+   c_loop_r25_demo_b.json       v1.2-fixedR2   seed 1  steps  1000  acc@R4: 1000 0.236  end 0.236  first >= 0.97 at step never  by R 2:0.236 4:0.236 8:0.236 12:0.236
+   c_loop_r25_demo_c.json       N0.2           seed 1  steps  1000  acc@R4: 1000 0.476  end 0.476  first >= 0.97 at step never  by R 2:0.482 4:0.476 8:0.462 12:0.446
+   c_loop_r25_demo_c.json       N0.2-fixedR2   seed 1  steps  1000  acc@R4: 1000 0.248  end 0.248  first >= 0.97 at step never  by R 2:0.999 4:0.248 8:0.237 12:0.239
+   c_loop_r25_demo_d.json       N0.2           seed 2  steps  1000  acc@R4: 1000 0.464  end 0.464  first >= 0.97 at step never  by R 2:0.476 4:0.464 8:0.438 12:0.424
+   c_loop_r25_demo_d.json       plain          seed 2  steps  1000  acc@R4: 1000 0.969  end 0.969  first >= 0.97 at step never
+   c_loop_r25_demo_d.json       N0.1           seed 2  steps  1000  acc@R4: 1000 0.751  end 0.751  first >= 0.97 at step never  by R 2:0.610 4:0.751 8:0.812 12:0.719

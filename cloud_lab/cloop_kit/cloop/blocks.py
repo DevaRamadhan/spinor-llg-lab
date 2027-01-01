@@ -23,6 +23,8 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from . import config as C
+
 from .loop import FRESH, inv_softplus, rms
 
 
@@ -60,6 +62,16 @@ def dp2_eigenvalue(gamma: float, beta: float, ordering: str = "gated_deltanet") 
     if ordering == "spinor_exact":
         return gamma - beta
     raise ValueError(f"unknown ordering {ordering!r}")
+
+
+def expansive(gamma: float, beta: float, ordering: str = "gated_deltanet") -> bool:
+    """True only if a DP2 factor is strictly expansive along its key: eigenvalue < -1.
+
+    Exactly -1 (gamma = 1 and beta = 2, which fp32 reaches once the beta logit is about 16.6)
+    is a norm-preserving reflection, the way a DP2 head holds S3 state over long sequences.
+    With the Gated DeltaNet order, gamma (1 - beta) never goes below -1 in fp32 or bf16, so a
+    positive count means a kernel still uses another order or lets beta exceed 2."""
+    return dp2_eigenvalue(gamma, beta, ordering) < C.EXPANSIVE_EIG
 
 
 class ReferenceDP2(nn.Module):
@@ -140,13 +152,15 @@ class ReferenceWindow(nn.Module):
     The query at position t sees keys at positions t-W+1..t. Queries and keys are
     L2-normalised; logits are tau_h * cos(q, k) with tau_h = min(softplus(raw_h), tau_max),
     raw initialised so tau spans tau_range across heads. A learnable per-head sink logit
-    joins the softmax with a zero value. The output gets an elementwise soft cap
-    out_cap * tanh(y / out_cap) (None turns it off). State: the last W keys and values.
+    joins the softmax with a zero value. The attention output gets an elementwise soft cap
+    out_cap * tanh(a / out_cap) before the output projection, as C's window does with its
+    spatial_bound (kit v1.2: out_cap = config.WINDOW_CAP = 2.0; None turns it off).
+    State: the last W keys and values.
     """
 
     def __init__(self, d: int, n_q_heads: int, n_kv_heads: int, d_head: int, window: int,
                  tau_range: Tuple[float, float] = (6.0, 14.0), tau_max: float = 30.0,
-                 rope_base: float = 10000.0, out_cap: Optional[float] = 24.0):
+                 rope_base: float = 10000.0, out_cap: Optional[float] = C.WINDOW_CAP):
         super().__init__()
         if n_q_heads % n_kv_heads:
             raise ValueError("n_q_heads must be a multiple of n_kv_heads")
@@ -192,10 +206,13 @@ class ReferenceWindow(nn.Module):
         keep = kpos > pos0 + T - 1 - W
         new_state = {"k": K[:, keep], "v": V[:, keep], "kpos": kpos[keep], "pos": pos0 + T}
         self.last_stats = {"window_max_logit": float(scores.detach().max())}
-        y = self.o(out)
-        if self.out_cap is not None:
-            y = self.out_cap * torch.tanh(y / self.out_cap)
-        return y, new_state
+        return self.o(self.cap(out)), new_state
+
+    def cap(self, a: torch.Tensor) -> torch.Tensor:
+        """Elementwise soft cap on the pre-projection attention output."""
+        if self.out_cap is None:
+            return a
+        return self.out_cap * torch.tanh(a / self.out_cap)
 
 
 class PreNormBlock(nn.Module):

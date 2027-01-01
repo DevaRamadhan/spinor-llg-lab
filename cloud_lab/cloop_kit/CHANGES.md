@@ -1,3 +1,169 @@
+# C-Loop kit v1.2: changes after the Stage 0 / 0b report
+
+This answers the three decisions in the Stage 0 / 0b report. The checks behind each answer are in `results/c_loop_r25_checks.txt` and the S₃ demo files. The whole suite passes on CPU (the count is in README.md). None of it has run on C's real blocks or a GPU yet. Stage 0c, below, does that before Stage 1.
+
+## Two errors of mine
+
+1. **The window cap.** In Round 24 I locked 24·tanh(x/24) because the report said C's cap was 24. It is actually 2.0 (`spatial_bound`, inherited from Spinor's glial field). A bound of 24 does almost nothing at these activations: zero-shot, 24·tanh costs +0.0471 BPB and no cap costs +0.0481. So v1.1 had removed the cap in effect. Decision 1 fixes this.
+2. **The step-0 scaling.** v1.1 checked that the loop was alive at step 0 (contraction 0.82, Δlogits 0.11 on real C). It never checked how fast the core could learn. Under γ = 0.2, redrawing the core's output projections at std 0.02 made the core's steps 0.003–0.018 of the unit state (your L12 numbers: mixer 0.0032, FFN 0.0178). With a scale-free optimizer that means learning about 50× slower than the same blocks in C24 (0.020–0.021 of C24's pace at the L12 shape, checks E4), which is A9's collapse. My first v1.2 draft used a fixed gain of 1/ρ. It roughly matched C24's step-0 learning speed (0.78 for the core), then diverged in training. The design in decision 3 replaces it.
+
+## Decision 1: window cap → (b) 2·tanh(x/2), elementwise
+
+- **The bound.** 2.0 is C's validated constant, and zero-shot it costs +0.0073 BPB against +0.0471 for 24·tanh(x/24). Keep the elementwise form: it has no d % 3 requirement, so L16 and L24 can still be built.
+- **Why elementwise and not the 3-vector cap.** The elementwise cap equals C's 3-vector cap on axis-aligned triples (`test_elementwise_cap_matches_the_legacy_cap_on_axis_aligned_triples`). It differs only on mixed triples, which is where the remaining +0.007 comes from.
+- **The bound is not tuned.** A Gaussian model fitted to your pre-cap quantiles (σ = 1.572; it predicts P(|x| > 2) = 0.203 against your 0.200, and P(‖v‖ > 2) = 0.656 against your 0.673) puts an elementwise bound of 1.5 closest to the legacy cap: relative RMS difference 0.190, against 0.256 at 2.0 and 0.740 at 24. But 1.5 would be a fitted number. 2.0 is the constant C was trained with (checks E2).
+- **Check 3.** The cap swap failed Check 3's ≤ 0.003 zero-shot bar (0.0073) and is accepted anyway. That bar asks whether old C numbers stay comparable. Fairness does not rest on it, because C24 and every loop arm are retrained with the same cap. Record the check as failed and accepted, with this reason.
+- In the kit, `ReferenceWindow` caps with `C.WINDOW_CAP` = 2.0 before the output projection (`test_window_cap_is_elementwise_before_the_output_projection`).
+
+## Decision 2: S₃ → (a) confirm at 2,400 steps; (b) strict `< −1`
+
+**(a)** Check 4 passes if the 8-seed mean L128 accuracy on A2 (unmodified Hardened C, seeds 42–49) is at least 90%. It passes with a note between 75% and 90%, and below 75% you stop and report. From the report:
+
+- The 2,400-step budget is frozen as `TINY_S3_STEPS` for both twins.
+- G4 uses fresh seeds 50–57 (`TINY_SEEDS`), none of them used in any Stage 0 or 0b pilot. The gate scorer now reads only those seeds (`test_g4_ignores_pilot_seeds`).
+- The S₃ training-range key is L32 (`TINY_IN_RANGE["s3"] = (32,)`).
+- Both twins use A2's configuration, which is C's own. A5's linear v is a variant of C and stays out of the gate.
+
+**(b)** The check is strict: `gamma * (1 - beta) < -1.0`, computed in fp32 (`blocks.expansive`).
+
+- **Why −1.0 is not expansive.** In fp32, sigmoid returns exactly 1.0 from logit 16.64 upwards (bf16: 6.25). So β = 2σ reaches exactly 2, and γ(1 − β) reaches exactly −γ ≥ −1. The value −1 is a norm-preserving reflection, which is the mechanism S₃ uses, not expansion.
+- **Verified (checks E1).** Near (γ, β) = (1, 2), the minimum of γ(1 − β) is exactly −1.0 in both fp32 and bf16, with no value below it; γ − γβ never goes below it either. Over 2 × 10⁶ random fp32 draws (logits with SD 6, so many saturate), the minimum is exactly −1.0 and no draw goes below it.
+- **What each check catches.** `≤ −1` counts your 34,990 saturated reflections, which are legitimate. `< −1` can fire only from a real bug, such as the old update order or β > 2 (`test_strict_expansive_check`).
+- **Plan change.** Stage 0's kernel check changes from "≤ −1 count must be 0" to "< −1 count must be 0".
+
+## Decision 3: the tiny loop twin → normalise the branches, set γ at the edge of chaos, rescale on exit
+
+### What went wrong
+
+The paper's core takes post-RMSNorm steps of size γ on the unit sphere. That presumes each branch writes an output at the unit state's scale. C's blocks are initialised for a pre-norm residual of RMS 0.02–0.3, so their raw outputs are about 0.003–0.02. Under γ = 0.2 the core's steps were 0.003–0.018 of the state. Adam and Muon move each weight by about the learning rate whatever the gradient's size, so the function moves in proportion to that multiplier.
+
+The kit reproduces your numbers:
+
+- **A9 on the tiny twins.** Block gradients come out 231–265× smaller than the plain twin's, and the embedding takes 99.995% of the gradient norm.
+- **At the L12 shape.** v1.1's core learns at 0.020–0.021 of C24's pace on Adam's first step, the coda at 0.12 and the prelude at 0.16 (checks E4).
+
+### What I tried and rejected: fixed gains
+
+Both of your suggestions for (a), a larger `core_out_std` and separate `init_gamma_a` / `init_gamma_m`, are fixed gains on the branch. I tested the strongest version of each:
+
+- **B:** gain 1/ρ with the output projections at 0.004ρ. Its step-0 forward pass is identical to v1.1's, and its core learns at C24's pace on step 0 (0.78 overall; output projections 1.22).
+- **A:** gain 1/ρ with C's own initialisation.
+
+Both diverged in training. On the S₃ demo (T = 12, d = 64, 1,000 steps), B stuck at 23–24% accuracy at every R, with random depth and with R fixed at 2, and A stuck at 24%.
+
+B's trace over its first 200 steps shows why:
+
+- The output projections' RMS grows from 1.1e-4 to 2.45e-2 (220×).
+- Each mixer sub-block's step grows from 0.002 to 16.9 times the unit state.
+- The cosine between the loop output and the anchor falls from 1.0 to about −0.2.
+- The gradient norm is NaN by step 200.
+
+In pre-norm C24 the effective gain on a branch is 1/‖x‖, which falls as the residual grows, so it limits itself. A fixed gain on a unit-sphere state has no such brake.
+
+### The v1.2 loop
+
+```
+z ← RMS(z + γ_a · RMS(mixer(z)))
+z ← RMS(z + γ_m · (RMS(ffn(z)) + λ·e))
+```
+
+- **Branch normalisation (`BRANCH_NORM`).** Each step is exactly γ whatever the scale of the block's weights (`test_each_core_step_is_gamma`). Scaling every core output projection by 7 leaves the forward pass unchanged: the logits move 7e-9, against 0.375 in v1.1 (checks E5; `test_branch_norm_makes_the_core_blind_to_its_output_projections_scale`). The step stays bounded as the optimizer grows the projections, and the effective learning rate of a projection falls as 1/‖W‖, the same self-limiting behaviour as pre-norm. The branch RMS uses its own ε (1e-12 in fp32). The shared 1e-6 would shrink a branch of RMS 0.003, C24's mixer at init, by 4%.
+- **C24's initialisation for every block, the core included.** No redraw. The tiny twins share every weight at step 0 (`test_tiny_twins_share_every_weight`, `test_every_block_keeps_c24s_initialisation`).
+- **γ by a step-0 rule (`models.choose_gamma`).** With normalised branches, γ alone sets how strongly one pass stretches a small perturbation of the state. The rule takes the value from the ladder {0.2, 0.1, 0.05} (the paper's 0.2, halved) whose step-0 growth factor per pass is closest to 1 on a log scale: the edge of chaos. It is measured once on the arm's real blocks and calibration batch, then frozen. On the reference blocks with C-like init the growth factors are:
+
+  | γ | 0.05 | 0.10 | 0.15 | 0.20 | v1.1 |
+  |---|---|---|---|---|---|
+  | tiny S₃ twin (3 seeds) | 0.904–0.912 | 1.015–1.025 | 1.123–1.142 | 1.243–1.270 | 0.816–0.819 |
+  | L12 shape (2 seeds) | 0.906–0.907 | 1.016–1.017 | 1.121–1.123 | 1.228–1.233 | |
+
+  (Checks E3: 8 passes, 4 probes, 768 tokens for the tiny twin and 256 at the L12 shape. On the test suite's toy shape, with 8-channel heads and a 40-token vocabulary, the curve is steeper (0.946 / 1.098 / 1.44), and the rule picks 0.05 there on some seeds. That is why Stage 0c measures it on C's real blocks.)
+
+  Both shapes pick 0.1, which is now the default (`INIT_GAMMA`).
+- **λ follows γ.** λ = `ANCHOR` / γ keeps the anchor γ_m·λ·e at the paper's 0.05 (`test_lambda_follows_gamma_so_the_anchor_stays_at_the_papers_value`).
+- **Exit scale.** When an arm has a coda, the loop output is multiplied by a learnable scale that starts at ρ, the RMS of C24's residual where the core ends, measured on the seed's first training batch (`test_exit_scale_hands_the_coda_c24s_scale`). L-param now has 24d + 13 parameters more than C24, against 24d + 12 in v1.1.
+
+**Why γ's verdict reversed from v1.1.** In v1.1 I picked 0.20 over 0.10 because 0.20 settled faster. That was in the old regime, where γ multiplied raw branch outputs of about 0.003–0.02 and the real steps were 0.003–0.018. Now γ is the step itself, and 0.2 makes the map chaotic.
+
+**The cost, and why it is worth paying.** At γ = 0.1 the core learns at about half of C24's pace on the first step: 0.50–0.51 at the L12 shape (checks E4), and 0.48–0.50 for the output projections at the test shape. At γ = 0.2 it is 1.01–1.07. Even so, γ = 0.1 solves S₃ sooner. With random depth, γ = 0.2 sits on a 43–48% plateau for hundreds of steps. Seeds 1 and 2 were still on it at step 1,000, and seed 4 first reached 97% at step 1,000. γ = 0.1 has no plateau: it first reached 97% at steps 600 and 850 (seeds 4 and 3). γ is learnable, so training can raise it.
+
+**How the rule was chosen.** I first ran the paper's γ = 0.2 with normalised branches, and after 1,000 steps it was stuck at 46–48% with random depth. I then measured the growth factors and adopted the edge-of-chaos rule. At that point γ = 0.1 had also done better on one seed. Because the rule came after the demo, I confirmed it on fresh seeds at the full 2,400-step budget (below). Those longer runs also showed that γ = 0.2 is slow rather than stuck. Stage 0c re-runs the rule on C's real blocks rather than trusting my number.
+
+### Answers to your questions
+
+- **(a)** Neither a larger `core_out_std` nor split γ_a / γ_m: both are fixed gains, and fixed gains diverge. Normalise the branch outputs, keep C24's initialisation, and set γ by the step-0 rule.
+- **(b)** Yes, rescale on exit. Without the exit scale the coda learns at 0.12 of C24's pace at the L12 shape and the core at 0.37–0.39; with it, the coda is at 1.04 and the core at 0.50–0.51 (checks E4). Your own number was a 4× smaller relative step.
+- **(c)** It was the scale first, then the depth protocol. It was not the anchor, and you do not need a 1-block prelude, a larger std or a smaller λ:
+  - With the scale fixed (γ = 0.2) and R fixed at 2, the loop twin solves S₃: 99.9% at its trained depth after 1,000 steps, as the plain twin does.
+  - With `r_pre ~ U{0..5}` at γ = 0.2, the r_pre passes run under no gradient on a map that stretches perturbations 1.24–1.26× per pass. S₃ then sits on a 43–48% plateau for hundreds of steps before it breaks through (seed 4, near step 1,000).
+  - At the edge of chaos (γ = 0.1) the random-depth loop twin first reaches 97% at step 600–850 on two fresh seeds, which is the plain twin's pace (step 650 on seed 3). It then holds 99.8–100% from R = 2 to R = 12.
+  - The anchor is 0.05 in every arm, including the fixed-depth arm that solves S₃.
+
+### S₃ demo evidence (CPU; T = 12, d = 64, reference blocks, every matrix N(0, 0.02²), AdamW 3e-3, batch 32)
+
+Accuracy at R = 4 after 1,000 steps (the plain twin has no R):
+
+| Arm | Seed 1 | Seed 2 | Accuracy by R at the end |
+|---|---|---|---|
+| plain twin | 0.99 | 0.97 | — |
+| v1.1 | 0.41 | | 0.40–0.41 at every R |
+| v1.2 draft B (gain 1/ρ, projections 0.004ρ) | 0.23 | | 0.227 at every R |
+| A (gain 1/ρ, C's init) | 0.24 | | 0.237 at every R |
+| B, R fixed at 2 | 0.24 | | 0.236 at every R |
+| normalised, γ = 0.2, random depth | 0.48 | 0.46 | R2 0.48, R8 0.46 (seed 1) |
+| normalised, γ = 0.2, R fixed at 2 | 0.25 | | **R2 0.999**, R4 0.25 |
+| normalised, γ = 0.1, random depth | | 0.75 (rising) | R2 0.61, R4 0.75, R8 0.81, R12 0.72 |
+
+**Confirmation at the frozen 2,400-step budget on fresh seeds.** These runs came after the rule was chosen (checks E6):
+
+| Arm | Seed | First step at ≥ 97% (R = 4) | Final accuracy by R (2 / 4 / 8 / 12) |
+|---|---|---|---|
+| plain twin | 3 | 650 | 0.999 (no R) |
+| normalised, γ = 0.1 | 3 | 850 | 1.000 / 1.000 / 1.000 / 0.998 |
+| normalised, γ = 0.1 | 4 | 600 | 1.000 / 1.000 / 1.000 / 1.000 |
+| normalised, γ = 0.2 | 4 | 1,000, after a 43–48% plateau | 0.998 / 1.000 / 0.998 / 0.996 |
+| normalised, γ = 0.05 | 3 | 1,550 | 0.981 / 0.999 / 0.999 / 0.999 |
+
+- At γ = 0.1 the loop twin learns S₃ at the plain twin's pace.
+- It keeps its answer at every depth, including R = 8 and 12, outside the training range of 2–7.
+- γ = 0.2 and γ = 0.05 also get there within 2,400 steps, only later. If C's real blocks make the rule pick 0.05, expect a slower climb, not a failure.
+- This is a CPU toy: T = 12, not your L32, and reference blocks, not C's. Stage 0c repeats the test on C.
+
+## Other Stage 0 numbers carried into the plan
+
+- **`c24_long_steps`.** 30,248 (measured_train_ratio 1.5124 at c24_steps 20,000). Re-measure it in Stage 0c, because v1.2 adds two RMS norms per core sub-block.
+- **Measured C24 non-embedding counts.** L12 23,805,243; L16 23,899,360; L24 23,790,100 (`C24_MEASURED_NON_EMBEDDING`). L-param − C24 is now 24d + 13, because of the exit scale.
+
+## Stage 0c (pre-registered, before Stage 1)
+
+No gate depends on these runs.
+
+1. **Wire in and test.** Wire v1.2 into C's real blocks and rerun the kit's tests on them, as in Check 6.
+2. **γ by the rule.** Run `choose_gamma` at step 0 on C's real blocks with a calibration batch of at least 4,096 tokens (the seed's first training batch):
+   - L-param and L-compute at L12, seed 41;
+   - the tiny loop twin, A2 configuration, seed 42.
+
+   Record every growth factor, then freeze each arm family's pick in `config.py`. I expect 0.1. If real C picks something else, use that value and report it. Do not override it.
+3. **Step-0 checks on real C at the picked γ.**
+   - The loop is alive: max |Δlogits(R8, R4)| > 1e-3, with a pass-step ratio in (0.6, 1.1).
+   - bf16 is finite at R = 8 and R = 16.
+   - The core output projections' first-step gradient L1 is at least 0.3 of the same projections in C24 (v1.1 gave under 0.1).
+   - The coda's input RMS equals ρ.
+4. **Tiny-twin S₃ re-pilot.** This replaces A9. Run the loop twin at the picked γ against the plain twin, A2 configuration, pilot seeds 42–45 (not the G4 seeds), 2,400 steps.
+   - Pass: the loop twin reaches at least 50% at L32 (`TINY_FLOOR`) on at least 3 of 4 seeds, so that G4 can be informative.
+   - Report L128 and L2048 as well.
+   - If it fails, stop and report. Do not tune.
+5. **Throughput.** Re-measure the L12 throughput with v1.2 and recompute `c24_long_steps`.
+6. **Per-block residual growth.** Measure ‖Δx‖ per block in C24 (see the flags).
+
+## Flags
+
+- **The prelude learns at 0.20–0.21 of the pace of C24's first blocks on step 0, at every γ (checks E4).** This comes from the paper's rule that the start state is detached, so the prelude is trained only through the 0.05 anchor. It belongs to the design under test, so the kit keeps it. Keep it in mind when you read a G3 loss.
+- **Your residual growth and branch sizes do not add up.** C24's residual grows from 0.020 (B00) to 0.181 (B04). Adding in quadrature, that is about 0.09 per block. Your reported branch outputs are ‖m‖ = 0.0033 and ‖f‖ = 0.0185, at most about 0.02 per block. Something else writes to the residual, or the branch sizes were measured on other blocks or tokens. Please measure ‖x_out − x_in‖ per block directly. ρ and every relative-step comparison rest on these numbers.
+- **The map is mildly expansive at step 0 at γ = 0.1.** Growth is 1.02 per pass, so bf16 error grows slowly with R at step 0. `test_bf16_forward_tracks_fp32` now compares the loop's bf16 error at R = 4 with C24's own at the same shape. After training, depth robustness is what G2 measures.
+
+
+---
+
 # C-Loop kit v1.1: changes after the Round 24 audit
 
 All eight FIX_BEFORE_RUN findings are fixed in code, each with a test. The five decisions the team asked to lock are set out below, with the numbers behind them. The whole suite passes on CPU (Python 3.13, PyTorch 2.16.0; the count is in README.md). None of it has yet run on C's real blocks, a GPU, bf16 training, Muon or several GPUs.

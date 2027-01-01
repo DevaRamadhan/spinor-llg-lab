@@ -28,7 +28,7 @@ def arm_rows(shapes: Dict[str, tuple] = SHAPES, K: int = C.CORE_BLOCKS,
         rows.append({"shape": name, "d": d, "arm": "C24", "layout": "".join(kinds),
                      "params_M": L * blk / 1e6, "params_frac": 1.0, "train": 1.0,
                      "train_act": 1.0, "decode_R4": 1.0, "decode_R8": 1.0})
-        extras = C.BRIDGE_BLOCK * d + 3 * K - 2 * d * K   # bridge + tied scalars - stripped pre-norm gains
+        extras = C.BRIDGE_BLOCK * d + 3 * K - 2 * d * K + 1   # bridge + tied scalars + exit scale - stripped gains
         for arm, (P, Co) in (("L-param", l_param_sizes(L, K)),
                              ("L-compute", (l_compute_p(L, K, r_pre_max, r_bptt),) * 2)):
             params = (P + K + Co) * blk + extras

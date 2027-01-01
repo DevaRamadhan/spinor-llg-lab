@@ -183,7 +183,7 @@ def run_check1_dp2_kernel(device: torch.device) -> Dict[str, Any]:
         b1 = 2.0 * torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
         b2 = 2.0 * torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
         gam = torch.sigmoid(torch.randn(B, T, Nc, device=device) * 2.0)
-        expansive_cnt = int(((gam * (1.0 - b1)) <= -1.0).sum().item() + ((gam * (1.0 - b2)) <= -1.0).sum().item())
+        expansive_cnt = int(((gam * (1.0 - b1)) < C.EXPANSIVE_EIG).sum().item() + ((gam * (1.0 - b2)) < C.EXPANSIVE_EIG).sum().item())
 
         with torch.no_grad():
             out_eager, M_eager = eager_gdn_dp2_scan(q, k1, v1, b1, k2, v2, b2, gam, dp_steps=2)
@@ -239,14 +239,14 @@ def run_check2_no_grad_memory(device: torch.device, amp_ctx, smoke_test: bool) -
     cfg = dict(HARDENED_C24_SHAPES["L12"])
     if smoke_test and device.type == "cpu":
         cfg.update(n_layers=6, d_model=96, n_heads=4, d_k=16, d_v=24, d_ff_d=128, d_ff_w=160, win_qh=4, win_kvh=2, win_d_hd=16, base_d_model=96)
-    mdl = build_hardened_c_arm("L12", "l_param", seed=43, vocab=(256 if (smoke_test and device.type == "cpu") else 8192), cfg_override=cfg).to(device)
-    set_model_wy_mode(mdl, "wy_train")
-    set_model_track_stats(mdl, False)
     B = 1 if smoke_test else 2
     T = 64 if (smoke_test and device.type == "cpu") else (256 if smoke_test else 1024)
-    V = mdl.embed.num_embeddings
+    V = 256 if (smoke_test and device.type == "cpu") else 8192
     x = torch.randint(0, V, (B, T), device=device)
     y = torch.randint(0, V, (B, T), device=device)
+    mdl = build_hardened_c_arm("L12", "l_param", seed=43, vocab=V, cfg_override=cfg, calib_idx=x, device=device)
+    set_model_wy_mode(mdl, "wy_train")
+    set_model_track_stats(mdl, False)
 
     saved_counts: Dict[str, int] = {}
     peak_mb: Dict[str, float] = {}
@@ -570,13 +570,13 @@ def run_check5_shapes_and_budget() -> Dict[str, Any]:
         L = HARDENED_C24_SHAPES[sh]["n_layers"]
         d = HARDENED_C24_SHAPES[sh]["d_model"]
         c24 = build_hardened_c_arm(sh, "c24", seed=43)
-        lp = build_hardened_c_arm(sh, "l_param", seed=43)
-        lc = build_hardened_c_arm(sh, "l_compute", seed=43)
+        lp = build_hardened_c_arm(sh, "l_param", seed=43, rho=0.25)
+        lc = build_hardened_c_arm(sh, "l_compute", seed=43, rho=0.25)
         ne_c = non_embedding_params(c24)
         ne_lp = non_embedding_params(lp)
         ne_lc = non_embedding_params(lc)
         diff_lp = sum(p.numel() for p in lp.parameters()) - sum(p.numel() for p in c24.parameters())
-        expected_diff = 24 * d + 12
+        expected_diff = 24 * d + 13
         budget_ok = True
         try:
             check_param_budget(c24, C.C24_MEASURED_NON_EMBEDDING["L12"], tol=0.02)
@@ -591,7 +591,7 @@ def run_check5_shapes_and_budget() -> Dict[str, Any]:
             "l_param_non_embed": ne_lp,
             "l_compute_non_embed": ne_lc,
             "l_param_minus_c24": diff_lp,
-            "expected_24d_plus_12": expected_diff,
+            "expected_24d_plus_13": expected_diff,
             "within_2pct_of_23_81M": budget_ok,
             "core_reinit_params": list(lp.core.reinit_params),
             "pass": sh_ok,
@@ -612,11 +612,11 @@ def run_check6_real_c_battery(device: torch.device, amp_ctx, smoke_test: bool) -
         n_layers=6, d_model=96, n_heads=4, d_k=16, d_v=24, d_ff_d=128, d_ff_w=160,
         window_size=512, win_qh=4, win_kvh=2, win_d_hd=16, dp_steps=2, base_d_model=96,
     )
-    lp_s = build_hardened_c_arm("S6", "l_param", seed=43, vocab=256, cfg_override=small_cfg).to(device).eval()
-    set_model_wy_mode(lp_s, "wy_ieee")
-    set_model_track_stats(lp_s, False)
     torch.manual_seed(7)
     x_long = torch.randint(0, 256, (1, 530), device=device)
+    lp_s = build_hardened_c_arm("S6", "l_param", seed=43, vocab=256, cfg_override=small_cfg, calib_idx=x_long[:, :64], device=device).eval()
+    set_model_wy_mode(lp_s, "wy_ieee")
+    set_model_track_stats(lp_s, False)
     decode_errs: Dict[str, float] = {}
     with torch.no_grad(), _ieee_fp32_matmul():
         for R_val in (4, 8):
@@ -633,12 +633,15 @@ def run_check6_real_c_battery(device: torch.device, amp_ctx, smoke_test: bool) -
     del lp_s
 
     # 6b. Step-0 aliveness, router audit, and BF16 R=8/16 stability on L12
-    lp12 = build_hardened_c_arm("L12", "l_param", seed=43).to(device).eval()
-    lc12 = build_hardened_c_arm("L12", "l_compute", seed=43)
+    torch.manual_seed(0)
+    x_probe = torch.randint(0, 8192, (2, 64), device=device)
+    lp12 = build_hardened_c_arm("L12", "l_param", seed=43, calib_idx=x_probe, device=device).eval()
+    lc12 = build_hardened_c_arm("L12", "l_compute", seed=43, calib_idx=x_probe, device=device)
     opt_lp = HardenedCNameRoutedOptimizer(lp12)
     opt_lc = HardenedCNameRoutedOptimizer(lc12)
     router_ok = bool(
         len(opt_lp.route_map) == sum(1 for p in lp12.parameters() if p.requires_grad)
+        and opt_lp.route_map.get("exit_log_scale") == "adam_loop_nodecay"
         and all("gate_proj" not in n and "bridge" not in n for n, _, _ in opt_lp.muon_params)
         and opt_lc.c24_n_layers == 12
         and abs(opt_lc.depth_scale - math.sqrt(4.0 / 12.0)) < 1e-12
@@ -647,10 +650,10 @@ def run_check6_real_c_battery(device: torch.device, amp_ctx, smoke_test: bool) -
 
     set_model_wy_mode(lp12, "wy_ieee")
     set_model_track_stats(lp12, True)
-    torch.manual_seed(0)
-    x_probe = torch.randint(0, 8192, (2, 64), device=device)
     with torch.no_grad():
         tr = diagnostics.pass_trace(lp12, x_probe, 8)
+        steps_t = [t["step"] for t in tr]
+        pass_step_ratio = (steps_t[-1] / steps_t[1]) ** (1.0 / (len(steps_t) - 2))
         ratios = [tr[i]["step"] / tr[i - 1]["step"] for i in range(1, len(tr))]
         ldiff_8_4 = float((lp12(x_probe, R=8) - lp12(x_probe, R=4)).abs().max().item())
         # BF16 R=8 & R=16 numerical stability
@@ -693,12 +696,13 @@ def run_check6_real_c_battery(device: torch.device, amp_ctx, smoke_test: bool) -
         k8_raises = True
 
     decode_ok = all(v <= 1e-3 for v in decode_errs.values())
-    alive_ok = bool(all(0.60 <= r <= 0.95 for r in ratios) and ldiff_8_4 > 1e-3)
+    alive_ok = bool(0.60 < pass_step_ratio < 1.10 and ldiff_8_4 > 1e-3)
     bf16_ok = all(v["all_finite"] for v in bf16_stats.values())
     bpe_ok = bool(all(v <= C.ZS_MAX_TOKENS for v in zs_max_lens.values()) and k8_raises)
     passed = bool(decode_ok and alive_ok and router_ok and bf16_ok and bpe_ok)
     res = {
         "decode_parity_t530": decode_errs,
+        "step0_pass_step_ratio": round(float(pass_step_ratio), 4),
         "step0_contraction_ratios": [round(r, 4) for r in ratios],
         "step0_max_abs_logits_R8_minus_R4": round(ldiff_8_4, 6),
         "router_ok": router_ok,
@@ -707,7 +711,7 @@ def run_check6_real_c_battery(device: torch.device, amp_ctx, smoke_test: bool) -
         "bpe8192_k8_raises_over_512": k8_raises,
         "pass": passed,
     }
-    print(f"  [Check 6] decode_R8={decode_errs['R8_max_diff']:.2e} | contr={ratios[0]:.3f}..{ratios[-1]:.3f} | Δlg={ldiff_8_4:.4f} | router={router_ok} | bf16={bf16_ok} | bpe={bpe_ok} | PASS={passed}", flush=True)
+    print(f"  [Check 6] decode_R8={decode_errs['R8_max_diff']:.2e} | ratio={pass_step_ratio:.4f} | Δlg={ldiff_8_4:.4f} | router={router_ok} | bf16={bf16_ok} | bpe={bpe_ok} | PASS={passed}", flush=True)
     return res
 
 
@@ -728,14 +732,14 @@ def run_check7_throughput(device: torch.device, amp_ctx, scaler, smoke_test: boo
     n_meas = 3 if smoke_test else 12
 
     arm_tok_s: Dict[str, float] = {}
+    xb = torch.randint(0, V, (mb, T), device=device)
+    yb = torch.randint(0, V, (mb, T), device=device)
     for arm in ("c24", "l_param", "l_compute"):
-        mdl = build_hardened_c_arm("L12", arm, seed=43, vocab=V, cfg_override=cfg).to(device)
+        mdl = build_hardened_c_arm("L12", arm, seed=43, vocab=V, cfg_override=cfg, calib_idx=xb, device=device)
         set_model_wy_mode(mdl, "wy_train")
         set_model_track_stats(mdl, False)
         opt = HardenedCNameRoutedOptimizer(mdl, c24_n_layers=cfg["n_layers"])
         sampler = DepthSampler(depth_seed(43))
-        xb = torch.randint(0, V, (mb, T), device=device)
-        yb = torch.randint(0, V, (mb, T), device=device)
 
         mdl.train()
         for step_i in range(n_warm + n_meas):

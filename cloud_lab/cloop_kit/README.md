@@ -1,8 +1,10 @@
-# C-Loop kit (v1.1)
+# C-Loop kit (v1.2)
 
 Code for the **C-Loop test plan: hardened C plus a looped core**. The kit wraps the looped core from Gemini Neon & Korobochka's paper (Theorem 1 and Section 7.3) around C's own blocks. It also supplies the rest of what the plan needs and C's harness lacks: the loop, the depth sampler, the k-hop task, the loss, diagnostics, the gate scorer and the planning table.
 
-**Status.** v1.1 answers the Round 24 audit; `CHANGES.md` lists each finding, its fix and its test, plus the five locked decisions. All 125 tests pass on CPU (Python 3.13, PyTorch 2.16.0) with the reference blocks in `cloop/blocks.py`. Nothing here has run yet with C's real blocks and kernels, on a GPU, in bf16 training, with Muon or across several GPUs. The plan's Stage 0 closes that gap, and `AUDIT.md` lists what to re-check.
+**Status.** v1.2 answers the Stage 0 / 0b report. `CHANGES.md` gives the three decisions (window cap, S₃ check, and the tiny loop twin's collapse) with the checks behind them. The v1.1 audit record follows underneath. All 135 tests pass on CPU (Python 3.13, PyTorch 2.16.0) with the reference blocks in `cloop/blocks.py`. Nothing here has run yet with C's real blocks and kernels, on a GPU, in bf16 training, with Muon or across several GPUs. The plan's Stage 0c closes that gap, and `AUDIT.md` lists what to re-check.
+
+**The v1.2 loop in one line.** The core normalises each branch output before its step, z ← RMS(z + γ·RMS(branch)), so a step is exactly γ whatever the scale of C's weights. Every block keeps C24's initialisation. γ comes from a step-0 edge-of-chaos rule (`models.choose_gamma`; 0.1 at the reference shapes), and λ = 0.05/γ. When there is a coda, the loop output is rescaled to C24's residual RMS before it enters the coda.
 
 ## Files
 
@@ -11,7 +13,7 @@ Code for the **C-Loop test plan: hardened C plus a looped core**. The kit wraps 
 | `cloop/config.py` | Every pre-registered number: protocol, init, seeds, gate bars, diagnostic thresholds | All |
 | `cloop/loop.py` | `rms`, `CycleBridge`, `LoopCore`, `LoopedLM`, `PlainLM`, `FRESH`, `loop_param_names`, `loop_param_lr`, `reference_param_groups` | Loop arms |
 | `cloop/blocks.py` | Reference DP2 (GDN order, C's output path) and window (elementwise cap) mixers, SwiGLU, pre-norm block | Baseline |
-| `cloop/models.py` | Builds C24, L-param, L-compute and the tiny twins from one block stack; `check_param_budget` | Loop arms |
+| `cloop/models.py` | Builds C24, L-param, L-compute and the tiny twins from one block stack; `measure_rho` (exit scale), `step0_growth` and `choose_gamma` (γ rule), `check_param_budget` | Loop arms |
 | `cloop/losses.py` | `lm_loss`: cross-entropy plus 1e-4 z-loss, the same for every arm | Baseline |
 | `cloop/depth.py` | `DepthSampler`: r_pre drawn once per optimizer step, saved in checkpoints, NCCL-safe broadcast | Implementation rule 3 |
 | `cloop/khop.py` | k-hop task: tiny synthetic version, zero-shot code version (512-token guard), scorers | Evaluation |
@@ -24,14 +26,14 @@ Code for the **C-Loop test plan: hardened C plus a looped core**. The kit wraps 
 | `examples/train_step_example.py` | The training-loop changes a loop arm needs, runnable in about a minute | Implementation notes |
 | `examples/results_example.json` | The results format, with made-up numbers | Gates |
 | `tests/` | The plan's five pre-Stage-2 tests, the audit fixes and more | Implementation notes |
-| `CHANGES.md` | v1.0 → v1.1: every audit finding, its fix and test, and the five locked decisions | — |
-| `AUDIT.md` | Checklist for re-auditing v1.1 before anything runs | — |
+| `CHANGES.md` | v1.1 → v1.2: the three Stage 0 / 0b decisions and Stage 0c; then v1.0 → v1.1 | — |
+| `AUDIT.md` | Checklist for re-auditing v1.2 before anything runs | — |
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q tests                  # 125 tests, about 40 s on a laptop CPU
+python -m pytest -q tests                  # 135 tests, 2.5-5 min on a 2-core CPU
 python examples/train_step_example.py      # r_pre per step, resume check, R sweep
 python -m cloop.arm_table                  # the plan's arm and budget tables
 python scripts/score_gates.py examples/results_example.json
@@ -88,19 +90,28 @@ class CBlockAdapter(nn.Module):
 factory = lambda kind, d: CBlockAdapter(make_c_block(kind, d))   # kind is "D" (DP2) or "W" (window)
 spec = RefSpec(vocab=8192, d=480, n_blocks=12)                      # the shape C24 picked
 kw = dict(block_factory=factory, readout_scale=384 / spec.d)       # C's width-muP readout
+calib = first_training_batch(seed=43)                              # the exit scale's rho comes from real data
 c24 = build_plain(spec, seed=43, **kw)
-l_param = build_l_param(spec, seed=43, core_out_suffixes=C.C_CORE_OUT_SUFFIXES, **kw)
-l_compute = build_l_compute(spec, seed=43, core_out_suffixes=C.C_CORE_OUT_SUFFIXES, **kw)
+l_param = build_l_param(spec, seed=43, calib_idx=calib, init_gamma=GAMMA_L_PARAM, **kw)
+l_compute = build_l_compute(spec, seed=43, calib_idx=calib, init_gamma=GAMMA_L_COMPUTE, **kw)
 check_param_budget(c24, C.C24_MEASURED_NON_EMBEDDING["L12"])       # 23.81M; fails past 2%
 ```
 
-If C builds and initialises its stack itself, pass `stack_factory(spec, seed) -> (embed, blocks, final_norm)` in place of `block_factory`. Either way the loop arms need `core_out_suffixes`: the builders refuse custom blocks without it, and `LoopCore` fails if a core block has no matching parameter. The readout scale goes in the kit's readout; if C's own model already applies 1/width_mult, do not apply it twice.
+`GAMMA_L_PARAM` and `GAMMA_L_COMPUTE` are Stage 0c's frozen picks from the step-0 rule (expected 0.1, the default):
+
+```python
+from cloop.models import choose_gamma
+pick, growth = choose_gamma(lambda g: build_l_param(spec, seed=41, calib_idx=calib41, init_gamma=g, **kw),
+                            calib41)            # >= 4,096 tokens; record `growth` for every ladder value
+```
+
+If C builds and initialises its stack itself, pass `stack_factory(spec, seed) -> (embed, blocks, final_norm)` in place of `block_factory`. An arm with a coda (L-param, L-compute) also needs `calib_idx`, the seed's first training batch, or an explicit `rho`; the builders refuse custom blocks without one. `core_out_suffixes` is needed only if you redraw the core's output projections with `core_out_std`, which v1.2 does not do. The readout scale goes in the kit's readout; if C's own model already applies 1/width_mult, do not apply it twice.
 
 C-side requirements that the adapter cannot fix:
 
 - **DP2 kernels in the Gated DeltaNet order** (decay first, then erase and write on the decayed state), in both the WY and streaming kernels. `CHANGES.md` Part 0 gives the formula.
 - **Forward-only kernel under no_grad.** C's WY autograd Function allocates backward workspace even under `torch.no_grad()`. Call the forward-only kernel when `not torch.is_grad_enabled()`: the r_pre passes run there.
-- **Elementwise window cap** 24·tanh(x/24) in place of the 3-vector cap, for every arm and shape.
+- **Elementwise window cap** 2·tanh(x/2) in place of the 3-vector cap, for every arm and shape (the bound is C's `spatial_bound` = 2.0).
 - **FFN widths from C's factory** (about 1.294·d in DP2 blocks, 1.889·d in window blocks), never `RefSpec.hidden()`.
 
 Then run `pytest` with the factory swapped in (tests 1–5 of the plan are in `tests/test_loop.py`). Use a short sequence in fp32 for decode parity, with a gap below 1e-3. If C's mixer normalises its own input internally, the core would normalise twice; check for that.
@@ -120,8 +131,9 @@ Then run `pytest` with the factory swapped in (tests 1–5 of the plan are in `t
 ## Tiny-model probes (gate G4)
 
 - **Pilot first.** Run one seed of the unlooped twin and raise steps or width until it scores at least 50% exact on k = 1–4. Then freeze that budget for both twins and all 8 seeds. In a CPU check with the reference blocks (d = 64, 4 blocks, 1,500 steps, batch 32), the unlooped twin was still at chance. So the default budget is a starting point, not a calibrated one. A probe counts only if the unlooped twin reaches the floor on its training range. The loop twin must also reach the floor there before it can pass.
-- **k-hop:** `scripts/run_tiny_khop.py --arm base|loop --seed 1..8 --out runs/khop_<arm>_s<seed>.json`. To run C's tiny blocks instead of the reference ones, add `--block-factory module:function --core-out-suffixes o_proj.weight,w_down.weight,spatial_out.weight --readout-scale <384/d>`. The reference DP2 is slow because it runs token by token.
-- **S₃:** use Suite 4B's C-S₃ model, with its loop twin built by `build_tiny_twins(spec, seed, block_factory=..., core_out_suffixes=...)`. The twins get identical output-projection draws. Report accuracy at length 128 (the training length, needed to judge whether the probe is informative) and at 2048, in the shape shown in the example file.
+- **Seeds.** G4 reads only `TINY_SEEDS` (50–57). Pilot seeds (42–49) never enter the gate.
+- **k-hop:** `scripts/run_tiny_khop.py --arm base|loop --seed 50..57 --out runs/khop_<arm>_s<seed>.json`. To run C's tiny blocks instead of the reference ones, add `--block-factory module:function --readout-scale <384/d>`. The reference DP2 is slow because it runs token by token.
+- **S₃:** use Suite 4B's C-S₃ model (A2's configuration), with its loop twin built by `build_tiny_twins(spec, seed, block_factory=..., init_gamma=GAMMA_TINY)`, where `GAMMA_TINY` is Stage 0c's pick. The twins share every weight at step 0. Train both for `TINY_S3_STEPS` (2,400). Report accuracy at length 32 (the training range, needed to judge whether the probe is informative), 128 and 2048, in the shape shown in the example file.
 
 ## Zero-shot probe (gate G5)
 

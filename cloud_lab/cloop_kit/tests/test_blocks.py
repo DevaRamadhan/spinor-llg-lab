@@ -1,11 +1,13 @@
-"""Tests for the v1.1 block and loss fixes: DP2 update ordering (Part 0), the elementwise
-window cap (finding 3A), C's DP2 output path (decision 3) and the z-loss (finding 1B/6A)."""
+"""Tests for the block and loss fixes: DP2 update ordering (v1.1 Part 0) and the strict
+expansive check (v1.2), the elementwise window cap at 2.0 before the output projection
+(v1.1 finding 3A, v1.2 decision 1), C's DP2 output path and the z-loss."""
+import math
 import pytest
 import torch
 import torch.nn.functional as F
 
 from cloop import config as C
-from cloop.blocks import ReferenceDP2, ReferenceWindow, dp2_eigenvalue
+from cloop.blocks import ReferenceDP2, ReferenceWindow, dp2_eigenvalue, expansive
 from cloop.losses import lm_loss
 
 
@@ -56,27 +58,59 @@ def test_reference_dp2_output_path_defaults_to_cs():
         ReferenceDP2(d=8, n_heads=2, d_k=4, d_v=4, gate="tanh")
 
 
+def test_strict_expansive_check():
+    assert dp2_eigenvalue(1.0, 2.0) == -1.0 and not expansive(1.0, 2.0)    # exact reflection
+    assert expansive(0.5, 1.9, "spinor_exact")                            # old order: -1.4
+    assert not expansive(0.5, 1.9)
+    f32 = torch.float32
+    one = torch.tensor(1.0, dtype=f32)
+    g = torch.stack([one, torch.nextafter(one, torch.tensor(0.0, dtype=f32))])
+    b = 2 * torch.sigmoid(torch.tensor([16.0, 16.7, 18.0, 30.0], dtype=f32))
+    lam = g[:, None] * (1 - b[None, :])                                   # fp32, as a kernel would
+    assert lam.dtype == f32
+    assert float(lam.min()) >= -1.0 and int((lam == -1.0).sum()) >= 1
+
+
+def _pre_projection(window, x):
+    seen = {}
+    h = window.o.register_forward_pre_hook(lambda mod, args: seen.setdefault("a", args[0]))
+    y, _ = window(x)
+    h.remove()
+    return seen["a"], y
+
+
 @pytest.mark.parametrize("d", [7, 64, 416, 352])       # none of these needs d % 3 == 0
-def test_window_cap_is_elementwise_and_works_for_any_width(d):
+def test_window_cap_is_elementwise_before_the_output_projection(d):
     torch.manual_seed(1)
     capped = ReferenceWindow(d, 2, 1, 8, window=4)
     raw = ReferenceWindow(d, 2, 1, 8, window=4, out_cap=None)
     raw.load_state_dict(capped.state_dict())
+    assert capped.out_cap == C.WINDOW_CAP == 2.0
     with torch.no_grad():
         for m in (capped, raw):
-            m.o.weight.mul_(400.0)                     # push outputs far past the cap
+            m.v.weight.mul_(50.0)                      # push attention outputs past the cap
     x = torch.randn(2, 6, d)
-    y_raw, _ = raw(x)
-    y_cap, _ = capped(x)
-    assert y_raw.abs().max() > 24
-    assert y_cap.abs().max() < 24
-    assert torch.allclose(y_cap, 24.0 * torch.tanh(y_raw / 24.0), atol=1e-12)
+    a_raw, _ = _pre_projection(raw, x)
+    a_cap, y_cap = _pre_projection(capped, x)
+    assert a_raw.abs().max() > 2 and a_cap.abs().max() <= 2.0
+    assert torch.allclose(a_cap, 2.0 * torch.tanh(a_raw / 2.0), atol=1e-12)
+    assert torch.allclose(y_cap, capped.o(a_cap), atol=1e-12)
 
 
-def test_window_cap_is_nearly_the_identity_for_normal_activations():
-    y = torch.linspace(-4, 4, 101)
-    rel = ((24 * torch.tanh(y / 24) - y).abs() / y.abs().clamp(min=1e-9)).max()
-    assert rel < 0.01                                  # under 1% for |y| <= 4 (cap-swap check)
+def _legacy_cap(a, bound=2.0):
+    """C's old 3-vector cap on (d/3, 3) triples, kept only to compare against."""
+    v = a.reshape(*a.shape[:-1], -1, 3)
+    r = v.norm(dim=-1, keepdim=True).clamp_min(1e-12)
+    return (bound * torch.tanh(r / bound) * v / r).reshape(a.shape)
+
+
+def test_elementwise_cap_matches_the_legacy_cap_on_axis_aligned_triples():
+    x = torch.zeros(5, 3)
+    x[:, 0] = torch.tensor([-6.0, -1.0, 0.3, 2.0, 9.0])
+    assert torch.allclose(2.0 * torch.tanh(x / 2.0), _legacy_cap(x), atol=1e-12)
+    iso = torch.full((1, 3), 2.0)                      # equal components: elementwise squeezes less
+    assert (2.0 * torch.tanh(iso / 2.0)).norm() > _legacy_cap(iso).norm()
+    assert math.isclose(float(_legacy_cap(iso).norm()), 2 * math.tanh(math.sqrt(12) / 2), rel_tol=1e-12)
 
 
 def test_lm_loss_is_cross_entropy_plus_z_loss():

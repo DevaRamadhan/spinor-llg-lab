@@ -24,17 +24,17 @@ def sweep(bpb_r4, r8_gap=0.002, r12_gap=0.01, r2_gap=0.02, math_gap=0.010):
 
 
 def jitter(s):
-    """Pair-specific noise, so paired differences are not constant (s = 1..8)."""
+    """Pair-specific noise, so paired differences are not constant."""
     return 0.01 * ((s % 4) - 1.5) / 1.5
 
 
 def tiny_block(base_far, loop_far, far_keys, probe="khop", base_in=0.90, loop_in=0.92):
     in_keys = C.TINY_IN_RANGE[probe]
     base = {str(s): {**{str(k): base_in for k in in_keys},
-                     **{str(k): base_far + 0.01 * (s % 3) for k in far_keys}} for s in range(1, 9)}
+                     **{str(k): base_far + 0.01 * (s % 3) for k in far_keys}} for s in C.TINY_SEEDS}
     loop = {str(s): {str(R): {**{str(k): loop_in for k in in_keys},
                               **{str(k): loop_far + 0.01 * (s % 3) + jitter(s) for k in far_keys}}
-                     for R in C.TINY_R_EVAL} for s in range(1, 9)}
+                     for R in C.TINY_R_EVAL} for s in C.TINY_SEEDS}
     return {"base": base, "loop": loop}
 
 
@@ -216,10 +216,11 @@ def test_g4_middle_band_when_the_gain_is_small():
 def test_g4_fails_closed_when_training_range_accuracies_are_missing():   # finding 7B
     res = passing_results()
     s3 = tiny_block(0.60, 0.50, (C.G4_S3_LEN,), probe="s3")            # loop behind: old kit killed
+    key = str(C.TINY_IN_RANGE["s3"][0])
     for arm in ("base", "loop"):
         for run in s3[arm].values():
             for acc in ([run] if arm == "base" else run.values()):
-                acc.pop("128")
+                acc.pop(key)
     res["tiny"] = {"s3": s3}
     out = decide(res)
     assert out["gates"]["G4"]["verdict"] == "not run" and out["decision"].startswith("INCOMPLETE")
@@ -354,8 +355,22 @@ def test_example_results_file_scores_to_a_final_decision():
     out = decide(res)
     assert out["protocol"]["status"] == "ok", out["protocol"]
     assert not out["decision"].startswith(("INVALID", "INCOMPLETE")), out["decision"]
-    assert "128" in next(iter(res["tiny"]["s3"]["base"].values()))
+    assert str(C.TINY_IN_RANGE["s3"][0]) in next(iter(res["tiny"]["s3"]["base"].values()))
+    assert set(res["tiny"]["s3"]["base"]) == {str(s) for s in C.TINY_SEEDS}
     json.dumps(out, default=str)
+
+
+def test_g4_ignores_pilot_seeds():
+    res = passing_results()
+    blk = tiny_block(0.30, 0.55, C.G4_KHOP_K)
+    pilot = tiny_block(0.30, 0.10, C.G4_KHOP_K)              # loop far behind on pilot seeds
+    for arm in ("base", "loop"):
+        for s in C.S3_PILOT_SEEDS:
+            blk[arm][str(s)] = pilot[arm][str(C.TINY_SEEDS[0])]
+    res["tiny"] = {"khop": blk}
+    g4 = decide(res)["gates"]["G4"]
+    assert g4["verdict"] == "pass"
+    assert all(c["n_pairs"] == len(C.TINY_SEEDS) for c in g4["comparisons"])
 
 
 def test_v111_directional_holm_loss_cannot_relax_bar_for_other_probe():
@@ -367,7 +382,7 @@ def test_v111_directional_holm_loss_cannot_relax_bar_for_other_probe():
     loop_s3 = [b + d for b, d in zip(base_s3, diffs_s3)]
     _, _, p_s3 = paired_t(loop_s3, base_s3)
     assert C.G4_ALPHA / 3.0 < p_s3 < C.G4_ALPHA / 2.0, p_s3
-    for i, sd in enumerate(map(str, range(1, 9))):
+    for i, sd in enumerate(map(str, C.TINY_SEEDS)):
         res["tiny"]["khop"]["loop"][sd]["8"]["6"] = res["tiny"]["khop"]["base"][sd]["6"] - 0.25
         res["tiny"]["khop"]["loop"][sd]["8"]["8"] = res["tiny"]["khop"]["base"][sd]["8"] + (0.001 if i % 2 == 0 else -0.001)
         res["tiny"]["s3"]["base"][sd]["2048"] = base_s3[i]
@@ -398,9 +413,10 @@ def test_v111_selection_seeds_do_not_leak_into_g1_or_g5():
 
 def test_v111_g4_fails_closed_when_fewer_than_8_tiny_seeds():
     res = passing_results()
+    keep = {str(s) for s in C.TINY_SEEDS[:3]}
     for pr in ("khop", "s3"):
         for arm in ("base", "loop"):
-            res["tiny"][pr][arm] = {k: v for k, v in res["tiny"][pr][arm].items() if k in ("1", "2", "3")}
+            res["tiny"][pr][arm] = {k: v for k, v in res["tiny"][pr][arm].items() if k in keep}
     out = decide(res)
     assert out["gates"]["G4"]["verdict"] == "not run"
     assert out["decision"].startswith("INCOMPLETE")

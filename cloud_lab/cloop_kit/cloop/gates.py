@@ -150,12 +150,16 @@ def gate_g3(res: dict) -> dict:
             "mean_math_gap_by_R": by_R}
 
 
+def _tiny_seed_keys() -> List[str]:
+    return [str(s) for s in C.TINY_SEEDS]
+
+
 def _in_range_mean(probe_res: dict, arm: str, probe: str, R: Optional[int] = None,
                    seeds: Optional[Iterable[str]] = None) -> Optional[float]:
-    """Mean accuracy on the training range; None if any planned seed lacks a training-range key (7B)."""
+    """Mean accuracy on the training range over all planned G4 seeds; None if any seed lacks a key (7B)."""
     keys = C.TINY_IN_RANGE.get(probe)
     arm_map = probe_res.get(arm, {})
-    want = list(seeds) if seeds is not None else [str(s) for s in C.TINY_SEEDS]
+    want = list(seeds) if seeds is not None else _tiny_seed_keys()
     if not keys or not want or not all(s in arm_map for s in want):
         return None
     vals = []
@@ -169,8 +173,9 @@ def _in_range_mean(probe_res: dict, arm: str, probe: str, R: Optional[int] = Non
 
 
 def gate_g4(res: dict) -> dict:
+    """Only the pre-registered G4 seeds (config.TINY_SEEDS) count; pilot seeds are ignored."""
     tiny, gate_R = res.get("tiny", {}), C.TINY_R_GATE
-    want_seeds = [str(s) for s in C.TINY_SEEDS]
+    want_seeds = _tiny_seed_keys()
     comps = []
     incomplete_probes = []
     for probe, keys in (("khop", C.G4_KHOP_K), ("s3", (C.G4_S3_LEN,))):
@@ -180,9 +185,8 @@ def gate_g4(res: dict) -> dict:
         base_ir = _in_range_mean(pr, "base", probe, seeds=want_seeds)
         loop_ir = _in_range_mean(pr, "loop", probe, gate_R, seeds=want_seeds)
         for key in keys:
-            seeds = [s for s in want_seeds
-                     if s in pr.get("base", {}) and s in pr.get("loop", {})
-                     and str(key) in pr["base"][s]
+            seeds = [s for s in want_seeds if s in pr.get("base", {})
+                     and s in pr.get("loop", {}) and str(key) in pr["base"][s]
                      and all(str(key) in pr["loop"][s].get(str(R), {}) for R in C.TINY_R_EVAL)]
             if len(seeds) < len(want_seeds):
                 if seeds:
@@ -208,7 +212,7 @@ def gate_g4(res: dict) -> dict:
             note = ("uninformative: the unlooped twin missed the floor on its training range, or "
                     "training-range accuracies are missing; raise the tiny budget and rerun")
         return {"verdict": NOT_RUN, "comparisons": comps, "note": note}
-    # Directional Holm guard (v1.1.1): a probe where the loop LOSES (diff <= 0) gets p_dir = 1.0
+    # Directional Holm guard (v1.1.1/v1.2.1): a probe where the loop loses (diff <= 0) gets p_dir = 1.0
     # so a large loss can never step down the Holm denominator for the remaining probes.
     p_dir = [c["per_R"][gate_R]["paired_p"] if c["per_R"][gate_R]["diff_points"] > 0.0 else 1.0
              for c in usable]

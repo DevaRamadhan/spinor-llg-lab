@@ -1,4 +1,4 @@
-"""Pre-registered settings for the C-Loop test (kit v1.1, after the Round 24 audit).
+"""Pre-registered settings for the C-Loop test (kit v1.2, after the Stage 0 / 0b report).
 
 Every number here comes from the "C-Loop test plan: hardened C plus a looped core" doc.
 Freeze this file before Stage 1 starts: the gate scorer reads these values, and changing
@@ -19,20 +19,45 @@ CORE_BLOCKS = 4          # the core is C24's middle four blocks
 BRIDGE_BLOCK = 32        # channels per block of the cycle bridge Q (rule ii)
 RMS_EPS = 1e-6
 
-# Step-0 scaling (audit finding 1A; Round 24 check A). Small steps as Limit 3 requires:
-# per sublayer about 0.003 (mixer), 0.018 (FFN) and 0.05 (anchor) of the unit-RMS state;
-# the anchor exceeds the content fields 2.35x (Prop. 5); 5.1 passes per e-fold.
-INIT_GAMMA = 0.20        # softplus(raw) at the start, for gamma_a and gamma_m
-INIT_LAMBDA = 0.25       # softplus(raw) at the start, for lambda
-CORE_OUT_STD = 0.02      # core output projections re-initialised at this std (no depth shrink);
-                         # prelude and coda keep C24's own init, identical weights at step 0
+# Step-0 scale (v1.2, Stage 0b finding 3). The paper's core takes post-RMSNorm steps of size
+# gamma on the unit sphere, which presumes branch outputs at the unit state's scale. C's
+# blocks are initialised for a pre-norm residual of RMS ~0.02-0.3, so their raw outputs are
+# ~0.01: with gamma = 0.2 every step was ~0.004 and the core learned 40x slower than the same
+# blocks in C24 (Stage 0b A9: tiny loop twin at chance). v1.2 RMS-normalises each branch
+# output before the step (BRANCH_NORM), so every step is exactly gamma whatever the weights'
+# scale, and keeps C24's own initialisation (no redraw). A fixed gain 1/rho matched step 0
+# but does not self-limit as the optimizer grows the output projections; every fixed-gain
+# variant diverged in the Round 25 demo.
+BRANCH_NORM = True       # z <- RMS(z + gamma * RMS(branch)) in the core
+BRANCH_RMS_EPS = 1e-12   # fp32; RMS_EPS = 1e-6 would shrink a branch of RMS 0.003 (C24's mixer) by 4%
+# gamma (v1.2 step-0 rule, models.choose_gamma): with normalised branches gamma alone sets how
+# strongly the core map stretches a perturbation of its state per pass. Pick, from the ladder
+# below (the paper's 0.2 halved), the value whose step-0 per-pass growth factor is closest to
+# 1 on a log scale: the edge of chaos, measured once at step 0 on the arm's real blocks and
+# calibration batch, then frozen. Reference blocks, C-like init: growth 0.91 / 1.02 / 1.24 at
+# gamma 0.05 / 0.1 / 0.2, at both the tiny-twin and the L12 shape -> 0.1. At gamma 0.2 the
+# map is chaotic at step 0, and with random depth the tiny loop twin sat on a 43-48% S3
+# plateau for hundreds of steps (Round 25 demo); at 0.1 it first reached 97% at step 600-850
+# on two fresh seeds, the plain twin's pace, and held 99.8-100% from R = 2 to R = 12.
+GAMMA_LADDER = (0.2, 0.1, 0.05)
+ANCHOR = 0.05            # gamma_m * lambda at the start: the paper's 0.2 * 0.25
+INIT_GAMMA = 0.1         # the rule's pick at the reference shapes; Stage 0c re-runs it on C
+INIT_LAMBDA = ANCHOR / INIT_GAMMA   # lambda follows gamma so the anchor stays at ANCHOR
+# Exit scale (v1.2): when an arm has a coda, the loop output (unit RMS) is multiplied by a
+# learnable scale that starts at rho = RMS of the unlooped counterpart's residual where the
+# core ends (C24 for L-param), measured once at step 0 on the seed's first training batch,
+# so the coda sees C24's residual scale (Stage 0b: without it the coda's relative steps were
+# 4x smaller than in C24).
+# Output projections by name, for the optional core_out_std redraw (off by default in v1.2)
 REF_CORE_OUT_SUFFIXES = ("mixer.o.weight", "ffn.w2.weight")           # reference blocks
 C_CORE_OUT_SUFFIXES = ("o_proj.weight", "w_down.weight", "spatial_out.weight")  # C's blocks
 Z_LOSS = 1e-4            # z-loss coefficient, every arm (C24, loop arms, tiny twins)
 
 # Optimizer routing for C's NameRoutedMuPHybridMuonAdamW (audit findings 5A, 5B)
 C_ROUTER_BLOCK_PREFIXES = ("blocks.", "prelude.", "coda.", "core.blocks.")
-LOOP_PARAM_NAMES = ("core.g_a_raw", "core.g_m_raw", "core.lam_raw", "core.bridge.A")
+LOOP_PARAM_NAMES = ("core.g_a_raw", "core.g_m_raw", "core.lam_raw", "core.bridge.A",
+                    "exit_log_scale")
+# exit_log_scale exists only when the arm has a coda (the tiny loop twin has none).
 # Loop parameters: Adam, lr = base_lr * ds with ds = sqrt(4 / L_C24) for every arm at a
 # shape, weight decay 0. Shared core weights keep the raw sum of both passes' gradients.
 
@@ -43,7 +68,8 @@ SELECT_SEEDS = (41, 42)          # choose shape and learning rates only
 GATE_SEEDS = (43, 44, 45)        # C24 and L-param seeds the gates read
 L_COMPUTE_SEEDS = (43, 44)       # L-compute runs (audit finding 7D)
 C24_LONG_SEEDS = (43, 44)        # Stage 3 compute control
-TINY_SEEDS = (1, 2, 3, 4, 5, 6, 7, 8)
+TINY_SEEDS = (50, 51, 52, 53, 54, 55, 56, 57)   # G4 seeds: none used in Stage 0 / 0b pilots
+S3_PILOT_SEEDS = (42, 43, 44, 45, 46, 47, 48, 49)   # Stage 0 Check 4 confirmation (A2)
 DATA_ORDER_OFFSET = 15300        # data-order seed = run seed + 15300 (as in 1.5c-R)
 DEPTH_SEED_OFFSET = 777_001      # depth-draw seed = run seed + this; never the data RNG
 
@@ -64,7 +90,8 @@ G4_ALPHA = 0.05          # family-wise, Holm-Bonferroni over the informative com
 G4_KHOP_K = (6, 8)
 G4_S3_LEN = 2048
 TINY_FLOOR = 0.50        # a probe counts only if the twins reach this on the training range
-TINY_IN_RANGE = {"khop": (1, 2, 3, 4), "s3": (128,)}   # keys required in the results (7B)
+TINY_IN_RANGE = {"khop": (1, 2, 3, 4), "s3": (32,)}    # training range; keys required (7B)
+TINY_S3_STEPS = 2400     # frozen S3 budget for both twins (Stage 0b, A2: L128 97.0% unlooped)
 G5_BPB_TOL = 0.01        # L-param(R=4) - C24-long ID BPB must be <= this
 G5_BPB_GAIN = 0.01       # ...and either lower by at least this
 G5_KHOP_POINTS = 5.0     # ...or zero-shot k-hop ahead by this on both seeds
@@ -107,6 +134,14 @@ PROTOCOL_KEYS = ("eval_R", "tail_mode", "val_set", "c24_steps")
 PROTOCOL_KEYS_STAGE3 = ("c24_long_steps", "measured_train_ratio")
 RUN_KEYS = ("tail_mode", "val_set", "steps")  # required on every 24M run (v1.1.1 audit fix)
 
-# Measured on C's real blocks (audit item 9): C24-L12 non-embedding parameters. The 8.27 d^2
-# per-block estimate in arm_table gives 22.87M here (4% low); check_param_budget uses this.
-C24_MEASURED_NON_EMBEDDING = {"L12": 23.81e6}
+# Measured on C's real blocks (Stage 0 Check 5): C24 non-embedding parameters at each shape.
+# The 8.27 d^2 per-block estimate in arm_table is 4% low at L12; check_param_budget uses these.
+C24_MEASURED_NON_EMBEDDING = {"L12": 23_805_243, "L16": 23_899_360, "L24": 23_790_100}
+
+# ---------------------------------------------------------------------------
+# Baseline guards fixed after Stage 0 / 0b (apply to C24 and every arm)
+# ---------------------------------------------------------------------------
+WINDOW_CAP = 2.0         # elementwise 2 tanh(x / 2) on the window's pre-projection features
+                         # (C's spatial_bound was 2.0; the 3-vector form needed d % 3 == 0)
+EXPANSIVE_EIG = -1.0     # a DP2 step is expansive only if gamma (1 - beta) < -1 strictly;
+                         # exactly -1 (gamma = 1, beta = 2 in fp32) is a norm-preserving reflection

@@ -3,22 +3,26 @@ Hardened C + C-Loop Unified Architecture, Iso-Param Shapes & Optimizer Router
 =============================================================================
 
 Wires C's real `FlatGDN-DP2` and `BandedSinkSharedKVWindow` blocks into `cloud_lab/cloop_kit`
-(v1.1.1) with ALL Round-24 audit fixes and locked decisions applied:
+(v1.2.1) with ALL Round-24 & Round-25 Stage 0 / 0b locked decisions applied:
 
   1. Decay-first `gated_deltanet` DP2 kernels (`triton_wy_gated_deltanet.py`):
-     - Non-expansive eigenvalue `gamma * (1 - beta) in (-1, 1)` (0% expansive steps),
+     - Strict non-expansive check `gamma * (1 - beta) < C.EXPANSIVE_EIG` (`< -1.0` in fp32),
      - Automatic forward-only Triton prefill dispatch under `torch.no_grad()` (`r_pre` passes),
-     - Keeps C's exact `o_proj(mem * sigmoid(o_gate))` output path (Decision 3).
-  2. Elementwise `24 * tanh(x / 24)` window output cap (Decision 2):
-     - Removes legacy `d % 3 == 0` Spinor reshape so `L12 (480)`, `L16 (416)`, and `L24 (352)`
+     - Keeps C's exact `o_proj(mem * sigmoid(o_gate))` output path (Round 24 Decision 3).
+  2. Elementwise `2 * tanh(x / 2)` window output cap (`C.WINDOW_CAP = 2.0`, Round 25 Decision 1):
+     - Matches legacy C's `spatial_bound = 2.0` applied on `alpha_short * short + alpha_win * spatial_out(ctx)`,
+       while removing the legacy `d % 3 == 0` Spinor reshape so `L12 (480)`, `L16 (416)`, and `L24 (352)`
        all build cleanly and match `23.81M` non-embedding parameters within `< 0.4%`.
-  3. Exact `FRESH` vs `None` state protocol (Audit Finding 3B):
+  3. v1.2 `BRANCH_NORM` + step-0 `choose_gamma` + learnable `exit_log_scale` (Round 25 Decision 3):
+     - Every block keeps C24's exact initialization (no core redraw by default; tiny twins share every weight),
+     - Arms with a coda calibrate `exit_log_scale` at `log(rho)` from real calibration tokens (`calib_idx` or `rho`).
+  4. Exact `FRESH` vs `None` state protocol (Audit Finding 3B):
      - `state is None`: stateless parallel forward (fast WY / banded attention; returns `None`),
      - `state is FRESH` or state dict: stateful chunked/token decode (always returns updated dict).
-  4. Exact `NameRoutedMuPHybridMuonAdamW` routing for C-Loop (Audit Findings 5A, 5B & Opus Catch #1):
+  5. Exact `NameRoutedMuPHybridMuonAdamW` routing for C-Loop (Audit Findings 5A, 5B & Opus Catch #1):
      - Uses `L_C24` (`ds = sqrt(4 / L_C24)`) for EVERY arm at a shape (`L-compute` included),
-     - Routes `loop_param_names(model)` (`core.g_a_raw`, `core.g_m_raw`, `core.lam_raw`, `core.bridge.A`)
-       to zero-WD Adam at `loop_param_lr(base_lr, L_C24)`,
+     - Routes `loop_param_names(model)` (`core.g_a_raw`, `core.g_m_raw`, `core.lam_raw`, `core.bridge.A`,
+       and `exit_log_scale`) to zero-WD Adam at `loop_param_lr(base_lr, L_C24)`,
      - Keeps `gate_proj.weight` strictly in `adam_gate2d` (NEVER Muon) and `prelude.`/`coda.`/`core.blocks.`
        1-D parameters in `adam_block1d`.
 
@@ -206,7 +210,7 @@ class HardenedFlatGDNDP2Mixer(nn.Module):
                     gam = torch.sigmoid(gates[..., 2 * Nc :])
                     mem = compute_gdn_dp2(q, k1, v1, b1, k2, v2, b2, gam, dp_steps=2, wy_mode=self.wy_mode, chunk_size=self.chunk_size)
                     if self.track_stats:
-                        exp_cnt = int(((gam * (1.0 - b1)) <= -1.0).sum().item() + ((gam * (1.0 - b2)) <= -1.0).sum().item())
+                        exp_cnt = int(((gam * (1.0 - b1)) < C.EXPANSIVE_EIG).sum().item() + ((gam * (1.0 - b2)) < C.EXPANSIVE_EIG).sum().item())
                         self.last_stats = {
                             "dp2_state_norm": float(mem.detach().norm(dim=-1).mean().item()),
                             "expansive_eig_count": float(exp_cnt),
@@ -220,7 +224,7 @@ class HardenedFlatGDNDP2Mixer(nn.Module):
                     gam = torch.sigmoid(gates[..., Nc:])
                     mem = compute_gdn_dp2(q, k1, v1, b1, None, None, None, gam, dp_steps=1, wy_mode=self.wy_mode, chunk_size=self.chunk_size)
                     if self.track_stats:
-                        exp_cnt = int(((gam * (1.0 - b1)) <= -1.0).sum().item())
+                        exp_cnt = int(((gam * (1.0 - b1)) < C.EXPANSIVE_EIG).sum().item())
                         self.last_stats = {
                             "dp2_state_norm": float(mem.detach().norm(dim=-1).mean().item()),
                             "expansive_eig_count": float(exp_cnt),
@@ -266,7 +270,12 @@ class HardenedFlatGDNDP2Mixer(nn.Module):
 
 
 class HardenedFlatWindow(nn.Module):
-    """Hardened C banded sliding-window attention with elementwise 24*tanh(x/24) cap (any d)."""
+    """Hardened C banded sliding-window attention with elementwise 2*tanh(x/2) output cap (any d).
+
+    Matches legacy BandedSinkSharedKVWindow's exact cap placement on
+    `alpha_short * short + alpha_win * spatial_out(ctx)` with `spatial_bound = C.WINDOW_CAP = 2.0`,
+    removing the legacy `d % 3 == 0` 3-vector reshape so L12/L16/L24 all build cleanly.
+    """
 
     def __init__(
         self,
@@ -277,7 +286,7 @@ class HardenedFlatWindow(nn.Module):
         d_hd: int = 32,
         n_layers: int = 12,
         sink_init: float = 0.0,
-        spatial_bound: float = 24.0,
+        spatial_bound: float = C.WINDOW_CAP,
     ):
         super().__init__()
         self.d_model = int(d_model)
@@ -506,15 +515,25 @@ def make_hardened_c_block_factory(cfg: Dict[str, Any]) -> Callable[[str, int], n
     return _factory
 
 
-def make_hardened_c_stack_factory(cfg: Dict[str, Any]) -> Callable[[RefSpec, int], Tuple[nn.Embedding, List[nn.Module], nn.Module]]:
-    """Builds C's exact embedding (std=0.02), L blocks, and HardenedRMSNorm from `seed`."""
+def make_hardened_c_stack_factory(
+    cfg: Dict[str, Any],
+    device: Optional[torch.device] = None,
+) -> Callable[[RefSpec, int], Tuple[nn.Embedding, List[nn.Module], nn.Module]]:
+    """Builds C's exact embedding (std=0.02), L blocks, and HardenedRMSNorm from `seed` on CPU,
+    then optionally moves the stack to `device` so weights stay bit-identical across CPU/GPU
+    while `measure_rho` runs natively on `device`."""
     def _stack(spec: RefSpec, seed: int) -> Tuple[nn.Embedding, List[nn.Module], nn.Module]:
         torch.manual_seed(seed)
         embed = nn.Embedding(spec.vocab, spec.d)
         nn.init.normal_(embed.weight, std=0.02)
         pat = cfg.get("pattern", spec.pattern)
         blocks = [HardenedFlatGDNBlock(pat[i % len(pat)], cfg) for i in range(spec.n_blocks)]
-        return embed, blocks, HardenedRMSNorm(spec.d)
+        final_norm = HardenedRMSNorm(spec.d)
+        if device is not None:
+            embed = embed.to(device)
+            blocks = [b.to(device) for b in blocks]
+            final_norm = final_norm.to(device)
+        return embed, blocks, final_norm
     return _stack
 
 
@@ -538,30 +557,50 @@ def build_hardened_c_arm(
     seed: int,
     vocab: int = 8192,
     cfg_override: Optional[Dict[str, Any]] = None,
+    calib_idx: Optional[torch.Tensor] = None,
+    rho: Optional[float] = None,
+    init_gamma: float = C.INIT_GAMMA,
+    init_lambda: Optional[float] = None,
+    branch_norm: bool = C.BRANCH_NORM,
+    exit_rescale: bool = True,
+    core_out_std: Optional[float] = None,
+    device: Optional[torch.device] = None,
 ) -> nn.Module:
-    """Build C24 (`plain`), `l_param`, or `l_compute` for a candidate shape using cloop v1.1.1."""
+    """Build C24 (`plain`), `l_param`, or `l_compute` for a candidate shape using cloop v1.2.1."""
     cfg = dict(HARDENED_C24_SHAPES[shape_name] if cfg_override is None else cfg_override)
     L = int(cfg["n_layers"])
     d = int(cfg["d_model"])
     base_d = float(cfg.get("base_d_model", 384.0))
     spec = RefSpec(vocab=vocab, d=d, n_blocks=L, pattern=cfg.get("pattern", "DDWD"))
-    s_fac = make_hardened_c_stack_factory(cfg)
+    s_fac = make_hardened_c_stack_factory(cfg, device=device)
     readout_scale = base_d / float(d)
+
+    core_kw: Dict[str, Any] = dict(
+        init_gamma=float(init_gamma),
+        init_lambda=init_lambda,
+        branch_norm=bool(branch_norm),
+    )
+    if core_out_std is not None:
+        core_kw["core_out_std"] = float(core_out_std)
+        core_kw["core_out_suffixes"] = C.C_CORE_OUT_SUFFIXES
 
     if arm in ("c24", "plain"):
         mdl: nn.Module = build_plain(spec, seed=seed, stack_factory=s_fac, readout_scale=readout_scale)
     elif arm == "l_param":
         mdl = build_l_param(
             spec, seed=seed, stack_factory=s_fac, readout_scale=readout_scale,
-            core_out_suffixes=C.C_CORE_OUT_SUFFIXES,
+            calib_idx=calib_idx, rho=rho, exit_rescale=exit_rescale, **core_kw,
         )
     elif arm == "l_compute":
         mdl = build_l_compute(
             spec, seed=seed, stack_factory=s_fac, readout_scale=readout_scale,
-            core_out_suffixes=C.C_CORE_OUT_SUFFIXES,
+            calib_idx=calib_idx, rho=rho, exit_rescale=exit_rescale, **core_kw,
         )
     else:
         raise ValueError(f"Unknown arm {arm!r}; expected 'c24', 'l_param', or 'l_compute'")
+
+    if device is not None:
+        mdl = mdl.to(device)
 
     # Opus Catch #1: EVERY arm at a shape stores C24's block count L so depth_scale = sqrt(4 / L_C24)!
     mdl.c24_n_layers = L
@@ -576,19 +615,33 @@ def build_hardened_c_s3_twins(
     seed: int,
     vocab: int = 16,
     smoke_test: bool = False,
+    init_gamma: float = C.INIT_GAMMA,
+    init_lambda: Optional[float] = None,
+    branch_norm: bool = C.BRANCH_NORM,
+    core_out_std: Optional[float] = None,
+    device: Optional[torch.device] = None,
 ) -> Tuple[PlainLM, LoopedLM]:
-    """Build exact Suite 4B 353K FlatGDN-DP2 unlooped + looped tiny twins from identical init."""
+    """Build exact Suite 4B 353K FlatGDN-DP2 unlooped + looped tiny twins sharing every weight (v1.2)."""
     cfg = dict(HARDENED_C_S3_SPEC)
     if smoke_test:
         cfg.update(d_model=64, base_d_model=64, n_heads=2, d_ff_d=64, d_ff_w=64)
     L = int(cfg["n_layers"])
     d = int(cfg["d_model"])
     spec = RefSpec(vocab=vocab, d=d, n_blocks=L, pattern="DDDD")
-    s_fac = make_hardened_c_stack_factory(cfg)
-    base, loop = build_tiny_twins(
-        spec, seed=seed, stack_factory=s_fac, readout_scale=1.0,
-        core_out_suffixes=C.C_CORE_OUT_SUFFIXES,
+    s_fac = make_hardened_c_stack_factory(cfg, device=device)
+    core_kw: Dict[str, Any] = dict(
+        init_gamma=float(init_gamma),
+        init_lambda=init_lambda,
+        branch_norm=bool(branch_norm),
     )
+    if core_out_std is not None:
+        core_kw["core_out_std"] = float(core_out_std)
+        core_kw["core_out_suffixes"] = C.C_CORE_OUT_SUFFIXES
+    base, loop = build_tiny_twins(
+        spec, seed=seed, stack_factory=s_fac, readout_scale=1.0, **core_kw,
+    )
+    if device is not None:
+        base, loop = base.to(device), loop.to(device)
     for mdl in (base, loop):
         mdl.c24_n_layers = L
         mdl.width_mult = 1.0
