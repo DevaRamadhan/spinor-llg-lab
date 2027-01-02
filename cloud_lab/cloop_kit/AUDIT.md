@@ -16,8 +16,9 @@ For each item, report "OK" or a concrete problem with file, line and a fix.
 | 3.4 | An arm with a coda multiplies the loop output by a learnable scale that starts at ρ, the RMS of its unlooped counterpart's residual where the core ends, measured on the seed's first training batch; C's blocks cannot be built without `calib_idx` or `rho` | `build_looped`, `measure_rho`, `LoopedLM.exit`; `test_rho_is_the_unlooped_counterparts_residual_rms_where_the_core_ends`, `test_exit_scale_hands_the_coda_c24s_scale`, `test_custom_blocks_calibrate_the_exit_scale_on_real_data` |
 | 3.5 | `exit_log_scale` is routed with the other loop parameters (Adam, base_lr·ds, no weight decay) and L-param − C24 = 24·d + 13 | `config.LOOP_PARAM_NAMES`; `test_parameter_count_against_c24`, `test_loop_param_names_are_exactly_the_loop_only_parameters` |
 | 1 | The window cap is elementwise 2·tanh(x/2), applied before the output projection, in C24 and every arm | `config.WINDOW_CAP`; `ReferenceWindow.cap`; `test_window_cap_is_elementwise_before_the_output_projection` |
+| 2c | v1.2.3: S₃ can pass G4 only if at least one unlooped G4 seed reaches 0.75 at L2048 (the length-general mode Check 4 found on s42); the guard can only block a pass, never make one, and leaves k-hop alone | `config.G4_S3_MODE_GUARD`; `gates.gate_g4`; `test_g4_s3_cannot_pass_when_no_unlooped_seed_is_in_the_length_general_mode`, `test_g4_s3_can_pass_once_the_sample_holds_the_unlooped_mode`, `test_g4_mode_guard_leaves_khop_alone` |
 | 2b | The expansive check is strict, γ(1 − β) < −1.0, in fp32; the Stage 0 kernel check counts `< −1`, not `≤ −1` | `blocks.expansive`, `config.EXPANSIVE_EIG`; `test_strict_expansive_check` |
-| 2a | G4 reads only seeds 50–57; S₃'s training-range key is L32; `TINY_S3_STEPS` = 2,400 for both twins | `config.TINY_SEEDS`, `TINY_IN_RANGE`, `TINY_S3_STEPS`; `gates._tiny_seed_keys`; `test_g4_ignores_pilot_seeds` |
+| 2a | G4 reads only seeds 50–73 (24 since v1.2.3); S₃'s training-range key is L32; `TINY_S3_STEPS` = 2,400 for both twins | `config.TINY_SEEDS`, `TINY_IN_RANGE`, `TINY_S3_STEPS`; `gates._tiny_seed_keys`; `test_g4_ignores_pilot_seeds` |
 
 Decisions to challenge if you disagree (reasons and numbers in `CHANGES.md`):
 
@@ -117,7 +118,7 @@ Deliberate deviations, all stated in the plan:
 | G1 | No NaN/Inf and no spike abort; all of L-param 43–45 and L-compute 43–44 present | Any failure |
 | G2 | mean BPB(R=8) − BPB(R=4) ≤ +0.01, mean BPB(R=12) − BPB(R=4) ≤ +0.03, and mean BPB(R=2) − BPB(R=4) ≥ 0.003 | mean BPB(R=8) − BPB(R=4) > +0.05 |
 | G3 | paired mean L-param(R=4) − C24 ≤ +0.01, no seed above +0.02, and paired mean OOD-math gap ≤ +0.05 | mean ≥ +0.03 |
-| G4 | on an informative comparison (k-hop at k = 6 or 8, S₃ at 2048): loop twin at R = 8 ahead by ≥ 5 points, paired t-test rejected after Holm at α = 0.05, loop twin ≥ 50% on its training range at R = 8 | not ahead on any informative comparison at any R in {2, 4, 8, 12} |
+| G4 | on an informative comparison (k-hop at k = 6 or 8, S₃ at 2048): loop twin at R = 8 ahead by ≥ 5 points, paired t-test rejected after Holm at α = 0.05, loop twin ≥ 50% on its training range at R = 8; for S₃, at least one unlooped G4 seed ≥ 0.75 at 2048 (v1.2.3) | not ahead on any informative comparison at any R in {2, 4, 8, 12} |
 | G5 | L-param(R=4) − C24-long ≤ +0.01 and either ≤ −0.01, or zero-shot k-hop (mean of k = 3, 4, 6) ahead by ≥ 5 points on both seeds, the probe counting only if C24's k = 1 accuracy ≥ 50% | none |
 
 - Tiny k-hop is scored by exact match over the full vocabulary. The restricted 8-way accuracy is stored too.

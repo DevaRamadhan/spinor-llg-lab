@@ -266,6 +266,34 @@ def test_g4_with_only_one_twin_reported_is_not_scored():
     assert out["gates"]["G4"]["verdict"] == "not run" and out["decision"].startswith("INCOMPLETE")
 
 
+def test_g4_s3_cannot_pass_when_no_unlooped_seed_is_in_the_length_general_mode():   # Round 27
+    res = passing_results()
+    res["tiny"] = {"s3": tiny_block(0.30, 0.60, (C.G4_S3_LEN,), probe="s3")}
+    g4 = decide(res)["gates"]["G4"]
+    c = g4["comparisons"][0]
+    assert c["holm_rejected"] and c["per_R"][C.TINY_R_GATE]["diff_points"] >= C.G4_MIN_POINTS
+    assert not c["unlooped_mode_seen"] and g4["verdict"] == "neither" and not g4["passed_on"]
+    assert "length-general mode" in g4["note"]
+
+
+def test_g4_s3_can_pass_once_the_sample_holds_the_unlooped_mode():
+    res = passing_results()
+    blk = tiny_block(0.30, 0.70, (C.G4_S3_LEN,), probe="s3")
+    blk["base"][str(C.TINY_SEEDS[0])][str(C.G4_S3_LEN)] = 0.99    # one seed found the general solution
+    res["tiny"] = {"s3": blk}
+    g4 = decide(res)["gates"]["G4"]
+    assert g4["comparisons"][0]["unlooped_mode_seen"]
+    assert g4["verdict"] == "pass" and g4["passed_on"] == [f"s3 at {C.G4_S3_LEN}"]
+
+
+def test_g4_mode_guard_leaves_khop_alone():
+    res = passing_results()
+    res["tiny"] = {"khop": tiny_block(0.30, 0.55, C.G4_KHOP_K)}
+    g4 = decide(res)["gates"]["G4"]
+    assert all(c["unlooped_mode_seen"] for c in g4["comparisons"]) and g4["verdict"] == "pass"
+    assert "note" not in g4
+
+
 # --- protocol (audit item 10) ---------------------------------------------------------------
 
 def test_missing_protocol_section_is_incomplete():
@@ -376,9 +404,10 @@ def test_g4_ignores_pilot_seeds():
 def test_v111_directional_holm_loss_cannot_relax_bar_for_other_probe():
     from cloop.stats import paired_t
     res = passing_results()
-    # Build s3@2048 with +6.0 pts and two-sided paired_p in (0.0167, 0.025)
-    base_s3 = [0.50, 0.52, 0.48, 0.51, 0.49, 0.53, 0.47, 0.50]
-    diffs_s3 = [0.10, 0.01, 0.12, 0.01, 0.10, 0.00, 0.10, 0.01]
+    n = len(C.TINY_SEEDS)
+    # Build s3@2048 with +5.7 pts, unlooped mode seen (>= 0.75), and two-sided paired_p in (0.0167, 0.025)
+    base_s3 = [0.85 if i == 0 else 0.45 for i in range(n)]
+    diffs_s3 = [0.167 if i % 2 == 0 else -0.053 for i in range(n)]
     loop_s3 = [b + d for b, d in zip(base_s3, diffs_s3)]
     _, _, p_s3 = paired_t(loop_s3, base_s3)
     assert C.G4_ALPHA / 3.0 < p_s3 < C.G4_ALPHA / 2.0, p_s3
@@ -388,6 +417,8 @@ def test_v111_directional_holm_loss_cannot_relax_bar_for_other_probe():
         res["tiny"]["s3"]["base"][sd]["2048"] = base_s3[i]
         res["tiny"]["s3"]["loop"][sd]["8"]["2048"] = loop_s3[i]
     g4 = decide(res)["gates"]["G4"]
+    s3_c = next(c for c in g4["comparisons"] if c["probe"] == "s3")
+    assert s3_c["unlooped_mode_seen"]
     assert g4["verdict"] == "neither" and not g4["passed_on"]
 
 

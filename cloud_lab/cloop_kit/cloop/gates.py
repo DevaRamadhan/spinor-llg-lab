@@ -192,6 +192,8 @@ def gate_g4(res: dict) -> dict:
                 if seeds:
                     incomplete_probes.append(f"{probe}@{key} ({len(seeds)}/{len(want_seeds)} seeds)")
                 continue
+            mode_seen = (probe != "s3" or                      # Round 27 guard; S3 only
+                         any(float(pr["base"][s][str(key)]) >= C.G4_S3_MODE_GUARD for s in seeds))
             per_R = {}
             for R in C.TINY_R_EVAL:
                 lo = [float(pr["loop"][s][str(R)][str(key)]) for s in seeds]
@@ -200,12 +202,13 @@ def gate_g4(res: dict) -> dict:
                             "paired_p": paired_t(lo, ba)[2]}
             comps.append({"probe": probe, "at": key, "n_pairs": len(seeds), "per_R": per_R,
                           "base_in_range": base_ir, "loop_in_range": loop_ir,
+                          "unlooped_mode_seen": mode_seen,
                           "informative": base_ir is not None and base_ir >= C.TINY_FLOOR,
                           "loop_learned": loop_ir is not None and loop_ir >= C.TINY_FLOOR})
     usable = [c for c in comps if c["informative"]]
     if not usable:
         if incomplete_probes:
-            note = "incomplete tiny seeds (need all 8 pairs): " + ", ".join(incomplete_probes)
+            note = f"incomplete tiny seeds (need all {len(want_seeds)} pairs): " + ", ".join(incomplete_probes)
         elif not comps:
             note = "no tiny-model results"
         else:
@@ -219,14 +222,20 @@ def gate_g4(res: dict) -> dict:
     rejected = holm(p_dir, C.G4_ALPHA)
     for c, rej in zip(usable, rejected):
         c["holm_rejected"] = rej
-    passed = [c for c in usable if c["holm_rejected"] and c["loop_learned"]
+    passed = [c for c in usable if c["holm_rejected"] and c["loop_learned"] and c["unlooped_mode_seen"]
               and c["per_R"][gate_R]["diff_points"] >= C.G4_MIN_POINTS]
     never_ahead = all(c["per_R"][R]["diff_points"] <= 0 for c in usable for R in C.TINY_R_EVAL)
     verdict = PASS if passed else KILL if never_ahead else NEITHER
     out = {"verdict": verdict, "comparisons": comps,
            "passed_on": [f"{c['probe']} at {c['at']}" for c in passed]}
+    notes = []
     if incomplete_probes:
-        out["note"] = "some tiny comparisons skipped due to missing seeds: " + ", ".join(incomplete_probes)
+        notes.append("some tiny comparisons skipped due to missing seeds: " + ", ".join(incomplete_probes))
+    if any(not c["unlooped_mode_seen"] for c in usable):
+        notes.append(f"S3 cannot pass: no unlooped G4 seed reached the length-general mode "
+                     f"(>= {C.G4_S3_MODE_GUARD:.2f} at {C.G4_S3_LEN})")
+    if notes:
+        out["note"] = "; ".join(notes)
     return out
 
 

@@ -417,12 +417,16 @@ class HardenedFlatWindow(nn.Module):
                 ctx = ctx_h.transpose(1, 2).reshape(B, T, self.d_q) * og
             out_w = self.spatial_out(ctx.to(short.dtype))
             raw_y = (self.alpha_short.to(wd) * short.to(wd) + self.alpha_win.to(wd) * out_w.to(wd))
+            y_out = self._cap(raw_y)
             if self.track_stats:
+                win_rms = float((self.alpha_win.to(wd) * out_w.to(wd)).detach().pow(2).mean().sqrt().item())
+                mix_rms = float(y_out.detach().pow(2).mean().sqrt().item())
                 self.last_stats = {
                     "window_max_logit": float(max_logit) if max_logit is not None else 0.0,
                     "window_gt4_frac": float((raw_y.detach().abs() > 4.0).float().mean().item()),
+                    "window_attn_share": win_rms / max(mix_rms, 1e-12),
                 }
-            return self._cap(raw_y).to(h.dtype), None
+            return y_out.to(h.dtype), None
 
         # Stateful mode: FRESH or continuation dict
         st = self._init_state(B, h.device, h.dtype) if state is FRESH else {k: v.clone() for k, v in state.items()}
@@ -636,6 +640,54 @@ def build_hardened_c_s3_twins(
     L = int(cfg["n_layers"])
     d = int(cfg["d_model"])
     spec = RefSpec(vocab=vocab, d=d, n_blocks=L, pattern="DDDD")
+    s_fac = make_hardened_c_stack_factory(cfg, device=device)
+    core_kw: Dict[str, Any] = dict(
+        init_gamma=float(init_gamma),
+        init_lambda=init_lambda,
+        branch_norm=bool(branch_norm),
+        core_out_suffixes=C.C_CORE_OUT_SUFFIXES,
+    )
+    if core_out_std is not None:
+        core_kw["core_out_std"] = float(core_out_std)
+    base, loop = build_tiny_twins(
+        spec, seed=seed, stack_factory=s_fac, readout_scale=1.0,
+        plain_out_std=plain_out_std, **core_kw,
+    )
+    if device is not None:
+        base, loop = base.to(device), loop.to(device)
+    for mdl in (base, loop):
+        mdl.c24_n_layers = L
+        mdl.width_mult = 1.0
+        mdl.depth_scale = math.sqrt(4.0 / float(L))
+    return base, loop
+
+
+def build_hardened_c_khop_twins(
+    seed: int,
+    vocab: int = 232,
+    smoke_test: bool = False,
+    init_gamma: float = C.INIT_GAMMA,
+    init_lambda: Optional[float] = None,
+    branch_norm: bool = C.BRANCH_NORM,
+    plain_out_std: Optional[float] = C.TINY_PLAIN_OUT_STD,
+    core_out_std: Optional[float] = None,
+    device: Optional[torch.device] = None,
+) -> Tuple[PlainLM, LoopedLM]:
+    """Build C's tiny 4-block `DDWD` k-hop twins (Opus R27 F6: C's own DDWD unit)."""
+    cfg = dict(HARDENED_C_S3_SPEC)
+    cfg.update(
+        pattern="DDWD",
+        d_ff_w=152,
+        win_qh=4,
+        win_kvh=2,
+        win_d_hd=16,
+        window_size=512,
+    )
+    if smoke_test:
+        cfg.update(d_model=64, base_d_model=64, n_heads=2, d_k=16, d_v=24, d_ff_d=64, d_ff_w=96, win_qh=2, win_kvh=1, win_d_hd=16)
+    L = int(cfg["n_layers"])
+    d = int(cfg["d_model"])
+    spec = RefSpec(vocab=vocab, d=d, n_blocks=L, pattern="DDWD")
     s_fac = make_hardened_c_stack_factory(cfg, device=device)
     core_kw: Dict[str, Any] = dict(
         init_gamma=float(init_gamma),

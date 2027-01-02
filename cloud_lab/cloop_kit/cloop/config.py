@@ -68,7 +68,8 @@ SELECT_SEEDS = (41, 42)          # choose shape and learning rates only
 GATE_SEEDS = (43, 44, 45)        # C24 and L-param seeds the gates read
 L_COMPUTE_SEEDS = (43, 44)       # L-compute runs (audit finding 7D)
 C24_LONG_SEEDS = (43, 44)        # Stage 3 compute control
-TINY_SEEDS = (50, 51, 52, 53, 54, 55, 56, 57)   # G4 seeds: none used in Stage 0 / 0b pilots
+TINY_SEEDS = tuple(range(50, 74))   # G4 seeds (24; Round 27), none used in any pilot. With 8, G4 passed S3 on a
+                                    # loop with zero true advantage 13-30% of the time (c_loop_r27_checks R27-4)
 S3_PILOT_SEEDS = (42, 43, 44, 45, 46, 47, 48, 49)   # Stage 0 Check 4 confirmation (A2)
 DATA_ORDER_OFFSET = 15300        # data-order seed = run seed + 15300 (as in 1.5c-R)
 DEPTH_SEED_OFFSET = 777_001      # depth-draw seed = run seed + this; never the data RNG
@@ -89,6 +90,9 @@ G4_MIN_POINTS = 5.0      # tiny loop twin ahead by at least this many points
 G4_ALPHA = 0.05          # family-wise, Holm-Bonferroni over the informative comparisons
 G4_KHOP_K = (6, 8)
 G4_S3_LEN = 2048
+G4_S3_MODE_GUARD = 0.75  # S3 can pass G4 only if at least one unlooped G4 seed reaches this at G4_S3_LEN. Check 4
+                         # found the unlooped twin in a length-general mode on 1 seed in 8 (s42: 99.34%; the rest
+                         # <= 40.79%); a sample that misses that mode cannot judge the mean (R27-4b). Blocks passes only.
 TINY_FLOOR = 0.50        # a probe counts only if the twins reach this on the training range
 TINY_IN_RANGE = {"khop": (1, 2, 3, 4), "s3": (32,)}    # training range; keys required (7B)
 TINY_S3_STEPS = 2400     # frozen S3 budget for both twins (Stage 0b, A2: L128 97.0% unlooped)

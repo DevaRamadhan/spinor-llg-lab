@@ -1,0 +1,73 @@
+R27-1. Check 4 (unlooped twin at 0.02, seeds 42-49), per length: mean, SD across seeds, SEM
+   L32   mean  97.16  SD  6.97  SEM  2.47  median  99.95
+   L128  mean  83.60  SD 19.00  SEM  6.72  median  92.52
+   L256  mean  69.22  SD 19.37  SEM  6.85  median  73.72
+   L512  mean  56.37  SD 21.09  SEM  7.46  median  50.67
+   L1024 mean  46.24  SD 23.14  SEM  8.18  median  40.19
+   L2048 mean  38.35  SD 25.44  SEM  8.99  median  31.29
+
+R27-2. Same seeds (42-45), same init scale: Stage 0b (RTX PRO 6000, kit v1.1) vs Check 4 (L4, kit v1.2.2)
+   L128 : Stage 0b 97.02  now 83.33  per seed now-then +0.00, -3.49, -9.45, -41.83
+   L2048: Stage 0b 50.28  now 44.45  per seed now-then +12.69, -15.06, -0.24, -20.69
+
+R27-3. G4's S3 probe at L2048: loop twin (5B, R = 8) minus unlooped twin (Check 4), seeds 42-45 (pilot seeds, not G4's)
+   -56.70, +7.10, -6.30, +11.77; mean -11.03, SD 31.39
+   Smallest loop advantage that 80% power detects (kit rule: two-sided paired t, Holm at 0.05):
+   n =  8 seeds: S3 alone 30.3-36.2 points;  in a family of 3 37.3-44.7 points
+   n = 16 seeds: S3 alone 19.7-23.5 points;  in a family of 3 23.4-27.9 points
+   n = 24 seeds: S3 alone 15.7-18.8 points;  in a family of 3 18.4-22.0 points
+   n = 32 seeds: S3 alone 13.4-16.1 points;  in a family of 3 15.7-18.8 points
+
+R27-4. How often G4 would PASS on S3 at L2048 under the kit's rule (mean ahead >= 5 points AND two-sided paired t
+   significant; S3 alone: alpha 0.05; S3 first of 3 Holm tests: 0.0167). Unlooped twin drawn from Check 4: 1 seed in 8
+   finds the length-general solution (99.34), the rest N(29.63, 6.80); mean 38.35. Loop twin N(mu, 6.47), as in 5B.
+   200,000 simulated 8..32-seed experiments per cell; rho = correlation of the twins' seed effects.
+   NULL: loop mean = unlooped mean (true advantage 0), rho 0    n=8: 0.209/0.131  n=16: 0.109/0.096  n=24: 0.073/0.046  n=32: 0.067/0.042
+   NULL: loop mean = unlooped mean (true advantage 0), rho 0.5  n=8: 0.300/0.241  n=16: 0.117/0.116  n=24: 0.081/0.048  n=32: 0.075/0.052
+   As measured in 5B (loop 4.9 points BEHIND in mean), rho 0     n=8: 0.054/0.024  n=16: 0.031/0.020  n=24: 0.011/0.009  n=32: 0.003/0.003
+   POWER: loop +20 on typical seeds, never finds it (+11.3)      n=8: 0.341/0.337  n=16: 0.429/0.346  n=24: 0.565/0.424  n=32: 0.669/0.529
+   POWER: loop finds it on 3 seeds in 8 (+19.8)                 n=8: 0.227/0.082  n=16: 0.455/0.278  n=24: 0.633/0.450  n=32: 0.762/0.598
+   (each pair: S3 alone / S3 in a family of 3). Probability that n seeds hold no seed that finds the solution:
+   n=8: 0.344, n=16: 0.118, n=24: 0.041, n=32: 0.014
+
+R27-5. Stage 1 read on the pre-SWA column (bf16_quench_ptq's number only under Reading 1 of R27-9)
+   C24 lr bracket, L16 seed 42: 1.0 -> 1.2787, 1.4142 -> 1.2780, 2.0 -> 1.2947: 1.4142 beats 1.0 by 0.0007, beats 2.0 by 0.0167
+   (on the SWA column: by 0.0021 and 0.0158)
+   shape, seed 41: L16 1.2681, L24 1.2754 (+0.0073), L12 1.2755 (+0.0074); seed 42: L16 1.2780, L24 1.2800; 2-seed L16 1.2731 vs L24 1.2777
+   ID D4 minus pre-SWA on the 7 runs (SWA's cost under Reading 1): +0.0054, +0.0045, +0.0056, +0.0058, +0.0012, +0.0072, +0.0049; note L24 s42 +0.0012
+
+R27-6. Throughput behind C24-long's step count (L4)
+   C24 (L16, lr 1.4142): Phase 1A 14,623 tok/s, Phase 1C 15,261.5 tok/s: 4.4% apart for the same model
+   ratio 1.4087 -> C24-long 7,044 steps at c24_steps 5000; a 4.4% error moves it by 310 steps
+
+R27-7. Seed noise at 2,500 steps (only 2 seeds x 2 shapes, so rough), unpaired
+   one run's SD: ID 0.0055, OOD-math 0.0535; a 3-seed difference of arm means, if seed effects do not pair out: ID SE 0.0045 (G3 tolerance 0.01), OOD-math SE 0.0437 (G3 tolerance 0.05)
+   G3 mean clause passing a loop that is truly +0.015 worse, at that SE: 0.13
+   OOD-math across lr on seed 42: 1.3541 / 1.2021 / 1.2339 (range 0.1520); ID range 0.0021..0.0158
+
+R27-8. Horizon arithmetic at L16 on the L4 (16,384 tokens/step; corpus 185.8M tokens; ratio 1.4087; team's minutes per C24 run)
+   c24_steps 2500:  41.0M tokens (1.71 tok/param); C24-long 3,522 steps =  57.7M tokens (one pass); Stage 2 10.9-12.8 h + Stage 3 2.2 h
+   c24_steps 5000:  81.9M tokens (3.43 tok/param); C24-long 7,044 steps = 115.4M tokens (one pass); Stage 2 21.6-25.3 h + Stage 3 4.4 h
+   c24_steps 7500: 122.9M tokens (5.14 tok/param); C24-long 10,565 steps = 173.1M tokens (one pass); Stage 2 32.5-38.1 h + Stage 3 6.6 h
+   longest c24_steps with C24-long inside one pass: 8,050
+
+R27-4b. Same simulation, plus a guard written down before the G4 seeds run: S3 may pass G4 only if at least one
+   unlooped G4 seed reaches >= 90% at L2048 (Check 4 showed that mode exists: s42 at 99.34). Rates as
+   'S3 alone: no guard -> guard | family of 3: no guard -> guard'.
+   NULL, rho 0     n=8: 0.210->0.000 | 0.131->0.000   n=16: 0.111->0.001 | 0.098->0.000   n=24: 0.074->0.033 | 0.047->0.008   n=32: 0.066->0.053 | 0.041->0.027
+   NULL, rho 0.5   n=8: 0.300->0.000 | 0.242->0.000   n=16: 0.118->0.000 | 0.117->0.000   n=24: 0.081->0.041 | 0.048->0.008   n=32: 0.074->0.060 | 0.051->0.038
+   5B as measured  n=8: 0.054->0.000 | 0.024->0.000   n=16: 0.031->0.000 | 0.019->0.000   n=24: 0.011->0.000 | 0.009->0.000   n=32: 0.004->0.001 | 0.003->0.000
+   POWER +11.3     n=8: 0.344->0.000 | 0.340->0.000   n=16: 0.431->0.313 | 0.348->0.230   n=24: 0.566->0.526 | 0.427->0.386   n=32: 0.668->0.654 | 0.528->0.514
+   POWER +19.8     n=8: 0.227->0.061 | 0.083->0.017   n=16: 0.455->0.344 | 0.278->0.184   n=24: 0.633->0.592 | 0.449->0.409   n=32: 0.766->0.752 | 0.601->0.587
+
+R27-9. What the 'pre-SWA' column can be (rows that report BF16)
+   L16 s41         BF16+PTQ-ID_D4 = +0.0000   ID_D4-preSWA = +0.0054   preSWA-BF16 = +0.0057
+   L24 s41         BF16+PTQ-ID_D4 = +0.0000   ID_D4-preSWA = +0.0045   preSWA-BF16 = +0.0078
+   L12 s41         BF16+PTQ-ID_D4 = +0.0000   ID_D4-preSWA = +0.0056   preSWA-BF16 = +0.0053
+   L16 s42 lr1.0   BF16+PTQ-ID_D4 = +0.0000   ID_D4-preSWA = +0.0072   preSWA-BF16 = +0.0040
+   L16 s42 lr1.41  BF16+PTQ-ID_D4 = +0.0000   ID_D4-preSWA = +0.0058   preSWA-BF16 = +0.0066
+   L16 s42 lr2.0   BF16+PTQ-ID_D4 = +0.0000   ID_D4-preSWA = +0.0049   preSWA-BF16 = +0.0073
+   BF16 + PTQ = ID D4 on every row, so BF16 is the SWA'd model before PTQ.
+   Reading 1 (pre-SWA = final iterate after the same PTQ): SWA cost ID D4 +0.0012..+0.0072 (incl. L24 s42 +0.0012).
+   Reading 2 (pre-SWA = final iterate's bf16 eval, the step-2500 log value): SWA improved the bf16 model by
+   +0.0040..+0.0078 on 6/6 rows, and its effect on the quantized model was never measured.

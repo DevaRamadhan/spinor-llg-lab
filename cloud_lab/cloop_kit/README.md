@@ -1,8 +1,8 @@
-# C-Loop kit (v1.2.2)
+# C-Loop kit (v1.2.3)
 
 Code for the **C-Loop test plan: hardened C plus a looped core**. The kit wraps the looped core from Gemini Neon & Korobochka's paper (Theorem 1 and Section 7.3) around C's own blocks. It also supplies the rest of what the plan needs and C's harness lacks: the loop, the depth sampler, the k-hop task, the loss, diagnostics, the gate scorer and the planning table.
 
-**Status.** v1.2.2 answers the Stage 0c report (tiny-twin init; see the top of `CHANGES.md`); v1.2 answered the Stage 0 / 0b report. `CHANGES.md` gives the three decisions (window cap, S₃ check, and the tiny loop twin's collapse) with the checks behind them. The v1.1 audit record follows underneath. All 140 tests (136 upstream + 4 v1.1.1 gate hardening tests) pass on CPU with the reference blocks in `cloop/blocks.py`. Stage 0c ran the kit on C's real blocks and kernels on an NVIDIA L4; nothing here has yet trained at scale, with Muon or across several GPUs. `AUDIT.md` lists what to re-check.
+**Status.** v1.2.3 answers the Stage 1 report (24 G4 seeds and an S₃ mode guard; see the top of `CHANGES.md`); v1.2.2 answered the Stage 0c report (tiny-twin init); v1.2 answered the Stage 0 / 0b report. `CHANGES.md` gives the three decisions (window cap, S₃ check, and the tiny loop twin's collapse) with the checks behind them. The v1.1 audit record follows underneath. All 143 tests (139 upstream + 4 v1.1.1 gate hardening tests, 0 skipped) pass on CPU with the reference blocks in `cloop/blocks.py`. Stage 0c and Stage 1 ran on C's real blocks and kernels on an NVIDIA L4; `AUDIT.md` lists what to re-check.
 
 **The v1.2 loop in one line.** The core normalises each branch output before its step, z ← RMS(z + γ·RMS(branch)), so a step is exactly γ whatever the scale of C's weights. Every block keeps C24's initialisation. γ comes from a step-0 edge-of-chaos rule (`models.choose_gamma`; 0.1 at the reference shapes), and λ = 0.05/γ. When there is a coda, the loop output is rescaled to C24's residual RMS before it enters the coda.
 
@@ -26,14 +26,14 @@ Code for the **C-Loop test plan: hardened C plus a looped core**. The kit wraps 
 | `examples/train_step_example.py` | The training-loop changes a loop arm needs, runnable in about a minute | Implementation notes |
 | `examples/results_example.json` | The results format, with made-up numbers | Gates |
 | `tests/` | The plan's five pre-Stage-2 tests, the audit fixes and more | Implementation notes |
-| `CHANGES.md` | v1.2 → v1.2.2, v1.1 → v1.2, and v1.0 → v1.1 | — |
-| `AUDIT.md` | Checklist for re-auditing v1.2.2 before anything runs | — |
+| `CHANGES.md` | v1.2.2 → v1.2.3, v1.2 → v1.2.2, v1.1 → v1.2, and v1.0 → v1.1 | — |
+| `AUDIT.md` | Checklist for re-auditing v1.2.3 before anything runs | — |
 
 ## Quick start
 
 ```bash
 pip install -r requirements.txt
-python -m pytest -q tests                  # 140 tests, 1-5 min on a 2-core CPU
+python -m pytest -q tests                  # 143 tests, 1-5 min on a 2-core CPU
 python examples/train_step_example.py      # r_pre per step, resume check, R sweep
 python -m cloop.arm_table                  # the plan's arm and budget tables
 python scripts/score_gates.py examples/results_example.json
@@ -130,10 +130,10 @@ Then run `pytest` with the factory swapped in (tests 1–5 of the plan are in `t
 
 ## Tiny-model probes (gate G4)
 
-- **Pilot first.** Run one seed of the unlooped twin and raise steps or width until it scores at least 50% exact on k = 1–4. Then freeze that budget for both twins and all 8 seeds. In a CPU check with the reference blocks (d = 64, 4 blocks, 1,500 steps, batch 32), the unlooped twin was still at chance. So the default budget is a starting point, not a calibrated one. A probe counts only if the unlooped twin reaches the floor on its training range. The loop twin must also reach the floor there before it can pass.
-- **Seeds.** G4 reads only `TINY_SEEDS` (50–57). Pilot seeds (42–49) never enter the gate.
-- **k-hop:** `scripts/run_tiny_khop.py --arm base|loop --seed 50..57 --out runs/khop_<arm>_s<seed>.json`. To run C's tiny blocks instead of the reference ones, add `--block-factory module:function --readout-scale <384/d>`. The reference DP2 is slow because it runs token by token.
-- **S₃:** use Suite 4B's C-S₃ model (A2's configuration), with both twins built by `build_tiny_twins(spec, seed, block_factory=..., core_out_suffixes=C.C_CORE_OUT_SUFFIXES, init_gamma=0.1)`. Each twin runs the configuration it was validated in: the unlooped twin's output projections are redrawn at 0.02 (`TINY_PLAIN_OUT_STD`, Stage 0b A2), and the loop twin keeps C's own init (Stage 0c 5B). Every other weight is shared. Train both for `TINY_S3_STEPS` (2,400). Report accuracy at length 32 (the training range, needed to judge whether the probe is informative), 128 and 2048, in the shape shown in the example file.
+- **Pilot first (k-hop, Round 27 rule).** Use the default `DDWD` stack (C's own unit; L-param's core `WDDD` is its rotation). On seed 42, run the unlooped twin at 4,000, then 8,000, then 16,000 steps and take the first budget where its mean exact match over k = 1–4 reaches 90%: converged in range, not just over the 50% floor, so that G4 does not measure learning speed. Never choose from k = 5–8. If 16,000 steps fall short, stop and report. At that budget, run the unlooped twin at both inits (0.02 and C's) on pilot seeds 42–45 and keep the one with the higher mean at k = 6 and 8 (the stronger baseline); run the loop twin there too and check that it clears the floor at R = 8. If the unlooped twin's k = 6/8 results split into a near-solved group and a near-chance group, extend S₃'s mode guard to k-hop before any G4 seed runs. Then freeze budget and init for both twins and all 24 G4 seeds. A probe counts only if the unlooped twin reaches the floor on its training range. The loop twin must also reach the floor there before it can pass.
+- **Seeds.** G4 reads only `TINY_SEEDS` (50–73, 24 seeds since v1.2.3). Pilot seeds (42–49) never enter the gate. Run both twins of every G4 seed on the same GPU type and kit version: the same S₃ seeds moved by up to 42 points between Stage 0b and Check 4.
+- **k-hop:** `scripts/run_tiny_khop.py --arm base|loop --seed 50..73 --out runs/khop_<arm>_s<seed>.json`. To run C's tiny blocks instead of the reference ones, add `--block-factory module:function --readout-scale <384/d>`. The reference DP2 is slow because it runs token by token.
+- **S₃:** use Suite 4B's C-S₃ model (A2's configuration), with both twins built by `build_tiny_twins(spec, seed, block_factory=..., core_out_suffixes=C.C_CORE_OUT_SUFFIXES, init_gamma=0.1)`. Each twin runs the configuration it was validated in: the unlooped twin's output projections are redrawn at 0.02 (`TINY_PLAIN_OUT_STD`, Stage 0b A2), and the loop twin keeps C's own init (Stage 0c 5B). Every other weight is shared. Train both for `TINY_S3_STEPS` (2,400). S₃ can pass G4 only if at least one unlooped G4 seed reaches `G4_S3_MODE_GUARD` (0.75) at 2048. Report accuracy at length 32 (the training range, needed to judge whether the probe is informative), 128 and 2048, in the shape shown in the example file.
 
 ## Zero-shot probe (gate G5)
 

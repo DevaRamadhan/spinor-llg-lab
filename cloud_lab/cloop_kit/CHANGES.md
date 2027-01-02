@@ -1,3 +1,36 @@
+# C-Loop kit v1.2.3: changes after the Stage 1 report
+
+This answers the Round 27 sign-off. Apply `cloop_kit_v1.2.2_to_v1.2.3.patch` on top of your v1.2.2. It touches:
+
+- `config.py`: `TINY_SEEDS` becomes 50–73 (24 seeds) and a new constant `G4_S3_MODE_GUARD` = 0.75 follows `G4_S3_LEN`;
+- `gates.gate_g4`: the S₃ guard, the `unlooped_mode_seen` field and the note text;
+- three new tests in `tests/test_gates.py`;
+- the tiny section of `examples/results_example.json`, extended to the 24 seeds.
+
+Your gates carry the v1.2.1 fixes, so the `gates.py` hunk may not apply as is. It is two lines in the seed loop, one field, one condition and the note; apply it by hand if needed. Expected: 139 tests here, 143 with your 4, and none skipped.
+
+## Why: G4 could pass S₃ on a loop that does not help
+
+Check 4 shows that the unlooped twin's S₃ result at L2048 comes in two modes. One seed in 8 (s42, 99.34%) finds the length-general solution; the other 7 sit at 20.76–40.79%. If the G4 seeds happen to miss that mode (a 34% chance with 8 seeds), a loop twin that merely matches the unlooped twin's mean leads on almost every seed with a small spread, and the paired t-test passes it. I simulated the kit's own rule (two-sided paired t, Holm, ≥ 5 points) on your Check 4 and 5B numbers (`c_loop_r27_checks.txt`, R27-4 and R27-4b). At a true advantage of zero:
+
+| G4 seeds | Guard | False pass, S₃ alone | False pass, S₃ one of 3 | Power at +11.3 / +19.8 points (S₃ alone) |
+|---|---|---|---|---|
+| 8 | no | 0.209–0.300 | 0.131–0.242 | 0.344 / 0.227 |
+| 24 | no | 0.073–0.081 | 0.046–0.048 | 0.566 / 0.633 |
+| 24 | yes | 0.033–0.041 | 0.008 | 0.526 / 0.592 |
+
+The test's nominal rate for a pass in the loop's direction is 0.025 (S₃ alone) or 0.0083 (one of 3). With 8 seeds the guard would remove false passes but also all power, so the fix is both changes together. The guard can only block a pass: S₃ still counts towards "not ahead anywhere" (kill) and "neither".
+
+## Round 27 decisions that are not code
+
+- **Tiny twins.** Keep `TINY_S3_STEPS` = 2,400 and `TINY_PLAIN_OUT_STD` = 0.02 frozen. Run both twins of every G4 seed on one GPU type and one kit version: seeds 42–45 moved by −41.83 to +12.69 points between Stage 0b and Check 4.
+- **k-hop pilot.** Use the default DDWD stack. On seed 42, take the first budget of 4,000, 8,000 or 16,000 steps at which the unlooped twin reaches a 90% mean exact match over k = 1–4; if none does, stop and report. At that budget, try both unlooped inits on seeds 42–45 and keep the one with the higher mean at k = 6 and 8. Check that the loop twin clears the floor. If the unlooped twin's k = 6/8 results split into two modes, extend the guard to k-hop before any G4 seed runs.
+- **Shape.** Lock L16. WDDD looped R times is C24's own DDWD sequence shifted by two blocks.
+- **Learning rate.** At the gate horizon and tail, on seed 42, run C24 and L-param each at lr_mult 1.0 and 1.4142. Then run a third point in the direction of each arm's winner (0.7071 or 2.0) and take each arm's best of three; a tie within 0.001 keeps 1.4142. L-compute and C24-long inherit their arm's rate. On the no-SWA column, Stage 1 had 1.0 and 1.4142 only 0.0007 apart, which is a tie, not an optimum.
+- **Horizon.** `c24_steps` ≥ 5,000, with 7,500 preferred. At 7,500, C24-long's 10,565 steps use 173.1M of the 185.8M tokens, still inside one pass; the one-pass ceiling is 8,050.
+- **Tail.** Lock `tail_mode = "bf16_quench_ptq"` for every Stage 2/3 arm. Before quoting "SWA hurt", confirm that the pre-SWA column is the final weights after PTQ: BF16 + PTQ = ID D4 on every row, and BF16 sits 0.0040–0.0078 below pre-SWA on all 6 rows that report it (R27-9).
+- **C24-long's steps.** Set `measured_train_ratio` from Stage 2's own logged throughput before Stage 3. The same C24 ran 4.4% apart in Phase 1A and Phase 1C.
+
 # C-Loop kit v1.2.2: changes after the Stage 0c report
 
 This answers the three sign-off questions from the Stage 0c report. Apply `cloop_kit_v1.2_to_v1.2.2.patch` on top of your v1.2.1. It touches:
